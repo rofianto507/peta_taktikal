@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Domain
@@ -14,6 +16,8 @@ JENIS_GIAT = [
 STATUS = [('draft', 'Draf'), ('siap', 'Siap'), ('batal', 'Dibatalkan')]
 TAHAP = [('draf', 'Draf'), ('terjadwal', 'Terjadwal'), ('berlangsung', 'Berlangsung'),
          ('selesai', 'Selesai'), ('batal', 'Dibatalkan')]
+# Check-in dibuka sebelum giat mulai dan ditutup saat giat selesai
+BUKA_SEBELUM = timedelta(minutes=30)
 # Field rencana hanya bisa diubah saat giat berstatus Draf
 KOLOM_RENCANA = {'name', 'jenis', 'lokasi', 'waktu_mulai', 'waktu_selesai', 'keterangan', 'satwil_id', 'pos_ids'}
 
@@ -44,6 +48,7 @@ class Giat(models.Model):
     jumlah_pos = fields.Integer('Jumlah Pos', compute='_compute_rekap')
     jumlah_personel = fields.Integer('Personel Ditugaskan', compute='_compute_rekap')
     jumlah_hadir = fields.Integer('Personel Hadir', compute='_compute_rekap')
+    checkin_ids = fields.One2many('taktikal.checkin', 'giat_id', string='Riwayat Check-in')
 
     # ── Tahap dan rekap ──────────────────────────────────────────────────
     @api.depends('state', 'waktu_mulai', 'waktu_selesai')
@@ -148,8 +153,23 @@ class Giat(models.Model):
         self._ubah_status(('draft',), 'siap')
 
     def action_draft(self):
-        # Tahap C: ditolak bila giat sudah memiliki check-in
+        for rec in self:
+            if rec.sudo().checkin_ids:
+                raise UserError('Giat %s sudah memiliki check-in, tidak dapat dikembalikan ke Draf.' % rec.name)
         self._ubah_status(('siap',), 'draft')
 
     def action_batal(self):
         self._ubah_status(('draft', 'siap'), 'batal')
+
+    # ── Jendela check-in ─────────────────────────────────────────────────
+    def _jendela_checkin(self, now=None):
+        """(boleh, pesan) check-in untuk saat ini."""
+        self.ensure_one()
+        now = now or fields.Datetime.now()
+        if self.state != 'siap' or not self.active:
+            return False, 'Giat tidak aktif.'
+        if now < self.waktu_mulai - BUKA_SEBELUM:
+            return False, 'Check-in dibuka 30 menit sebelum giat dimulai.'
+        if now > self.waktu_selesai:
+            return False, 'Giat sudah selesai.'
+        return True, ''

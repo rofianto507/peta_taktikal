@@ -72,3 +72,5 @@ class Pos(models.Model):
     @api.ondelete(at_uninstall=False)
     def _cek_hapus(self):
         self.giat_id._cek_rencana_bisa_diubah()
+        if self.env['taktikal.checkin'].sudo().search_count([('pos_id', 'in', self.ids)], limit=1):
+            raise UserError('Pos yang sudah memiliki check-in tidak dapat dihapus.')

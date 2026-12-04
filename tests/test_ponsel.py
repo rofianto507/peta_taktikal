@@ -1,0 +1,248 @@
+"""Tahap C: API aplikasi ponsel, riwayat check-in, dan cakupan petugas (satwil sendiri, tanpa jajaran).
+
+Tes tidak bergantung pada data demo.
+"""
+import io
+import json
+from datetime import timedelta
+
+from PIL import Image
+
+from odoo import fields
+from odoo.exceptions import AccessError, UserError
+from odoo.tests import HttpCase, TransactionCase, new_test_user, tagged
+
+TITIK_POS = (-7.780000, 110.370000)
+DEKAT = (-7.780300, 110.370000)       # ±33 m dari pos
+JAUH = (-7.790000, 110.370000)        # ±1,1 km dari pos
+
+
+def foto_png():
+    berkas = io.BytesIO()
+    Image.new('RGB', (4, 4), 'navy').save(berkas, 'PNG')
+    return berkas.getvalue()
+
+
+class DasarPonsel:
+
+    @classmethod
+    def siapkan(cls, env):
+        Satwil = env['taktikal.satwil']
+        cls.polda = Satwil.create({'name': 'Polda Uji', 'tingkat': 'POLDA'})
+        cls.polres_a = Satwil.create({'name': 'Polres Uji A', 'tingkat': 'POLRES', 'parent_id': cls.polda.id})
+        cls.polres_b = Satwil.create({'name': 'Polres Uji B', 'tingkat': 'POLRES', 'parent_id': cls.polda.id})
+        cls.polsek_a1 = Satwil.create({'name': 'Polsek Uji A1', 'tingkat': 'POLSEK', 'parent_id': cls.polres_a.id})
+
+        Personel = env['taktikal.personel']
+        cls.p_a = Personel.create({'nrp': '30000001', 'name': 'Uji Satu', 'satwil_id': cls.polres_a.id})
+        cls.p_a2 = Personel.create({'nrp': '30000002', 'name': 'Uji Dua', 'satwil_id': cls.polres_a.id})
+        cls.p_b = Personel.create({'nrp': '30000003', 'name': 'Uji Tiga BKO', 'satwil_id': cls.polres_b.id})
+
+        def user(login, peran, satwil):
+            return new_test_user(env, login=login, groups='base.group_user,peta_taktikal.%s' % peran,
+                                 taktikal_satwil_id=satwil.id)
+        cls.petugas_a = user('uji.p.petugas.a', 'group_petugas', cls.polres_a)
+        cls.petugas_a1 = user('uji.p.petugas.a1', 'group_petugas', cls.polsek_a1)
+        cls.pimpinan_a = user('uji.p.pimpinan.a', 'group_pimpinan', cls.polres_a)
+        cls.admin_a = user('uji.p.admin.a', 'group_admin_satwil', cls.polres_a)
+
+        cls.giat_a = cls._giat(env, 'Giat Berlangsung A', cls.polres_a, mulai_jam=-1)
+        cls.pos_a = cls.giat_a.pos_ids[0]
+        cls.pos_a.personel_ids = cls.p_a | cls.p_a2
+        cls.giat_a1 = cls._giat(env, 'Giat Polsek A1', cls.polsek_a1, mulai_jam=-1)
+
+    @classmethod
+    def _giat(cls, env, name, satwil, mulai_jam, state='siap'):
+        mulai = fields.Datetime.now() + timedelta(hours=mulai_jam)
+        giat = env['taktikal.giat'].create({
+            'name': name, 'satwil_id': satwil.id, 'waktu_mulai': mulai, 'waktu_selesai': mulai + timedelta(hours=4),
+            'pos_ids': [(0, 0, {'name': 'Pos %s' % name, 'latitude': TITIK_POS[0], 'longitude': TITIK_POS[1],
+                                'radius_m': 100})]})
+        giat.sudo().write({'state': state})
+        return giat
+
+
+@tagged('post_install', '-at_install', 'peta_taktikal')
+class TestPonsel(DasarPonsel, TransactionCase):
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.siapkan(cls.env)
+
+    def api(self, user):
+        return self.env['taktikal.ponsel'].with_user(user)
+
+    def kirim(self, user=None, kunci='kunci-uji-0001', posisi=DEKAT, akurasi=15, foto=None, **lain):
+        nilai = dict(latitude=posisi[0], longitude=posisi[1], akurasi=akurasi,
+                     hadir_ids=[], tambahan_ids=[], foto=foto_png() if foto is None else foto)
+        nilai.update(lain)
+        return self.api(user or self.petugas_a).checkin(self.pos_a.id, kunci, **nilai)
+
+    # ── Akun dan cakupan ─────────────────────────────────────────────────
+    def test_hanya_petugas(self):
+        for user in (self.pimpinan_a, self.admin_a):
+            with self.assertRaises(AccessError):
+                self.api(user).awal()
+
+    def test_giat_satwil_sendiri_tanpa_jajaran(self):
+        nanti = self._giat(self.env, 'Giat Dua Jam Lagi', self.polres_a, mulai_jam=2)
+        self._giat(self.env, 'Giat Besok Lusa', self.polres_a, mulai_jam=48)
+        self._giat(self.env, 'Giat Masih Draf', self.polres_a, mulai_jam=-1, state='draft')
+        daftar = {g['id']: g for g in self.api(self.petugas_a).awal()['giat']}
+        # Giat Polsek di bawah Polres A tidak tampil untuk petugas Polres A
+        self.assertEqual(set(daftar), {self.giat_a.id, nanti.id})
+        self.assertTrue(daftar[self.giat_a.id]['bisa_checkin'])
+        self.assertFalse(daftar[nanti.id]['bisa_checkin'])
+        self.assertEqual([g['id'] for g in self.api(self.petugas_a1).awal()['giat']], [self.giat_a1.id])
+        with self.assertRaises(AccessError):
+            self.api(self.petugas_a).daftar_pos(self.giat_a1.id)
+        with self.assertRaises(AccessError):
+            self.api(self.petugas_a1).detail_pos(self.pos_a.id)
+        # Backend: petugas juga hanya melihat giat satwilnya sendiri; pimpinan tetap melihat jajaran
+        semua = [('id', 'in', (self.giat_a | self.giat_a1).ids)]
+        self.assertEqual(self.env['taktikal.giat'].with_user(self.petugas_a).search(semua), self.giat_a)
+        self.assertEqual(self.env['taktikal.giat'].with_user(self.pimpinan_a).search(semua),
+                         self.giat_a | self.giat_a1)
+
+    def test_pos_terdekat_di_atas(self):
+        jauh = self.env['taktikal.pos'].create({'giat_id': self.giat_a.id, 'name': 'Pos Jauh', 'sequence': 1,
+                                                'latitude': JAUH[0], 'longitude': JAUH[1]})
+        hasil = self.api(self.petugas_a).daftar_pos(self.giat_a.id, *DEKAT)['pos']
+        self.assertEqual([p['id'] for p in hasil], [self.pos_a.id, jauh.id])
+        self.assertTrue(hasil[0]['dalam_radius'])
+        self.assertFalse(hasil[1]['dalam_radius'])
+        self.assertAlmostEqual(hasil[0]['jarak_m'], 33, delta=2)
+        # Tanpa posisi GPS: urutan rencana
+        tanpa = self.api(self.petugas_a).daftar_pos(self.giat_a.id)['pos']
+        self.assertEqual([p['id'] for p in tanpa], [jauh.id, self.pos_a.id])
+
+    def test_cari_personel(self):
+        api = self.api(self.petugas_a)
+        self.assertEqual(api.cari_personel(self.pos_a.id, 'Uj'), [])
+        hasil = {p['nrp']: p for p in api.cari_personel(self.pos_a.id, 'Uji')}
+        self.assertTrue(hasil['30000001']['sudah_ditugaskan'])
+        self.assertFalse(hasil['30000003']['sudah_ditugaskan'])
+        self.assertEqual(set(hasil['30000003']), {'id', 'nama', 'nrp', 'pangkat', 'jabatan', 'satwil',
+                                                  'sudah_ditugaskan'})
+
+    # ── Check-in ─────────────────────────────────────────────────────────
+    def test_checkin_berhasil_dan_kirim_ulang(self):
+        a1, a2 = self.pos_a.anggota_ids
+        hasil = self.kirim(hadir_ids=[a1.id], tambahan_ids=[self.p_b.id], catatan='  Aman  ')
+        self.assertEqual((hasil['jumlah_hadir'], hasil['jumlah_anggota']), (2, 3))
+        self.assertTrue(a1.hadir)
+        self.assertFalse(a2.hadir)
+        tambahan = self.pos_a.anggota_ids.filtered(lambda a: a.personel_id == self.p_b)
+        self.assertEqual((tambahan.sumber, tambahan.hadir, tambahan.dicatat_oleh_id),
+                         ('tambahan', True, self.petugas_a))
+        log = self.env['taktikal.checkin'].browse(hasil['checkin_id'])
+        self.assertEqual((log.user_id, log.jumlah_tambahan, log.catatan), (self.petugas_a, 1, 'Aman'))
+        self.assertTrue(log.foto)
+        self.assertAlmostEqual(log.jarak_m, 33, delta=2)
+
+        # Kiriman ulang dengan kunci yang sama: hasil sama, tidak ada check-in baru
+        ulang = self.kirim(hadir_ids=[a1.id], tambahan_ids=[self.p_b.id])
+        self.assertEqual(ulang['checkin_id'], log.id)
+        self.assertEqual(len(self.giat_a.checkin_ids), 1)
+        # Kiriman beruntun dengan kunci baru ditahan sebentar
+        with self.assertRaisesRegex(UserError, 'Tunggu'):
+            self.kirim(kunci='kunci-uji-0002')
+
+        # Setelah ada check-in: tidak bisa kembali ke Draf
+        with self.assertRaisesRegex(UserError, 'sudah memiliki check-in'):
+            self.giat_a.with_user(self.admin_a).action_draft()
+
+    def test_centang_mewakili_keadaan_terkini(self):
+        a1, a2 = self.pos_a.anggota_ids
+        a1.sudo().write({'hadir': True, 'waktu_hadir': fields.Datetime.now()})
+        self.kirim(hadir_ids=[a2.id])
+        self.assertEqual((a1.hadir, a2.hadir), (False, True))
+        self.assertFalse(a1.waktu_hadir)
+
+    def test_checkin_ditolak(self):
+        a1 = self.pos_a.anggota_ids[0]
+        kasus = [
+            (dict(posisi=JAUH), 'radius'),
+            (dict(akurasi=150), 'Akurasi GPS'),
+            (dict(akurasi=None), 'Akurasi GPS'),
+            (dict(posisi=(None, None)), 'Lokasi GPS'),
+            (dict(foto=b''), 'Foto wajib'),
+            (dict(foto=b'bukan gambar sama sekali'), 'JPEG, PNG, atau WebP'),
+            (dict(foto=b'\xff\xd8\xff' + b'0' * (5 * 1024 * 1024)), 'maksimal 5 MB'),
+            (dict(kunci='pendek'), 'Kunci kiriman'),
+            (dict(hadir_ids=[a1.id, 999999]), 'bukan bagian'),
+            (dict(tambahan_ids=[self.p_a2.id]), 'sudah ditugaskan'),
+            (dict(tambahan_ids=[999999]), 'tidak ditemukan'),
+        ]
+        for nilai, pesan in kasus:
+            with self.subTest(pesan=pesan), self.assertRaisesRegex(UserError, pesan):
+                self.kirim(**nilai)
+        self.assertFalse(self.giat_a.checkin_ids)
+        self.assertFalse(self.pos_a.anggota_ids.filtered('hadir'))
+
+    def test_jendela_checkin(self):
+        nanti = self._giat(self.env, 'Giat Dua Jam Lagi', self.polres_a, mulai_jam=2)
+        pos = nanti.pos_ids
+        with self.assertRaisesRegex(UserError, '30 menit sebelum'):
+            self.api(self.petugas_a).checkin(pos.id, 'kunci-uji-0003', latitude=DEKAT[0], longitude=DEKAT[1],
+                                             akurasi=10, foto=foto_png())
+        # 20 menit sebelum mulai sudah boleh
+        mulai = fields.Datetime.now() + timedelta(minutes=20)
+        nanti.sudo().write({'waktu_mulai': mulai, 'waktu_selesai': mulai + timedelta(hours=1)})
+        self.api(self.petugas_a).checkin(pos.id, 'kunci-uji-0004', latitude=DEKAT[0], longitude=DEKAT[1],
+                                         akurasi=10, foto=foto_png())
+        self.assertEqual(len(nanti.checkin_ids), 1)
+
+    def test_riwayat_tidak_bisa_diubah(self):
+        log = self.env['taktikal.checkin'].browse(self.kirim()['checkin_id'])
+        for user in (self.petugas_a, self.admin_a):
+            self.assertTrue(log.with_user(user).catatan is not None)
+            with self.assertRaises(AccessError):
+                log.with_user(user).catatan = 'Ubah'
+            with self.assertRaises(AccessError):
+                log.with_user(user).unlink()
+            with self.assertRaises(AccessError):
+                self.env['taktikal.checkin'].with_user(user).create(
+                    {'pos_id': self.pos_a.id, 'user_id': user.id, 'waktu': fields.Datetime.now()})
+        # Petugas satwil lain tidak bisa melihat riwayat ini
+        self.assertFalse(self.env['taktikal.checkin'].with_user(self.petugas_a1).search([('id', '=', log.id)]))
+
+
+@tagged('post_install', '-at_install', 'peta_taktikal')
+class TestPonselHttp(DasarPonsel, HttpCase):
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.siapkan(cls.env)
+
+    def test_alur_lewat_rute(self):
+        self.authenticate(self.petugas_a.login, self.petugas_a.login)
+        awal = self.url_open('/taktikal/api/awal').json()
+        self.assertTrue(awal['ok'])
+        self.assertEqual([g['id'] for g in awal['data']['giat']], [self.giat_a.id])
+
+        rute = '/taktikal/api/pos/%d/checkin' % self.pos_a.id
+        isian = {'data': json.dumps({'latitude': DEKAT[0], 'longitude': DEKAT[1], 'akurasi': 12,
+                                     'hadir_ids': self.pos_a.anggota_ids.ids}),
+                 'kunci': 'kunci-http-0001'}
+        # Tanpa token CSRF ditolak
+        tolak = self.url_open(rute, data=isian, files={'foto': ('foto.png', foto_png(), 'image/png')})
+        self.assertEqual(tolak.status_code, 400)
+        self.assertFalse(self.giat_a.checkin_ids)
+
+        isian['csrf_token'] = awal['data']['csrf']
+        hasil = self.url_open(rute, data=isian, files={'foto': ('foto.png', foto_png(), 'image/png')}).json()
+        self.assertTrue(hasil['ok'], hasil)
+        self.assertEqual(hasil['data']['jumlah_hadir'], 2)
+
+        # Galat bisnis dikembalikan sebagai pesan yang bisa dibaca, bukan halaman galat
+        isian['kunci'] = 'kunci-http-0002'
+        gagal = self.url_open(rute, data=isian)
+        self.assertEqual(gagal.status_code, 400)
+        self.assertIn('Tunggu', gagal.json()['galat'])
+
+        # Akun yang bukan petugas ditolak
+        self.authenticate(self.pimpinan_a.login, self.pimpinan_a.login)
+        self.assertEqual(self.url_open('/taktikal/api/awal').status_code, 403)
