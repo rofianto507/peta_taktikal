@@ -1,0 +1,23 @@
+/* Widget peta pos. Semua selektor diawali taktikal- agar tidak mengenai modul lain. */
+.taktikal-peta-pos-bingkai {
+    position: relative;
+    width: 100%;
+    /* Mengurung z-index Leaflet agar tidak menutupi menu dan dialog Odoo */
+    isolation: isolate;
+}
+
+/* Modul lain di database yang sama bisa memaksa ukuran semua .leaflet-container dengan !important,
+   sehingga perlu selektor yang lebih spesifik */
+.taktikal-peta-pos-bingkai .taktikal-peta-pos.leaflet-container {
+    width: 100% !important;
+    height: 340px !important;
+    border-radius: 6px;
+    z-index: 0;
+}
+
+.taktikal-peta-pos-bingkai .taktikal-pin {
+    background: #1c3f6e;
+    border: 3px solid #fff;
+    border-radius: 50%;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}

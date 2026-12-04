@@ -21,6 +21,7 @@
                             <field name="longitude" readonly="giat_state != 'draft'"/>
                         </group>
                     </group>
+                    <field name="latitude" widget="taktikal_peta_pos" nolabel="1" readonly="giat_state != 'draft'"/>
                     <notebook>
                         <page string="Personel Ditugaskan" name="personel">
                             <field name="personel_ids" readonly="giat_state != 'draft'"
