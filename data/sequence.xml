@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="seq_taktikal_giat" model="ir.sequence">
+        <field name="name">Kode Giat Peta Taktikal</field>
+        <field name="code">taktikal.giat</field>
+        <field name="prefix">GIAT/%(year)s/</field>
+        <field name="padding">4</field>
+        <!-- Nomor mulai dari 0001 lagi setiap tahun -->
+        <field name="use_date_range" eval="True"/>
+        <field name="company_id" eval="False"/>
+    </record>
+</odoo>

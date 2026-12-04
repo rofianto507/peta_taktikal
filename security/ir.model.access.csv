@@ -7,3 +7,15 @@ access_taktikal_personel_petugas,taktikal.personel petugas,model_taktikal_person
 access_taktikal_personel_pimpinan,taktikal.personel pimpinan,model_taktikal_personel,peta_taktikal.group_pimpinan,1,0,0,0
 access_taktikal_personel_admin_satwil,taktikal.personel admin satwil,model_taktikal_personel,peta_taktikal.group_admin_satwil,1,1,1,0
 access_taktikal_personel_admin,taktikal.personel admin,model_taktikal_personel,peta_taktikal.group_admin,1,1,1,0
+access_taktikal_giat_petugas,taktikal.giat petugas,model_taktikal_giat,peta_taktikal.group_petugas,1,0,0,0
+access_taktikal_giat_pimpinan,taktikal.giat pimpinan,model_taktikal_giat,peta_taktikal.group_pimpinan,1,0,0,0
+access_taktikal_giat_admin_satwil,taktikal.giat admin satwil,model_taktikal_giat,peta_taktikal.group_admin_satwil,1,1,1,0
+access_taktikal_giat_admin,taktikal.giat admin,model_taktikal_giat,peta_taktikal.group_admin,1,1,1,0
+access_taktikal_pos_petugas,taktikal.pos petugas,model_taktikal_pos,peta_taktikal.group_petugas,1,0,0,0
+access_taktikal_pos_pimpinan,taktikal.pos pimpinan,model_taktikal_pos,peta_taktikal.group_pimpinan,1,0,0,0
+access_taktikal_pos_admin_satwil,taktikal.pos admin satwil,model_taktikal_pos,peta_taktikal.group_admin_satwil,1,1,1,1
+access_taktikal_pos_admin,taktikal.pos admin,model_taktikal_pos,peta_taktikal.group_admin,1,1,1,1
+access_taktikal_anggota_petugas,taktikal.anggota petugas,model_taktikal_anggota,peta_taktikal.group_petugas,1,0,0,0
+access_taktikal_anggota_pimpinan,taktikal.anggota pimpinan,model_taktikal_anggota,peta_taktikal.group_pimpinan,1,0,0,0
+access_taktikal_anggota_admin_satwil,taktikal.anggota admin satwil,model_taktikal_anggota,peta_taktikal.group_admin_satwil,1,1,1,1
+access_taktikal_anggota_admin,taktikal.anggota admin,model_taktikal_anggota,peta_taktikal.group_admin,1,1,1,1
