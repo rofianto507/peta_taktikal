@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <menuitem id="menu_taktikal_root" name="Peta Taktikal" sequence="20"
+    <menuitem id="menu_taktikal_root" name="Peta Taktikal" sequence="1"
               web_icon="peta_taktikal,static/description/icon.png"
               groups="peta_taktikal.group_user"/>
 
