@@ -4,6 +4,8 @@
               web_icon="peta_taktikal,static/description/icon.png"
               groups="peta_taktikal.group_user"/>
 
+    <menuitem id="menu_taktikal_giat" name="Giat" parent="menu_taktikal_root" sequence="10"
+              action="action_taktikal_giat"/>
     <menuitem id="menu_taktikal_personel" name="Personel" parent="menu_taktikal_root" sequence="20"
               action="action_taktikal_personel"/>
 

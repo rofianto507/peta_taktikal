@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ─── Pos (dibuka dari tab Pos di form giat) ─── -->
+    <record id="view_taktikal_pos_form" model="ir.ui.view">
+        <field name="name">taktikal.pos.form</field>
+        <field name="model">taktikal.pos</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <field name="giat_state" invisible="1"/>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="mis. Pos Pintu Utara" readonly="giat_state != 'draft'"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="tugas" readonly="giat_state != 'draft'"/>
+                            <field name="radius_m" readonly="giat_state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="latitude" readonly="giat_state != 'draft'"/>
+                            <field name="longitude" readonly="giat_state != 'draft'"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Personel Ditugaskan" name="personel">
+                            <field name="personel_ids" readonly="giat_state != 'draft'"
+                                   options="{'no_create': True}" domain="[('active', '=', True)]">
+                                <list>
+                                    <field name="nrp"/>
+                                    <field name="name"/>
+                                    <field name="pangkat"/>
+                                    <field name="jabatan"/>
+                                    <field name="satwil_id"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Kehadiran" name="kehadiran" invisible="giat_state == 'draft'">
+                            <field name="anggota_ids" readonly="1">
+                                <list>
+                                    <field name="nrp"/>
+                                    <field name="personel_id"/>
+                                    <field name="jabatan"/>
+                                    <field name="personel_satwil_id"/>
+                                    <field name="sumber"/>
+                                    <field name="hadir"/>
+                                    <field name="waktu_hadir"/>
+                                    <field name="dicatat_oleh_id" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Keterangan" name="keterangan">
+                            <field name="keterangan" readonly="giat_state != 'draft'"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- ─── Giat ─── -->
+    <record id="view_taktikal_giat_list" model="ir.ui.view">
+        <field name="name">taktikal.giat.list</field>
+        <field name="model">taktikal.giat</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="jenis"/>
+                <field name="satwil_id"/>
+                <field name="waktu_mulai"/>
+                <field name="waktu_selesai"/>
+                <field name="jumlah_pos" string="Pos"/>
+                <field name="jumlah_personel" string="Personel"/>
+                <field name="jumlah_hadir" string="Hadir"/>
+                <field name="tahap" widget="badge"
+                       decoration-info="tahap == 'terjadwal'"
+                       decoration-success="tahap == 'berlangsung'"
+                       decoration-muted="tahap == 'selesai'"
+                       decoration-danger="tahap == 'batal'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_taktikal_giat_form" model="ir.ui.view">
+        <field name="name">taktikal.giat.form</field>
+        <field name="model">taktikal.giat</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_siapkan" type="object" string="Siapkan" class="btn-primary"
+                            invisible="state != 'draft'"
+                            groups="peta_taktikal.group_admin_satwil,peta_taktikal.group_admin"/>
+                    <button name="action_draft" type="object" string="Kembalikan ke Draf"
+                            invisible="state != 'siap'"
+                            groups="peta_taktikal.group_admin_satwil,peta_taktikal.group_admin"/>
+                    <button name="action_batal" type="object" string="Batalkan"
+                            invisible="state == 'batal'" confirm="Batalkan giat ini? Giat yang dibatalkan tidak bisa diaktifkan lagi."
+                            groups="peta_taktikal.group_admin_satwil,peta_taktikal.group_admin"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,siap"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Diarsipkan" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <div class="text-muted"><field name="code" readonly="1"/></div>
+                        <h1><field name="name" placeholder="mis. Pengamanan Konser Stadion" readonly="state != 'draft'"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="jenis" readonly="state != 'draft'"/>
+                            <field name="lokasi" readonly="state != 'draft'"/>
+                            <field name="satwil_id" options="{'no_create': True}" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="waktu_mulai" readonly="state != 'draft'"/>
+                            <field name="waktu_selesai" readonly="state != 'draft'"/>
+                            <field name="tahap" widget="badge"
+                                   decoration-info="tahap == 'terjadwal'"
+                                   decoration-success="tahap == 'berlangsung'"
+                                   decoration-muted="tahap == 'selesai'"
+                                   decoration-danger="tahap == 'batal'"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Rekap">
+                            <field name="jumlah_pos"/>
+                            <field name="jumlah_personel"/>
+                            <field name="jumlah_hadir"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Pos" name="pos">
+                            <field name="pos_ids" readonly="state != 'draft'">
+                                <list>
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name"/>
+                                    <field name="tugas"/>
+                                    <field name="radius_m" string="Radius (m)"/>
+                                    <field name="latitude" optional="hide"/>
+                                    <field name="longitude" optional="hide"/>
+                                    <field name="jumlah_anggota"/>
+                                    <field name="jumlah_hadir"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Keterangan" name="keterangan">
+                            <field name="keterangan" readonly="state != 'draft'"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_taktikal_giat_calendar" model="ir.ui.view">
+        <field name="name">taktikal.giat.calendar</field>
+        <field name="model">taktikal.giat</field>
+        <field name="arch" type="xml">
+            <calendar date_start="waktu_mulai" date_stop="waktu_selesai" color="jenis" mode="month"
+                      quick_create="0" event_open_popup="0">
+                <field name="code"/>
+                <field name="satwil_id"/>
+                <field name="lokasi"/>
+                <field name="tahap"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="view_taktikal_giat_search" model="ir.ui.view">
+        <field name="name">taktikal.giat.search</field>
+        <field name="model">taktikal.giat</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('code', 'ilike', self)]"
+                       string="Nama / Kode"/>
+                <field name="lokasi"/>
+                <field name="satwil_id" operator="child_of"/>
+                <filter name="f_draf" string="Draf" domain="[('tahap', '=', 'draf')]"/>
+                <filter name="f_terjadwal" string="Terjadwal" domain="[('tahap', '=', 'terjadwal')]"/>
+                <filter name="f_berlangsung" string="Berlangsung" domain="[('tahap', '=', 'berlangsung')]"/>
+                <filter name="f_selesai" string="Selesai" domain="[('tahap', '=', 'selesai')]"/>
+                <filter name="f_batal" string="Dibatalkan" domain="[('tahap', '=', 'batal')]"/>
+                <separator/>
+                <filter name="f_mulai" string="Tanggal Mulai" date="waktu_mulai"/>
+                <separator/>
+                <filter name="f_arsip" string="Diarsipkan" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="g_jenis" string="Jenis" context="{'group_by': 'jenis'}"/>
+                    <filter name="g_satwil" string="Satwil" context="{'group_by': 'satwil_id'}"/>
+                    <filter name="g_status" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="g_mulai" string="Bulan Mulai" context="{'group_by': 'waktu_mulai:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_taktikal_giat" model="ir.actions.act_window">
+        <field name="name">Giat</field>
+        <field name="res_model">taktikal.giat</field>
+        <field name="view_mode">list,calendar,form</field>
+    </record>
+</odoo>

@@ -25,6 +25,7 @@ Tahap A: satwil, satker, master personel, peran, dan hak akses.
         'views/satker_views.xml',
         'views/personel_views.xml',
         'views/res_users_views.xml',
+        'views/giat_views.xml',
         'views/menu.xml',
     ],
     'demo': [

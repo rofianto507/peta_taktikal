@@ -11,6 +11,7 @@ class Pos(models.Model):
     _order = 'giat_id, sequence, id'
 
     giat_id = fields.Many2one('taktikal.giat', string='Giat', required=True, ondelete='cascade', index=True)
+    giat_state = fields.Selection(related='giat_id.state', string='Status Giat')
     sequence = fields.Integer('Urutan', default=10)
     name = fields.Char('Nama Pos', required=True)
     tugas = fields.Char('Tugas', help='Mis. penjagaan, pengaturan lalu lintas, pengawalan, cadangan.')

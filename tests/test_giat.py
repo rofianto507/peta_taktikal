@@ -6,7 +6,7 @@ from datetime import timedelta
 
 from odoo import fields
 from odoo.exceptions import AccessError, UserError, ValidationError
-from odoo.tests import TransactionCase, new_test_user, tagged
+from odoo.tests import Form, TransactionCase, new_test_user, tagged
 
 
 @tagged('post_install', '-at_install', 'peta_taktikal')
@@ -195,6 +195,28 @@ class TestGiat(TransactionCase):
         self.assertEqual(Giat.search(dalam + [('tahap', '=', 'berlangsung')]), kini)
         self.assertEqual(Giat.search(dalam + [('tahap', 'in', ['selesai', 'terjadwal'])]), lalu | nanti)
         self.assertEqual(Giat.search(dalam + [('tahap', '=', 'draf')]), self.giat_a)
+
+    # ── Tampilan form ─────────────────────────────────────────────────────
+    def test_isi_lewat_form(self):
+        mulai = fields.Datetime.now() + timedelta(days=2)
+        with Form(self.env['taktikal.giat'].with_user(self.admin_a)) as f:
+            f.name = 'Giat Lewat Form'
+            f.waktu_mulai = mulai
+            f.waktu_selesai = mulai + timedelta(hours=3)
+            with f.pos_ids.new() as pos:
+                pos.name = 'Pos Utara'
+                pos.latitude, pos.longitude, pos.radius_m = -7.78, 110.37, 150
+                pos.personel_ids.add(self.p_a)
+                pos.personel_ids.add(self.p_b1)
+        giat = f.record
+        self.assertEqual(giat.satwil_id, self.polres_a)
+        self.assertEqual(giat.pos_ids.anggota_ids.personel_id, self.p_a | self.p_b1)
+        with Form(giat.with_user(self.admin_a)) as f:
+            with f.pos_ids.edit(0) as pos:
+                pos.personel_ids.remove(self.p_b1.id)
+        self.assertEqual(giat.pos_ids.anggota_ids.personel_id, self.p_a)
+        giat.with_user(self.admin_a).action_siapkan()
+        self.assertEqual(giat.state, 'siap')
 
     # ── Kehadiran hanya lewat aplikasi ponsel ─────────────────────────────
     def test_kehadiran_tidak_diisi_dari_backend(self):
