@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Halaman aplikasi ponsel /taktikal. Berdiri sendiri: tidak memuat bundel backend Odoo. -->
+    <template id="ponsel_halaman" name="Peta Taktikal: aplikasi ponsel">&lt;!DOCTYPE html&gt;
+        <html lang="id">
+            <head>
+                <meta charset="utf-8"/>
+                <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+                <meta name="theme-color" content="#1c3f6e"/>
+                <meta name="robots" content="noindex, nofollow"/>
+                <title>Peta Taktikal</title>
+                <link rel="icon" type="image/png" href="/peta_taktikal/static/description/icon.png"/>
+                <link rel="stylesheet" t-att-href="'/peta_taktikal/static/lib/leaflet/leaflet.css?v=%s' % versi"/>
+                <link rel="stylesheet" t-att-href="'/peta_taktikal/static/src/ponsel/app.css?v=%s' % versi"/>
+            </head>
+            <body>
+                <div id="taktikal-app"><div class="taktikal-memuat">Memuat...</div></div>
+                <script t-att-src="'/peta_taktikal/static/lib/leaflet/leaflet.js?v=%s' % versi"/>
+                <script t-att-src="'/peta_taktikal/static/src/ponsel/app.js?v=%s' % versi"/>
+            </body>
+        </html>
+    </template>
+</odoo>

@@ -217,6 +217,21 @@ class TestPonselHttp(DasarPonsel, HttpCase):
         super().setUpClass()
         cls.siapkan(cls.env)
 
+    def test_halaman_ponsel(self):
+        # Belum login: diarahkan ke halaman login lalu kembali ke /taktikal
+        anonim = self.url_open('/taktikal', allow_redirects=False)
+        self.assertIn(anonim.status_code, (302, 303))
+        self.assertIn('/web/login', anonim.headers['Location'])
+        self.authenticate(self.petugas_a.login, self.petugas_a.login)
+        halaman = self.url_open('/taktikal')
+        self.assertEqual(halaman.status_code, 200)
+        self.assertTrue(halaman.text.lstrip().startswith('<!DOCTYPE html>'))
+        self.assertIn('/peta_taktikal/static/src/ponsel/app.js?v=', halaman.text)
+        self.assertIn('no-store', halaman.headers['Cache-Control'])
+        for aset in ('/peta_taktikal/static/src/ponsel/app.js', '/peta_taktikal/static/src/ponsel/app.css',
+                     '/peta_taktikal/static/lib/leaflet/leaflet.js'):
+            self.assertEqual(self.url_open(aset).status_code, 200, aset)
+
     def test_alur_lewat_rute(self):
         self.authenticate(self.petugas_a.login, self.petugas_a.login)
         awal = self.url_open('/taktikal/api/awal').json()

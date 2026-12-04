@@ -1,0 +1,394 @@
+/* Aplikasi ponsel Peta Taktikal. Semua class diawali taktikal-. */
+:root {
+    --taktikal-biru: #1c3f6e;
+    --taktikal-biru-tua: #132c4d;
+    --taktikal-emas: #c9a227;
+    --taktikal-latar: #f2f4f7;
+    --taktikal-kartu: #ffffff;
+    --taktikal-teks: #1d2733;
+    --taktikal-redup: #5d6b7a;
+    --taktikal-garis: #dde3ea;
+    --taktikal-hijau: #2b8a3e;
+    --taktikal-oranye: #c2410c;
+    --taktikal-merah: #c92a2a;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html, body {
+    margin: 0;
+    background: var(--taktikal-latar);
+    color: var(--taktikal-teks);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 16px;
+    -webkit-text-size-adjust: 100%;
+}
+
+.taktikal-layar {
+    min-height: 100vh;
+    max-width: 640px;
+    margin: 0 auto;
+}
+
+/* Kepala */
+.taktikal-kepala {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    padding-top: max(10px, env(safe-area-inset-top));
+    background: var(--taktikal-biru);
+    color: #fff;
+    border-bottom: 3px solid var(--taktikal-emas);
+}
+
+.taktikal-kembali {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    font-size: 28px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.taktikal-judul-utama {
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.taktikal-judul-sub {
+    font-size: 13px;
+    opacity: 0.85;
+}
+
+/* Isi */
+.taktikal-isi {
+    padding: 14px;
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.taktikal-memuat {
+    padding: 40px 0;
+    text-align: center;
+    color: var(--taktikal-redup);
+}
+
+.taktikal-kosong {
+    padding: 32px 12px;
+    text-align: center;
+}
+
+.taktikal-kosong p {
+    color: var(--taktikal-redup);
+}
+
+.taktikal-kosong-judul {
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.taktikal-sukses {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 12px;
+    border-radius: 50%;
+    background: var(--taktikal-hijau);
+    color: #fff;
+    font-size: 36px;
+    line-height: 64px;
+}
+
+/* Kartu */
+.taktikal-daftar {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.taktikal-kartu,
+.taktikal-ringkas {
+    display: block;
+    padding: 12px 14px;
+    border: 1px solid var(--taktikal-garis);
+    border-radius: 10px;
+    background: var(--taktikal-kartu);
+    color: inherit;
+    text-decoration: none;
+}
+
+.taktikal-kartu:active {
+    background: #e9eef5;
+}
+
+.taktikal-kartu-atas {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+.taktikal-kode {
+    font-size: 13px;
+    color: var(--taktikal-redup);
+}
+
+.taktikal-kartu-judul {
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.taktikal-kartu-sub {
+    font-size: 14px;
+    color: var(--taktikal-redup);
+    margin-top: 2px;
+}
+
+.taktikal-kartu-angka {
+    font-size: 14px;
+    margin-top: 6px;
+}
+
+.taktikal-lencana {
+    flex: none;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.taktikal-lencana-hijau {
+    background: #d3f9d8;
+    color: #1b5e20;
+}
+
+.taktikal-lencana-oranye {
+    background: #ffe8cc;
+    color: #8a3a00;
+}
+
+.taktikal-lencana-abu {
+    background: #e9ecef;
+    color: #495057;
+}
+
+.taktikal-peringatan {
+    margin-top: 6px;
+    color: var(--taktikal-merah);
+    font-size: 14px;
+}
+
+.taktikal-gps {
+    font-size: 13px;
+    color: var(--taktikal-redup);
+}
+
+/* Tombol dan isian */
+.taktikal-tombol {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    padding: 12px 16px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--taktikal-biru);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.taktikal-tombol:disabled {
+    background: #adb5bd;
+    cursor: not-allowed;
+}
+
+.taktikal-tombol-utama {
+    background: var(--taktikal-hijau);
+    font-size: 17px;
+}
+
+.taktikal-tombol-garis {
+    background: #fff;
+    color: var(--taktikal-biru);
+    border: 1px solid var(--taktikal-biru);
+}
+
+.taktikal-tombol-kecil {
+    flex: none;
+    min-height: 36px;
+    padding: 6px 12px;
+    border: 1px solid var(--taktikal-biru);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--taktikal-biru);
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.taktikal-tombol-kecil:disabled {
+    border-color: #adb5bd;
+    color: #868e96;
+}
+
+.taktikal-keluar {
+    align-self: center;
+    padding: 8px;
+    color: var(--taktikal-redup);
+    font-size: 14px;
+}
+
+.taktikal-masukan {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--taktikal-garis);
+    border-radius: 8px;
+    background: #fff;
+    font: inherit;
+}
+
+.taktikal-sembunyi {
+    display: none;
+}
+
+/* Check-in */
+.taktikal-peta {
+    height: 220px;
+    border-radius: 10px;
+    border: 1px solid var(--taktikal-garis);
+    /* Mengurung z-index Leaflet agar tidak menutupi kepala halaman */
+    isolation: isolate;
+    z-index: 0;
+}
+
+.taktikal-status {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: var(--taktikal-kartu);
+    border: 1px solid var(--taktikal-garis);
+}
+
+.taktikal-status-baris {
+    font-size: 15px;
+}
+
+.taktikal-baik {
+    color: var(--taktikal-hijau);
+}
+
+.taktikal-kurang {
+    color: var(--taktikal-oranye);
+}
+
+.taktikal-bagian {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--taktikal-kartu);
+    border: 1px solid var(--taktikal-garis);
+}
+
+.taktikal-bagian h2 {
+    margin: 0;
+    font-size: 16px;
+}
+
+.taktikal-bagian-kepala {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.taktikal-bagian-kepala h2 {
+    flex: 1;
+}
+
+.taktikal-jumlah {
+    font-size: 14px;
+    color: var(--taktikal-redup);
+}
+
+.taktikal-anggota {
+    display: flex;
+    flex-direction: column;
+}
+
+.taktikal-anggota-baris,
+.taktikal-hasil-baris {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-top: 1px solid var(--taktikal-garis);
+}
+
+.taktikal-anggota-baris:first-child,
+.taktikal-hasil-baris:first-child {
+    border-top: 0;
+}
+
+.taktikal-anggota-baris input[type="checkbox"] {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    accent-color: var(--taktikal-hijau);
+}
+
+.taktikal-anggota-teks {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.taktikal-anggota-nama {
+    font-weight: 500;
+}
+
+.taktikal-anggota-sub {
+    font-size: 13px;
+    color: var(--taktikal-redup);
+}
+
+.taktikal-hapus {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    background: #f1f3f5;
+    color: var(--taktikal-merah);
+    font-size: 22px;
+    cursor: pointer;
+}
+
+.taktikal-pratinjau img {
+    display: block;
+    max-width: 100%;
+    max-height: 260px;
+    border-radius: 8px;
+}
+
+.taktikal-pesan-kirim:empty {
+    display: none;
+}

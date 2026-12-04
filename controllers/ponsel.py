@@ -5,6 +5,7 @@
 - Pesan AccessError bawaan Odoo bisa memuat rincian teknis, jadi tidak diteruskan ke ponsel.
 """
 import json
+import os
 
 from psycopg2 import IntegrityError
 
@@ -37,7 +38,18 @@ def jalankan(fungsi):
         return jawab(status=400, galat=str(galat))
 
 
+def versi_aset():
+    """Penanda versi berkas aplikasi agar ponsel tidak memakai salinan lama dari cache."""
+    folder = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'static', 'src', 'ponsel')
+    return str(max(int(os.path.getmtime(os.path.join(folder, nama))) for nama in ('app.js', 'app.css')))
+
+
 class Ponsel(http.Controller):
+
+    @http.route('/taktikal', type='http', auth='user', methods=['GET'])
+    def halaman(self):
+        return request.render('peta_taktikal.ponsel_halaman', {'versi': versi_aset()},
+                              headers=[('Cache-Control', 'no-store')])
 
     @http.route('/taktikal/api/awal', type='http', auth='user', methods=['GET'])
     def awal(self):
