@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="module_category_taktikal" model="ir.module.category">
+        <field name="name">Peta Taktikal</field>
+        <field name="sequence">52</field>
+    </record>
+
+    <!-- Satu pengguna memilih satu peran. Cakupan data mengikuti satwil akun (Polda, Polres, atau Polsek). -->
+    <record id="privilege_taktikal_peran" model="res.groups.privilege">
+        <field name="name">Peran Peta Taktikal</field>
+        <field name="category_id" ref="module_category_taktikal"/>
+        <field name="sequence">10</field>
+    </record>
+
+    <!-- Grup dasar: dimiliki semua peran lewat implied_ids -->
+    <record id="group_user" model="res.groups">
+        <field name="name">Pengguna Peta Taktikal</field>
+    </record>
+
+    <record id="group_petugas" model="res.groups">
+        <field name="name">Petugas Lapangan</field>
+        <field name="privilege_id" ref="privilege_taktikal_peran"/>
+        <field name="sequence">10</field>
+        <field name="implied_ids" eval="[(4, ref('group_user'))]"/>
+    </record>
+
+    <record id="group_pimpinan" model="res.groups">
+        <field name="name">Pimpinan</field>
+        <field name="privilege_id" ref="privilege_taktikal_peran"/>
+        <field name="sequence">20</field>
+        <field name="implied_ids" eval="[(4, ref('group_user'))]"/>
+    </record>
+
+    <record id="group_admin_satwil" model="res.groups">
+        <field name="name">Admin Satwil</field>
+        <field name="privilege_id" ref="privilege_taktikal_peran"/>
+        <field name="sequence">30</field>
+        <field name="implied_ids" eval="[(4, ref('group_user'))]"/>
+    </record>
+
+    <record id="group_admin" model="res.groups">
+        <field name="name">Administrator</field>
+        <field name="privilege_id" ref="privilege_taktikal_peran"/>
+        <field name="sequence">40</field>
+        <field name="implied_ids" eval="[(4, ref('group_user'))]"/>
+        <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
+    </record>
+</odoo>

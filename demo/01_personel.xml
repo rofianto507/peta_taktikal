@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DATA DEMO: personel rekaan (nama dan NRP tidak nyata). -->
+<odoo>
+    <data noupdate="1">
+        <record id="demo_personel_polda_01" model="taktikal.personel">
+            <field name="nrp">75010001</field>
+            <field name="name">Hendra Saputra</field>
+            <field name="pangkat">Kombes Pol</field>
+            <field name="jabatan">Karoops</field>
+            <field name="satwil_id" ref="peta_taktikal.satwil_polda_diy"/>
+            <field name="satker_id" ref="peta_taktikal.satker_polda_roops"/>
+        </record>
+        <record id="demo_personel_polda_02" model="taktikal.personel">
+            <field name="nrp">82030002</field>
+            <field name="name">Rina Wulandari</field>
+            <field name="pangkat">AKBP</field>
+            <field name="jabatan">Kabagdalops Roops</field>
+            <field name="satwil_id" ref="peta_taktikal.satwil_polda_diy"/>
+            <field name="satker_id" ref="peta_taktikal.satker_polda_roops"/>
+        </record>
+        <record id="demo_personel_polda_03" model="taktikal.personel">
+            <field name="nrp">86050003</field>
+            <field name="name">Agus Prasetyo</field>
+            <field name="pangkat">Kompol</field>
+            <field name="jabatan">Kasubdit Dalmas</field>
+            <field name="satwil_id" ref="peta_taktikal.satwil_polda_diy"/>
+            <field name="satker_id" ref="peta_taktikal.satker_polda_ditsamapta"/>
+        </record>
+        <record id="demo_personel_polda_04" model="taktikal.personel">
+            <field name="nrp">90070004</field>
+            <field name="name">Dimas Nugroho</field>
+            <field name="pangkat">Iptu</field>
+            <field name="jabatan">Panit Dalmas</field>
+            <field name="satwil_id" ref="peta_taktikal.satwil_polda_diy"/>
+            <field name="satker_id" ref="peta_taktikal.satker_polda_ditsamapta"/>
+        </record>
+        <record id="demo_personel_polda_05" model="taktikal.personel">
+            <field name="nrp">95090005</field>
+            <field name="name">Yoga Pratama</field>
+            <field name="pangkat">Bripka</field>
+            <field name="jabatan">Banit Dalmas</field>
+            <field name="satwil_id" ref="peta_taktikal.satwil_polda_diy"/>
+            <field name="satker_id" ref="peta_taktikal.satker_polda_ditsamapta"/>
+        </record>
+        <record id="demo_personel_polda_06" model="taktikal.personel">
+            <field name="nrp">97110006</field>
+            <field name="name">Fajar Ramadhan</field>
+            <field name="pangkat">Brigpol</field>
+            <field name="jabatan">Banit Dalmas</field>
+            <field name="satwil_id" ref="peta_taktikal.satwil_polda_diy"/>
+            <field name="satker_id" ref="peta_taktikal.satker_polda_ditsamapta"/>
+        </record>
+        <record id="demo_personel_polda_07" model="taktikal.personel">
+            <field name="nrp">98010007</field>
+            <field name="name">Bayu Kurniawan</field>
+            <field name="pangkat">Briptu</field>
+            <field name="jabatan">Banit Gakkum</field>
+            <field name="satwil_id" ref="peta_taktikal.satwil_polda_diy"/>
+            <field name="satker_id" ref="peta_taktikal.satker_polda_ditlantas"/>
+        </record>
+        <record id="demo_personel_polda_08" model="taktikal.personel">
+            <field name="nrp">99020008</field>
+            <field name="name">Rizky Maulana</field>
+            <field name="pangkat">Bripda</field>
+            <field name="jabatan">Anggota Satbrimob</field>
+            <field name="satwil_id" ref="peta_taktikal.satwil_polda_diy"/>
+            <field name="satker_id" ref="peta_taktikal.satker_polda_satbrimob"/>
+        </record>
+        <record id="demo_personel_sleman_01" model="taktikal.personel">
+            <field name="nrp">80040101</field>
+            <field name="name">Wahyu Hidayat</field>
+            <field name="pangkat">Kompol</field>
+            <field name="jabatan">Kabagops</field>
+            <field name="satwil_id" ref="peta_taktikal.satwil_polresta_sleman"/>
+            <field name="satker_id" ref="peta_taktikal.satker_polres_bagops"/>
+        </record>
+        <record id="demo_personel_sleman_02" model="taktikal.personel">
+            <field name="nrp">88060102</field>
+            <field name="name">Sri Lestari</field>
+            <field name="pangkat">AKP</field>
+            <field name="jabatan">Kasat Samapta</field>
+            <field name="satwil_id" ref="peta_taktikal.satwil_polresta_sleman"/>
+            <field name="satker_id" ref="peta_taktikal.satker_polres_satsamapta"/>
+        </record>
+        <record id="demo_personel_sleman_03" model="taktikal.personel">
+            <field name="nrp">91080103</field>
+            <field name="name">Eko Santoso</field>
+            <field name="pangkat">Ipda</field>
+            <field name="jabatan">Kanit Turjawali</field>
+            <field name="satwil_id" ref="peta_taktikal.satwil_polresta_sleman"/>
+            <field name="satker_id" ref="peta_taktikal.satker_polres_satsamapta"/>
+        </record>
+        <record id="demo_personel_sleman_04" model="taktikal.personel">
+            <field name="nrp">94100104</field>
+            <field name="name">Andi Setiawan</field>
+            <field name="pangkat">Aipda</field>
+            <field name="jabatan">Banit Turjawali</field>
+            <field name="satwil_id" ref="peta_taktikal.satwil_polresta_sleman"/>
+            <field name="satker_id" ref="peta_taktikal.satker_polres_satsamapta"/>
+        </record>
+        <record id="demo_personel_sleman_05" model="taktikal.personel">
+            <field name="nrp">96120105</field>
+            <field name="name">Novi Anggraini</field>
+            <field name="pangkat">Brigpol</field>
+            <field name="jabatan">Banit Regident</field>
+            <field name="satwil_id" ref="peta_taktikal.satwil_polresta_sleman"/>
+            <field name="satker_id" ref="peta_taktikal.satker_polres_satlantas"/>
+        </record>
+        <record id="demo_personel_sleman_06" model="taktikal.personel">
+            <field name="nrp">98030106</field>
+            <field name="name">Galih Permana</field>
+            <field name="pangkat">Briptu</field>
+            <field name="jabatan">Banit Gatur</field>
+            <field name="satwil_id" ref="peta_taktikal.satwil_polresta_sleman"/>
+            <field name="satker_id" ref="peta_taktikal.satker_polres_satlantas"/>
+        </record>
+        <record id="demo_personel_sleman_07" model="taktikal.personel">
+            <field name="nrp">99050107</field>
+            <field name="name">Teguh Wibowo</field>
+            <field name="pangkat">Bripda</field>
+            <field name="jabatan">Banit Turjawali</field>
+            <field name="satwil_id" ref="peta_taktikal.satwil_polresta_sleman"/>
+            <field name="satker_id" ref="peta_taktikal.satker_polres_satsamapta"/>
+        </record>
+        <record id="demo_personel_depok_01" model="taktikal.personel">
+            <field name="nrp">84020201</field>
+            <field name="name">Bambang Sutrisno</field>
+            <field name="pangkat">Kompol</field>
+            <field name="jabatan">Kapolsek</field>
+            <field name="satwil_id" ref="peta_taktikal.satwil_polsek_34_04_07"/>
+        </record>
+        <record id="demo_personel_depok_02" model="taktikal.personel">
+            <field name="nrp">87040202</field>
+            <field name="name">Joko Susilo</field>
+            <field name="pangkat">Iptu</field>
+            <field name="jabatan">Kanit Samapta</field>
+            <field name="satwil_id" ref="peta_taktikal.satwil_polsek_34_04_07"/>
+            <field name="satker_id" ref="peta_taktikal.satker_polsek_samapta"/>
+        </record>
+        <record id="demo_personel_depok_03" model="taktikal.personel">
+            <field name="nrp">92060203</field>
+            <field name="name">Dwi Handayani</field>
+            <field name="pangkat">Aiptu</field>
+            <field name="jabatan">Bhabinkamtibmas Caturtunggal</field>
+            <field name="satwil_id" ref="peta_taktikal.satwil_polsek_34_04_07"/>
+            <field name="satker_id" ref="peta_taktikal.satker_polsek_binmas"/>
+        </record>
+        <record id="demo_personel_depok_04" model="taktikal.personel">
+            <field name="nrp">95080204</field>
+            <field name="name">Arif Rahman</field>
+            <field name="pangkat">Bripka</field>
+            <field name="jabatan">Banit Samapta</field>
+            <field name="satwil_id" ref="peta_taktikal.satwil_polsek_34_04_07"/>
+            <field name="satker_id" ref="peta_taktikal.satker_polsek_samapta"/>
+        </record>
+        <record id="demo_personel_depok_05" model="taktikal.personel">
+            <field name="nrp">97100205</field>
+            <field name="name">Yusuf Hakim</field>
+            <field name="pangkat">Brigpol</field>
+            <field name="jabatan">Banit Samapta</field>
+            <field name="satwil_id" ref="peta_taktikal.satwil_polsek_34_04_07"/>
+            <field name="satker_id" ref="peta_taktikal.satker_polsek_samapta"/>
+        </record>
+        <record id="demo_personel_depok_06" model="taktikal.personel">
+            <field name="nrp">98120206</field>
+            <field name="name">Putri Ayuningtyas</field>
+            <field name="pangkat">Briptu</field>
+            <field name="jabatan">Banit SPKT</field>
+            <field name="satwil_id" ref="peta_taktikal.satwil_polsek_34_04_07"/>
+            <field name="satker_id" ref="peta_taktikal.satker_polsek_spkt"/>
+        </record>
+        <record id="demo_personel_mlati_01" model="taktikal.personel">
+            <field name="nrp">93010301</field>
+            <field name="name">Hari Purnomo</field>
+            <field name="pangkat">Aipda</field>
+            <field name="jabatan">Banit Samapta</field>
+            <field name="satwil_id" ref="peta_taktikal.satwil_polsek_34_04_06"/>
+            <field name="satker_id" ref="peta_taktikal.satker_polsek_samapta"/>
+        </record>
+        <record id="demo_personel_mlati_02" model="taktikal.personel">
+            <field name="nrp">97030302</field>
+            <field name="name">Ilham Saputro</field>
+            <field name="pangkat">Brigpol</field>
+            <field name="jabatan">Banit Lantas</field>
+            <field name="satwil_id" ref="peta_taktikal.satwil_polsek_34_04_06"/>
+            <field name="satker_id" ref="peta_taktikal.satker_polsek_lantas"/>
+        </record>
+        <record id="demo_personel_gondokusuman_01" model="taktikal.personel">
+            <field name="nrp">94050401</field>
+            <field name="name">Lukman Hakim</field>
+            <field name="pangkat">Bripka</field>
+            <field name="jabatan">Banit Samapta</field>
+            <field name="satwil_id" ref="peta_taktikal.satwil_polsek_34_71_03"/>
+            <field name="satker_id" ref="peta_taktikal.satker_polsek_samapta"/>
+        </record>
+    </data>
+</odoo>

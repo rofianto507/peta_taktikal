@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    DATA DEMO: akun per peran. Semua nama adalah sebutan jabatan, bukan orang nyata.
+    Akun dibuat tanpa kata sandi. Atur kata sandinya lewat Pengaturan > Pengguna.
+    Login berawalan "taktikal." agar tidak bertabrakan dengan akun modul lain.
+
+    taktikal.admin                Administrator
+    taktikal.pimpinan.polda       Pimpinan (Polda DIY)
+    taktikal.admin.polda          Admin Satwil (Polda DIY)
+    taktikal.admin.sleman         Admin Satwil (Polresta Sleman)
+    taktikal.admin.depok          Admin Satwil (Polsek Depok)
+    taktikal.petugas.depok        Petugas Lapangan (Polsek Depok)
+    taktikal.petugas.sleman       Petugas Lapangan (Polresta Sleman)
+-->
+<odoo>
+    <data noupdate="1">
+        <record id="demo_user_admin" model="res.users">
+            <field name="name">Admin Peta Taktikal</field>
+            <field name="login">taktikal.admin</field>
+            <field name="group_ids" eval="[(6, 0, [ref('base.group_user'), ref('peta_taktikal.group_admin')])]"/>
+        </record>
+        <record id="demo_user_pimpinan_polda" model="res.users">
+            <field name="name">Pimpinan Polda DIY</field>
+            <field name="login">taktikal.pimpinan.polda</field>
+            <field name="taktikal_satwil_id" ref="peta_taktikal.satwil_polda_diy"/>
+            <field name="group_ids" eval="[(6, 0, [ref('base.group_user'), ref('peta_taktikal.group_pimpinan')])]"/>
+        </record>
+        <record id="demo_user_admin_polda" model="res.users">
+            <field name="name">Admin Ops Polda DIY</field>
+            <field name="login">taktikal.admin.polda</field>
+            <field name="taktikal_satwil_id" ref="peta_taktikal.satwil_polda_diy"/>
+            <field name="group_ids" eval="[(6, 0, [ref('base.group_user'), ref('peta_taktikal.group_admin_satwil')])]"/>
+        </record>
+        <record id="demo_user_admin_sleman" model="res.users">
+            <field name="name">Admin Ops Polresta Sleman</field>
+            <field name="login">taktikal.admin.sleman</field>
+            <field name="taktikal_satwil_id" ref="peta_taktikal.satwil_polresta_sleman"/>
+            <field name="group_ids" eval="[(6, 0, [ref('base.group_user'), ref('peta_taktikal.group_admin_satwil')])]"/>
+        </record>
+        <record id="demo_user_admin_depok" model="res.users">
+            <field name="name">Admin Ops Polsek Depok</field>
+            <field name="login">taktikal.admin.depok</field>
+            <field name="taktikal_satwil_id" ref="peta_taktikal.satwil_polsek_34_04_07"/>
+            <field name="group_ids" eval="[(6, 0, [ref('base.group_user'), ref('peta_taktikal.group_admin_satwil')])]"/>
+        </record>
+        <record id="demo_user_petugas_depok" model="res.users">
+            <field name="name">Petugas Polsek Depok</field>
+            <field name="login">taktikal.petugas.depok</field>
+            <field name="taktikal_satwil_id" ref="peta_taktikal.satwil_polsek_34_04_07"/>
+            <field name="group_ids" eval="[(6, 0, [ref('base.group_user'), ref('peta_taktikal.group_petugas')])]"/>
+        </record>
+        <record id="demo_user_petugas_sleman" model="res.users">
+            <field name="name">Petugas Polresta Sleman</field>
+            <field name="login">taktikal.petugas.sleman</field>
+            <field name="taktikal_satwil_id" ref="peta_taktikal.satwil_polresta_sleman"/>
+            <field name="group_ids" eval="[(6, 0, [ref('base.group_user'), ref('peta_taktikal.group_petugas')])]"/>
+        </record>
+    </data>
+</odoo>

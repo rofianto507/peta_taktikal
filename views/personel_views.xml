@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_taktikal_personel_list" model="ir.ui.view">
+        <field name="name">taktikal.personel.list</field>
+        <field name="model">taktikal.personel</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="nrp"/>
+                <field name="name"/>
+                <field name="pangkat"/>
+                <field name="jabatan"/>
+                <field name="satwil_id"/>
+                <field name="satker_id"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_taktikal_personel_form" model="ir.ui.view">
+        <field name="name">taktikal.personel.form</field>
+        <field name="model">taktikal.personel</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <widget name="web_ribbon" title="Diarsipkan" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="Nama lengkap"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="nrp"/>
+                            <field name="pangkat"/>
+                            <field name="jabatan"/>
+                        </group>
+                        <group>
+                            <field name="satwil_id" options="{'no_create': True}"/>
+                            <field name="tingkat" invisible="1"/>
+                            <field name="satker_id" options="{'no_create': True}" readonly="not satwil_id"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_taktikal_personel_search" model="ir.ui.view">
+        <field name="name">taktikal.personel.search</field>
+        <field name="model">taktikal.personel</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('nrp', 'ilike', self)]"
+                       string="Nama / NRP"/>
+                <field name="jabatan"/>
+                <field name="satwil_id" operator="child_of"/>
+                <field name="satker_id"/>
+                <filter name="f_polda" string="Polda" domain="[('tingkat', '=', 'POLDA')]"/>
+                <filter name="f_polres" string="Polres" domain="[('tingkat', '=', 'POLRES')]"/>
+                <filter name="f_polsek" string="Polsek" domain="[('tingkat', '=', 'POLSEK')]"/>
+                <separator/>
+                <filter name="f_arsip" string="Diarsipkan" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="g_satwil" string="Satwil" context="{'group_by': 'satwil_id'}"/>
+                    <filter name="g_satker" string="Satker" context="{'group_by': 'satker_id'}"/>
+                    <filter name="g_pangkat" string="Pangkat" context="{'group_by': 'pangkat'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_taktikal_personel" model="ir.actions.act_window">
+        <field name="name">Personel</field>
+        <field name="res_model">taktikal.personel</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

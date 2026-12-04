@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_taktikal_satker_list" model="ir.ui.view">
+        <field name="name">taktikal.satker.list</field>
+        <field name="model">taktikal.satker</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="nama_lengkap"/>
+                <field name="tingkat"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_taktikal_satker_search" model="ir.ui.view">
+        <field name="name">taktikal.satker.search</field>
+        <field name="model">taktikal.satker</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('nama_lengkap', 'ilike', self)]"/>
+                <filter name="f_polda" string="Polda" domain="[('tingkat', '=', 'POLDA')]"/>
+                <filter name="f_polres" string="Polres" domain="[('tingkat', '=', 'POLRES')]"/>
+                <filter name="f_polsek" string="Polsek" domain="[('tingkat', '=', 'POLSEK')]"/>
+                <separator/>
+                <filter name="f_arsip" string="Diarsipkan" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="g_tingkat" string="Tingkat" context="{'group_by': 'tingkat'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_taktikal_satker" model="ir.actions.act_window">
+        <field name="name">Satker</field>
+        <field name="res_model">taktikal.satker</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'search_default_g_tingkat': 1}</field>
+    </record>
+</odoo>

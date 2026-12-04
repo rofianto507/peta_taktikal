@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Daftar awal satker per tingkat. Belum diverifikasi ke susunan resmi; bisa diubah Administrator. -->
+<odoo>
+    <data noupdate="1">
+        <!-- POLDA -->
+        <record id="satker_polda_roops" model="taktikal.satker"><field name="name">Roops</field><field name="nama_lengkap">Biro Operasi</field><field name="tingkat">POLDA</field><field name="sequence">1</field></record>
+        <record id="satker_polda_rosdm" model="taktikal.satker"><field name="name">Ro SDM</field><field name="nama_lengkap">Biro Sumber Daya Manusia</field><field name="tingkat">POLDA</field><field name="sequence">2</field></record>
+        <record id="satker_polda_ditreskrimum" model="taktikal.satker"><field name="name">Ditreskrimum</field><field name="nama_lengkap">Direktorat Reserse Kriminal Umum</field><field name="tingkat">POLDA</field><field name="sequence">10</field></record>
+        <record id="satker_polda_ditreskrimsus" model="taktikal.satker"><field name="name">Ditreskrimsus</field><field name="nama_lengkap">Direktorat Reserse Kriminal Khusus</field><field name="tingkat">POLDA</field><field name="sequence">11</field></record>
+        <record id="satker_polda_ditresnarkoba" model="taktikal.satker"><field name="name">Ditresnarkoba</field><field name="nama_lengkap">Direktorat Reserse Narkoba</field><field name="tingkat">POLDA</field><field name="sequence">12</field></record>
+        <record id="satker_polda_ditintelkam" model="taktikal.satker"><field name="name">Ditintelkam</field><field name="nama_lengkap">Direktorat Intelijen Keamanan</field><field name="tingkat">POLDA</field><field name="sequence">13</field></record>
+        <record id="satker_polda_ditsamapta" model="taktikal.satker"><field name="name">Ditsamapta</field><field name="nama_lengkap">Direktorat Samapta</field><field name="tingkat">POLDA</field><field name="sequence">14</field></record>
+        <record id="satker_polda_ditlantas" model="taktikal.satker"><field name="name">Ditlantas</field><field name="nama_lengkap">Direktorat Lalu Lintas</field><field name="tingkat">POLDA</field><field name="sequence">15</field></record>
+        <record id="satker_polda_ditbinmas" model="taktikal.satker"><field name="name">Ditbinmas</field><field name="nama_lengkap">Direktorat Pembinaan Masyarakat</field><field name="tingkat">POLDA</field><field name="sequence">16</field></record>
+        <record id="satker_polda_ditpamobvit" model="taktikal.satker"><field name="name">Ditpamobvit</field><field name="nama_lengkap">Direktorat Pengamanan Objek Vital</field><field name="tingkat">POLDA</field><field name="sequence">17</field></record>
+        <record id="satker_polda_ditpolairud" model="taktikal.satker"><field name="name">Ditpolairud</field><field name="nama_lengkap">Direktorat Kepolisian Perairan dan Udara</field><field name="tingkat">POLDA</field><field name="sequence">18</field></record>
+        <record id="satker_polda_satbrimob" model="taktikal.satker"><field name="name">Satbrimob</field><field name="nama_lengkap">Satuan Brigade Mobil</field><field name="tingkat">POLDA</field><field name="sequence">19</field></record>
+        <record id="satker_polda_bidpropam" model="taktikal.satker"><field name="name">Bidpropam</field><field name="nama_lengkap">Bidang Profesi dan Pengamanan</field><field name="tingkat">POLDA</field><field name="sequence">30</field></record>
+        <record id="satker_polda_bidhumas" model="taktikal.satker"><field name="name">Bidhumas</field><field name="nama_lengkap">Bidang Hubungan Masyarakat</field><field name="tingkat">POLDA</field><field name="sequence">31</field></record>
+        <record id="satker_polda_biddokkes" model="taktikal.satker"><field name="name">Biddokkes</field><field name="nama_lengkap">Bidang Kedokteran dan Kesehatan</field><field name="tingkat">POLDA</field><field name="sequence">32</field></record>
+
+        <!-- POLRES -->
+        <record id="satker_polres_bagops" model="taktikal.satker"><field name="name">Bagops</field><field name="nama_lengkap">Bagian Operasi</field><field name="tingkat">POLRES</field><field name="sequence">1</field></record>
+        <record id="satker_polres_bagsdm" model="taktikal.satker"><field name="name">Bag SDM</field><field name="nama_lengkap">Bagian Sumber Daya Manusia</field><field name="tingkat">POLRES</field><field name="sequence">2</field></record>
+        <record id="satker_polres_satreskrim" model="taktikal.satker"><field name="name">Satreskrim</field><field name="nama_lengkap">Satuan Reserse Kriminal</field><field name="tingkat">POLRES</field><field name="sequence">10</field></record>
+        <record id="satker_polres_satresnarkoba" model="taktikal.satker"><field name="name">Satresnarkoba</field><field name="nama_lengkap">Satuan Reserse Narkoba</field><field name="tingkat">POLRES</field><field name="sequence">11</field></record>
+        <record id="satker_polres_satintelkam" model="taktikal.satker"><field name="name">Satintelkam</field><field name="nama_lengkap">Satuan Intelijen Keamanan</field><field name="tingkat">POLRES</field><field name="sequence">12</field></record>
+        <record id="satker_polres_satsamapta" model="taktikal.satker"><field name="name">Satsamapta</field><field name="nama_lengkap">Satuan Samapta</field><field name="tingkat">POLRES</field><field name="sequence">13</field></record>
+        <record id="satker_polres_satlantas" model="taktikal.satker"><field name="name">Satlantas</field><field name="nama_lengkap">Satuan Lalu Lintas</field><field name="tingkat">POLRES</field><field name="sequence">14</field></record>
+        <record id="satker_polres_satbinmas" model="taktikal.satker"><field name="name">Satbinmas</field><field name="nama_lengkap">Satuan Pembinaan Masyarakat</field><field name="tingkat">POLRES</field><field name="sequence">15</field></record>
+        <record id="satker_polres_satpamobvit" model="taktikal.satker"><field name="name">Satpamobvit</field><field name="nama_lengkap">Satuan Pengamanan Objek Vital</field><field name="tingkat">POLRES</field><field name="sequence">16</field></record>
+        <record id="satker_polres_satpolairud" model="taktikal.satker"><field name="name">Satpolairud</field><field name="nama_lengkap">Satuan Kepolisian Perairan dan Udara</field><field name="tingkat">POLRES</field><field name="sequence">17</field></record>
+        <record id="satker_polres_sattahti" model="taktikal.satker"><field name="name">Sattahti</field><field name="nama_lengkap">Satuan Perawatan Tahanan dan Barang Bukti</field><field name="tingkat">POLRES</field><field name="sequence">18</field></record>
+        <record id="satker_polres_sipropam" model="taktikal.satker"><field name="name">Sipropam</field><field name="nama_lengkap">Seksi Profesi dan Pengamanan</field><field name="tingkat">POLRES</field><field name="sequence">30</field></record>
+        <record id="satker_polres_sihumas" model="taktikal.satker"><field name="name">Sihumas</field><field name="nama_lengkap">Seksi Hubungan Masyarakat</field><field name="tingkat">POLRES</field><field name="sequence">31</field></record>
+
+        <!-- POLSEK -->
+        <record id="satker_polsek_spkt" model="taktikal.satker"><field name="name">SPKT</field><field name="nama_lengkap">Sentra Pelayanan Kepolisian Terpadu</field><field name="tingkat">POLSEK</field><field name="sequence">1</field></record>
+        <record id="satker_polsek_reskrim" model="taktikal.satker"><field name="name">Unit Reskrim</field><field name="nama_lengkap">Unit Reserse Kriminal</field><field name="tingkat">POLSEK</field><field name="sequence">10</field></record>
+        <record id="satker_polsek_intelkam" model="taktikal.satker"><field name="name">Unit Intelkam</field><field name="nama_lengkap">Unit Intelijen Keamanan</field><field name="tingkat">POLSEK</field><field name="sequence">11</field></record>
+        <record id="satker_polsek_samapta" model="taktikal.satker"><field name="name">Unit Samapta</field><field name="nama_lengkap">Unit Samapta</field><field name="tingkat">POLSEK</field><field name="sequence">12</field></record>
+        <record id="satker_polsek_lantas" model="taktikal.satker"><field name="name">Unit Lantas</field><field name="nama_lengkap">Unit Lalu Lintas</field><field name="tingkat">POLSEK</field><field name="sequence">13</field></record>
+        <record id="satker_polsek_binmas" model="taktikal.satker"><field name="name">Unit Binmas</field><field name="nama_lengkap">Unit Pembinaan Masyarakat (Bhabinkamtibmas)</field><field name="tingkat">POLSEK</field><field name="sequence">14</field></record>
+    </data>
+</odoo>

@@ -1,0 +1,434 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Satuan wilayah Polda D.I. Yogyakarta: 1 Polda, 5 Polres/Polresta, 78 Polsek.
+    Bisa diubah admin; noupdate supaya perubahan tidak tertimpa saat upgrade.
+-->
+<odoo>
+    <data noupdate="1">
+        <record id="satwil_polda_diy" model="taktikal.satwil">
+            <field name="name">Polda D.I. Yogyakarta</field>
+            <field name="tingkat">POLDA</field>
+            <field name="alamat">Jl. Padjajaran, Ring Road Utara, Condongcatur, Depok, Sleman</field>
+        </record>
+        <record id="satwil_polres_kulon_progo" model="taktikal.satwil">
+            <field name="name">Polres Kulon Progo</field>
+            <field name="tingkat">POLRES</field>
+            <field name="parent_id" ref="satwil_polda_diy"/>
+            <field name="alamat">Jl. Sugiman, Wates, Kulon Progo</field>
+        </record>
+        <record id="satwil_polres_bantul" model="taktikal.satwil">
+            <field name="name">Polres Bantul</field>
+            <field name="tingkat">POLRES</field>
+            <field name="parent_id" ref="satwil_polda_diy"/>
+            <field name="alamat">Jl. Jenderal Sudirman No. 1, Bantul</field>
+        </record>
+        <record id="satwil_polres_gunungkidul" model="taktikal.satwil">
+            <field name="name">Polres Gunungkidul</field>
+            <field name="tingkat">POLRES</field>
+            <field name="parent_id" ref="satwil_polda_diy"/>
+            <field name="alamat">Jl. MGR Sugiyopranoto No. 15, Wonosari, Gunungkidul</field>
+        </record>
+        <record id="satwil_polresta_sleman" model="taktikal.satwil">
+            <field name="name">Polresta Sleman</field>
+            <field name="tingkat">POLRES</field>
+            <field name="parent_id" ref="satwil_polda_diy"/>
+            <field name="alamat">Jl. Magelang Km 12, Beran, Tridadi, Sleman</field>
+        </record>
+        <record id="satwil_polresta_yogyakarta" model="taktikal.satwil">
+            <field name="name">Polresta Yogyakarta</field>
+            <field name="tingkat">POLRES</field>
+            <field name="parent_id" ref="satwil_polda_diy"/>
+            <field name="alamat">Jl. Reksobayan No. 1, Kota Yogyakarta</field>
+        </record>
+        <record id="satwil_polsek_34_01_01" model="taktikal.satwil">
+            <field name="name">Polsek Temon</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_kulon_progo"/>
+        </record>
+        <record id="satwil_polsek_34_01_02" model="taktikal.satwil">
+            <field name="name">Polsek Wates</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_kulon_progo"/>
+        </record>
+        <record id="satwil_polsek_34_01_03" model="taktikal.satwil">
+            <field name="name">Polsek Panjatan</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_kulon_progo"/>
+        </record>
+        <record id="satwil_polsek_34_01_04" model="taktikal.satwil">
+            <field name="name">Polsek Galur</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_kulon_progo"/>
+        </record>
+        <record id="satwil_polsek_34_01_05" model="taktikal.satwil">
+            <field name="name">Polsek Lendah</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_kulon_progo"/>
+        </record>
+        <record id="satwil_polsek_34_01_06" model="taktikal.satwil">
+            <field name="name">Polsek Sentolo</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_kulon_progo"/>
+        </record>
+        <record id="satwil_polsek_34_01_07" model="taktikal.satwil">
+            <field name="name">Polsek Pengasih</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_kulon_progo"/>
+        </record>
+        <record id="satwil_polsek_34_01_08" model="taktikal.satwil">
+            <field name="name">Polsek Kokap</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_kulon_progo"/>
+        </record>
+        <record id="satwil_polsek_34_01_09" model="taktikal.satwil">
+            <field name="name">Polsek Girimulyo</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_kulon_progo"/>
+        </record>
+        <record id="satwil_polsek_34_01_10" model="taktikal.satwil">
+            <field name="name">Polsek Nanggulan</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_kulon_progo"/>
+        </record>
+        <record id="satwil_polsek_34_01_11" model="taktikal.satwil">
+            <field name="name">Polsek Samigaluh</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_kulon_progo"/>
+        </record>
+        <record id="satwil_polsek_34_01_12" model="taktikal.satwil">
+            <field name="name">Polsek Kalibawang</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_kulon_progo"/>
+        </record>
+        <record id="satwil_polsek_34_02_01" model="taktikal.satwil">
+            <field name="name">Polsek Srandakan</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_bantul"/>
+        </record>
+        <record id="satwil_polsek_34_02_02" model="taktikal.satwil">
+            <field name="name">Polsek Sanden</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_bantul"/>
+        </record>
+        <record id="satwil_polsek_34_02_03" model="taktikal.satwil">
+            <field name="name">Polsek Kretek</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_bantul"/>
+        </record>
+        <record id="satwil_polsek_34_02_04" model="taktikal.satwil">
+            <field name="name">Polsek Pundong</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_bantul"/>
+        </record>
+        <record id="satwil_polsek_34_02_05" model="taktikal.satwil">
+            <field name="name">Polsek Bambanglipuro</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_bantul"/>
+        </record>
+        <record id="satwil_polsek_34_02_06" model="taktikal.satwil">
+            <field name="name">Polsek Pandak</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_bantul"/>
+        </record>
+        <record id="satwil_polsek_34_02_07" model="taktikal.satwil">
+            <field name="name">Polsek Pajangan</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_bantul"/>
+        </record>
+        <record id="satwil_polsek_34_02_08" model="taktikal.satwil">
+            <field name="name">Polsek Bantul</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_bantul"/>
+        </record>
+        <record id="satwil_polsek_34_02_09" model="taktikal.satwil">
+            <field name="name">Polsek Jetis</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_bantul"/>
+        </record>
+        <record id="satwil_polsek_34_02_10" model="taktikal.satwil">
+            <field name="name">Polsek Imogiri</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_bantul"/>
+        </record>
+        <record id="satwil_polsek_34_02_11" model="taktikal.satwil">
+            <field name="name">Polsek Dlingo</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_bantul"/>
+        </record>
+        <record id="satwil_polsek_34_02_12" model="taktikal.satwil">
+            <field name="name">Polsek Banguntapan</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_bantul"/>
+        </record>
+        <record id="satwil_polsek_34_02_13" model="taktikal.satwil">
+            <field name="name">Polsek Pleret</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_bantul"/>
+        </record>
+        <record id="satwil_polsek_34_02_14" model="taktikal.satwil">
+            <field name="name">Polsek Piyungan</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_bantul"/>
+        </record>
+        <record id="satwil_polsek_34_02_15" model="taktikal.satwil">
+            <field name="name">Polsek Sewon</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_bantul"/>
+        </record>
+        <record id="satwil_polsek_34_02_16" model="taktikal.satwil">
+            <field name="name">Polsek Kasihan</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_bantul"/>
+        </record>
+        <record id="satwil_polsek_34_02_17" model="taktikal.satwil">
+            <field name="name">Polsek Sedayu</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_bantul"/>
+        </record>
+        <record id="satwil_polsek_34_03_01" model="taktikal.satwil">
+            <field name="name">Polsek Wonosari</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_gunungkidul"/>
+        </record>
+        <record id="satwil_polsek_34_03_02" model="taktikal.satwil">
+            <field name="name">Polsek Nglipar</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_gunungkidul"/>
+        </record>
+        <record id="satwil_polsek_34_03_03" model="taktikal.satwil">
+            <field name="name">Polsek Playen</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_gunungkidul"/>
+        </record>
+        <record id="satwil_polsek_34_03_04" model="taktikal.satwil">
+            <field name="name">Polsek Patuk</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_gunungkidul"/>
+        </record>
+        <record id="satwil_polsek_34_03_05" model="taktikal.satwil">
+            <field name="name">Polsek Paliyan</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_gunungkidul"/>
+        </record>
+        <record id="satwil_polsek_34_03_06" model="taktikal.satwil">
+            <field name="name">Polsek Panggang</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_gunungkidul"/>
+        </record>
+        <record id="satwil_polsek_34_03_07" model="taktikal.satwil">
+            <field name="name">Polsek Tepus</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_gunungkidul"/>
+        </record>
+        <record id="satwil_polsek_34_03_08" model="taktikal.satwil">
+            <field name="name">Polsek Semanu</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_gunungkidul"/>
+        </record>
+        <record id="satwil_polsek_34_03_09" model="taktikal.satwil">
+            <field name="name">Polsek Karangmojo</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_gunungkidul"/>
+        </record>
+        <record id="satwil_polsek_34_03_10" model="taktikal.satwil">
+            <field name="name">Polsek Ponjong</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_gunungkidul"/>
+        </record>
+        <record id="satwil_polsek_34_03_11" model="taktikal.satwil">
+            <field name="name">Polsek Rongkop</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_gunungkidul"/>
+        </record>
+        <record id="satwil_polsek_34_03_12" model="taktikal.satwil">
+            <field name="name">Polsek Semin</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_gunungkidul"/>
+        </record>
+        <record id="satwil_polsek_34_03_13" model="taktikal.satwil">
+            <field name="name">Polsek Ngawen</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_gunungkidul"/>
+        </record>
+        <record id="satwil_polsek_34_03_14" model="taktikal.satwil">
+            <field name="name">Polsek Gedangsari</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_gunungkidul"/>
+        </record>
+        <record id="satwil_polsek_34_03_15" model="taktikal.satwil">
+            <field name="name">Polsek Saptosari</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_gunungkidul"/>
+        </record>
+        <record id="satwil_polsek_34_03_16" model="taktikal.satwil">
+            <field name="name">Polsek Girisubo</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_gunungkidul"/>
+        </record>
+        <record id="satwil_polsek_34_03_17" model="taktikal.satwil">
+            <field name="name">Polsek Tanjungsari</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_gunungkidul"/>
+        </record>
+        <record id="satwil_polsek_34_03_18" model="taktikal.satwil">
+            <field name="name">Polsek Purwosari</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polres_gunungkidul"/>
+        </record>
+        <record id="satwil_polsek_34_04_01" model="taktikal.satwil">
+            <field name="name">Polsek Gamping</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polresta_sleman"/>
+        </record>
+        <record id="satwil_polsek_34_04_02" model="taktikal.satwil">
+            <field name="name">Polsek Godean</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polresta_sleman"/>
+        </record>
+        <record id="satwil_polsek_34_04_03" model="taktikal.satwil">
+            <field name="name">Polsek Moyudan</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polresta_sleman"/>
+        </record>
+        <record id="satwil_polsek_34_04_04" model="taktikal.satwil">
+            <field name="name">Polsek Minggir</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polresta_sleman"/>
+        </record>
+        <record id="satwil_polsek_34_04_05" model="taktikal.satwil">
+            <field name="name">Polsek Seyegan</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polresta_sleman"/>
+        </record>
+        <record id="satwil_polsek_34_04_06" model="taktikal.satwil">
+            <field name="name">Polsek Mlati</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polresta_sleman"/>
+        </record>
+        <record id="satwil_polsek_34_04_07" model="taktikal.satwil">
+            <field name="name">Polsek Depok</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polresta_sleman"/>
+        </record>
+        <record id="satwil_polsek_34_04_08" model="taktikal.satwil">
+            <field name="name">Polsek Berbah</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polresta_sleman"/>
+        </record>
+        <record id="satwil_polsek_34_04_09" model="taktikal.satwil">
+            <field name="name">Polsek Prambanan</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polresta_sleman"/>
+        </record>
+        <record id="satwil_polsek_34_04_10" model="taktikal.satwil">
+            <field name="name">Polsek Kalasan</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polresta_sleman"/>
+        </record>
+        <record id="satwil_polsek_34_04_11" model="taktikal.satwil">
+            <field name="name">Polsek Ngemplak</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polresta_sleman"/>
+        </record>
+        <record id="satwil_polsek_34_04_12" model="taktikal.satwil">
+            <field name="name">Polsek Ngaglik</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polresta_sleman"/>
+        </record>
+        <record id="satwil_polsek_34_04_13" model="taktikal.satwil">
+            <field name="name">Polsek Sleman</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polresta_sleman"/>
+        </record>
+        <record id="satwil_polsek_34_04_14" model="taktikal.satwil">
+            <field name="name">Polsek Tempel</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polresta_sleman"/>
+        </record>
+        <record id="satwil_polsek_34_04_15" model="taktikal.satwil">
+            <field name="name">Polsek Turi</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polresta_sleman"/>
+        </record>
+        <record id="satwil_polsek_34_04_16" model="taktikal.satwil">
+            <field name="name">Polsek Pakem</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polresta_sleman"/>
+        </record>
+        <record id="satwil_polsek_34_04_17" model="taktikal.satwil">
+            <field name="name">Polsek Cangkringan</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polresta_sleman"/>
+        </record>
+        <record id="satwil_polsek_34_71_01" model="taktikal.satwil">
+            <field name="name">Polsek Tegalrejo</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polresta_yogyakarta"/>
+        </record>
+        <record id="satwil_polsek_34_71_02" model="taktikal.satwil">
+            <field name="name">Polsek Jetis</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polresta_yogyakarta"/>
+        </record>
+        <record id="satwil_polsek_34_71_03" model="taktikal.satwil">
+            <field name="name">Polsek Gondokusuman</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polresta_yogyakarta"/>
+        </record>
+        <record id="satwil_polsek_34_71_04" model="taktikal.satwil">
+            <field name="name">Polsek Danurejan</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polresta_yogyakarta"/>
+        </record>
+        <record id="satwil_polsek_34_71_05" model="taktikal.satwil">
+            <field name="name">Polsek Gedongtengen</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polresta_yogyakarta"/>
+        </record>
+        <record id="satwil_polsek_34_71_06" model="taktikal.satwil">
+            <field name="name">Polsek Ngampilan</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polresta_yogyakarta"/>
+        </record>
+        <record id="satwil_polsek_34_71_07" model="taktikal.satwil">
+            <field name="name">Polsek Wirobrajan</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polresta_yogyakarta"/>
+        </record>
+        <record id="satwil_polsek_34_71_08" model="taktikal.satwil">
+            <field name="name">Polsek Mantrijeron</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polresta_yogyakarta"/>
+        </record>
+        <record id="satwil_polsek_34_71_09" model="taktikal.satwil">
+            <field name="name">Polsek Kraton</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polresta_yogyakarta"/>
+        </record>
+        <record id="satwil_polsek_34_71_10" model="taktikal.satwil">
+            <field name="name">Polsek Gondomanan</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polresta_yogyakarta"/>
+        </record>
+        <record id="satwil_polsek_34_71_11" model="taktikal.satwil">
+            <field name="name">Polsek Pakualaman</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polresta_yogyakarta"/>
+        </record>
+        <record id="satwil_polsek_34_71_12" model="taktikal.satwil">
+            <field name="name">Polsek Mergangsan</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polresta_yogyakarta"/>
+        </record>
+        <record id="satwil_polsek_34_71_13" model="taktikal.satwil">
+            <field name="name">Polsek Umbulharjo</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polresta_yogyakarta"/>
+        </record>
+        <record id="satwil_polsek_34_71_14" model="taktikal.satwil">
+            <field name="name">Polsek Kotagede</field>
+            <field name="tingkat">POLSEK</field>
+            <field name="parent_id" ref="satwil_polresta_yogyakarta"/>
+        </record>
+    </data>
+</odoo>

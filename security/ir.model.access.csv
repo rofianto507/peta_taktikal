@@ -1,0 +1,9 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_taktikal_satwil_user,taktikal.satwil pengguna,model_taktikal_satwil,peta_taktikal.group_user,1,0,0,0
+access_taktikal_satwil_admin,taktikal.satwil admin,model_taktikal_satwil,peta_taktikal.group_admin,1,1,1,0
+access_taktikal_satker_user,taktikal.satker pengguna,model_taktikal_satker,peta_taktikal.group_user,1,0,0,0
+access_taktikal_satker_admin,taktikal.satker admin,model_taktikal_satker,peta_taktikal.group_admin,1,1,1,0
+access_taktikal_personel_petugas,taktikal.personel petugas,model_taktikal_personel,peta_taktikal.group_petugas,1,0,0,0
+access_taktikal_personel_pimpinan,taktikal.personel pimpinan,model_taktikal_personel,peta_taktikal.group_pimpinan,1,0,0,0
+access_taktikal_personel_admin_satwil,taktikal.personel admin satwil,model_taktikal_personel,peta_taktikal.group_admin_satwil,1,1,1,0
+access_taktikal_personel_admin,taktikal.personel admin,model_taktikal_personel,peta_taktikal.group_admin,1,1,1,0

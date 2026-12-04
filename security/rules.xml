@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Record rule antargrup digabung dengan ATAU. Setiap grup yang punya hak akses pada model ini
+    WAJIB punya rule untuk operasi yang sama; tanpa rule, grup itu tidak dibatasi.
+    Cakupan = satwil akun beserta jajarannya (child_of). Akun tanpa satwil tidak cocok dengan apa pun.
+    Satwil dan satker adalah data referensi: dibaca semua pengguna, dikelola Administrator (tanpa rule).
+-->
+<odoo>
+
+    <!-- ─── personel ─── -->
+    <record id="rule_personel_petugas_lihat" model="ir.rule">
+        <field name="name">taktikal personel: petugas lihat satwilnya</field>
+        <field name="model_id" ref="model_taktikal_personel"/>
+        <field name="groups" eval="[(4, ref('group_petugas'))]"/>
+        <field name="domain_force">[('satwil_id', 'child_of', user.taktikal_satwil_id.id)] if user.taktikal_satwil_id else [(0, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_personel_pimpinan_lihat" model="ir.rule">
+        <field name="name">taktikal personel: pimpinan lihat satwilnya</field>
+        <field name="model_id" ref="model_taktikal_personel"/>
+        <field name="groups" eval="[(4, ref('group_pimpinan'))]"/>
+        <field name="domain_force">[('satwil_id', 'child_of', user.taktikal_satwil_id.id)] if user.taktikal_satwil_id else [(0, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Admin satwil membaca seluruh personel supaya bisa menugaskan personel BKO dari satwil lain -->
+    <record id="rule_personel_admin_satwil_lihat" model="ir.rule">
+        <field name="name">taktikal personel: admin satwil lihat semua</field>
+        <field name="model_id" ref="model_taktikal_personel"/>
+        <field name="groups" eval="[(4, ref('group_admin_satwil'))]"/>
+        <field name="domain_force">[(1, '=', 1)] if user.taktikal_satwil_id else [(0, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_personel_admin_satwil_kelola" model="ir.rule">
+        <field name="name">taktikal personel: admin satwil kelola satwilnya</field>
+        <field name="model_id" ref="model_taktikal_personel"/>
+        <field name="groups" eval="[(4, ref('group_admin_satwil'))]"/>
+        <field name="domain_force">[('satwil_id', 'child_of', user.taktikal_satwil_id.id)] if user.taktikal_satwil_id else [(0, '=', 1)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_personel_admin" model="ir.rule">
+        <field name="name">taktikal personel: administrator semua</field>
+        <field name="model_id" ref="model_taktikal_personel"/>
+        <field name="groups" eval="[(4, ref('group_admin'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+</odoo>

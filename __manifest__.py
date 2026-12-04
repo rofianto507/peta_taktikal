@@ -1,0 +1,36 @@
+{
+    'name': 'Peta Taktikal',
+    'version': '19.0.1.0.0',
+    'summary': 'Giat pengamanan, pos dengan radius check-in, dan kehadiran personel',
+    'description': """
+Peta Taktikal - perencanaan dan pemantauan giat pengamanan.
+
+Admin satwil (Polda, Polres, Polsek) menyusun giat beserta pos, radius check-in, dan personel.
+Di lapangan, petugas memilih giat aktif dan pos terdekat, lalu mencatat kehadiran anggota.
+
+Tahap A: satwil, satker, master personel, peran, dan hak akses.
+""",
+    'category': 'Tools',
+    'author': 'Cv Sel Studio',
+    'website': 'https://selstudio.id',
+    'depends': ['base', 'web', 'mail'],
+    'data': [
+        'security/security.xml',
+        'security/ir.model.access.csv',
+        'security/rules.xml',
+        'data/satwil_diy.xml',
+        'data/satker.xml',
+        'views/satwil_views.xml',
+        'views/satker_views.xml',
+        'views/personel_views.xml',
+        'views/res_users_views.xml',
+        'views/menu.xml',
+    ],
+    'demo': [
+        'demo/00_users.xml',
+        'demo/01_personel.xml',
+    ],
+    'installable': True,
+    'application': True,
+    'license': 'LGPL-3',
+}

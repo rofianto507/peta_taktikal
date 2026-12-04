@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_taktikal_satwil_list" model="ir.ui.view">
+        <field name="name">taktikal.satwil.list</field>
+        <field name="model">taktikal.satwil</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="complete_name"/>
+                <field name="tingkat"/>
+                <field name="alamat" optional="hide"/>
+                <field name="jumlah_personel"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_taktikal_satwil_form" model="ir.ui.view">
+        <field name="name">taktikal.satwil.form</field>
+        <field name="model">taktikal.satwil</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_lihat_personel" type="object" class="oe_stat_button" icon="fa-users">
+                            <field name="jumlah_personel" widget="statinfo" string="Personel"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Diarsipkan" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="mis. Polsek Depok"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="tingkat"/>
+                            <field name="parent_id" invisible="tingkat == 'POLDA'" required="tingkat != 'POLDA'"
+                                   options="{'no_create': True}"/>
+                        </group>
+                        <group>
+                            <field name="alamat"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Satwil Jajaran" name="jajaran" invisible="tingkat == 'POLSEK'">
+                            <field name="child_ids" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="tingkat"/>
+                                    <field name="jumlah_personel"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_taktikal_satwil_search" model="ir.ui.view">
+        <field name="name">taktikal.satwil.search</field>
+        <field name="model">taktikal.satwil</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="parent_id"/>
+                <filter name="f_polda" string="Polda" domain="[('tingkat', '=', 'POLDA')]"/>
+                <filter name="f_polres" string="Polres" domain="[('tingkat', '=', 'POLRES')]"/>
+                <filter name="f_polsek" string="Polsek" domain="[('tingkat', '=', 'POLSEK')]"/>
+                <separator/>
+                <filter name="f_arsip" string="Diarsipkan" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="g_tingkat" string="Tingkat" context="{'group_by': 'tingkat'}"/>
+                    <filter name="g_atasan" string="Satwil Atasan" context="{'group_by': 'parent_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_taktikal_satwil" model="ir.actions.act_window">
+        <field name="name">Satwil</field>
+        <field name="res_model">taktikal.satwil</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>
