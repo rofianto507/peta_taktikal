@@ -31,14 +31,17 @@ class Satwil(models.Model):
             rec.complete_name = ('%s / %s' % (rec.parent_id.complete_name, rec.name)) if rec.parent_id else rec.name
 
     def _compute_jumlah_personel(self):
-        data = self.env['taktikal.personel']._read_group([('satwil_id', 'in', self.ids)], ['satwil_id'], ['__count'])
-        jumlah = {satwil.id: n for satwil, n in data}
+        # Termasuk personel satwil jajaran, sama dengan daftar yang dibuka action_lihat_personel
+        data = self.env['taktikal.personel']._read_group(
+            [('satwil_id', 'child_of', self.ids)], ['satwil_id'], ['__count']) if self.ids else []
         for rec in self:
-            rec.jumlah_personel = jumlah.get(rec.id, 0)
+            rec.jumlah_personel = sum(n for satwil, n in data
+                                      if rec.parent_path and satwil.parent_path.startswith(rec.parent_path))
 
     @api.constrains('tingkat', 'parent_id')
     def _check_jenjang(self):
-        for rec in self:
+        # Jajaran ikut diperiksa: mengubah tingkat satwil bisa membuat jenjang jajarannya tidak sah
+        for rec in self | self.with_context(active_test=False).child_ids:
             atasan = ATASAN[rec.tingkat]
             if not atasan and rec.parent_id:
                 raise ValidationError('%s: Polda tidak memiliki satwil atasan.' % rec.name)

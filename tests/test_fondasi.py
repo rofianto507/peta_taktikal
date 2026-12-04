@@ -47,6 +47,15 @@ class TestFondasi(TransactionCase):
         with self.assertRaises(ValidationError):
             Satwil.create({'name': 'Polda Berinduk', 'tingkat': 'POLDA', 'parent_id': self.polda.id})
         self.assertEqual(self.polsek_a1.complete_name, 'Polda Uji / Polres Uji A / Polsek Uji A1')
+        # Mengubah tingkat atasan tidak boleh membuat jenjang jajarannya tidak sah
+        # (Polres A sah sebagai Polsek di bawah Polres B, tetapi Polsek A1 jadi berada di bawah Polsek)
+        with self.assertRaisesRegex(ValidationError, 'Polsek Uji A1'):
+            self.polres_a.write({'tingkat': 'POLSEK', 'parent_id': self.polres_b.id})
+
+    def test_jumlah_personel_termasuk_jajaran(self):
+        self.assertEqual(self.polda.jumlah_personel, 4)
+        self.assertEqual(self.polres_a.jumlah_personel, 2)
+        self.assertEqual(self.polsek_b1.jumlah_personel, 1)
 
     def test_data_satwil_diy_lengkap(self):
         Satwil = self.env['taktikal.satwil'].with_context(active_test=False)
@@ -65,7 +74,7 @@ class TestFondasi(TransactionCase):
             Personel.create({'nrp': '10000099', 'name': 'Ganda', 'satwil_id': self.polda.id})
 
     def test_satker_sesuai_tingkat(self):
-        with self.assertRaises(ValidationError):
+        with self.assertRaisesRegex(ValidationError, 'bukan satker tingkat Polsek'):
             self.p_a1.satker_id = self.satker_polres
         self.p_a1.satker_id = self.satker_polsek
         self.p_a.satker_id = self.satker_polres

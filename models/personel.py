@@ -3,6 +3,8 @@ import re
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
+from .satwil import TINGKAT
+
 
 class Personel(models.Model):
     """Master personel. Dipakai saat menyusun pos giat dan saat menambah anggota di lapangan."""
@@ -62,7 +64,8 @@ class Personel(models.Model):
     def _check_satker(self):
         for rec in self.sudo():
             if rec.satker_id and rec.satker_id.tingkat != rec.satwil_id.tingkat:
-                raise ValidationError('Satker %s bukan satker tingkat %s.' % (rec.satker_id.name, rec.satwil_id.name))
+                raise ValidationError('Satker %s bukan satker tingkat %s.'
+                                      % (rec.satker_id.name, dict(TINGKAT)[rec.satwil_id.tingkat]))
 
     @api.model_create_multi
     def create(self, vals_list):
