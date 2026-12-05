@@ -6,5 +6,6 @@ from . import pos
 from . import anggota
 from . import checkin
 from . import ponsel
+from . import dashboard
 from . import res_users
 from . import res_groups

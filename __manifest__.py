@@ -27,6 +27,7 @@ Tahap A: satwil, satker, master personel, peran, dan hak akses.
         'views/res_users_views.xml',
         'views/giat_views.xml',
         'views/ponsel_templates.xml',
+        'views/dashboard_views.xml',
         'views/menu.xml',
     ],
     # Leaflet tidak dimasukkan ke bundel; dimuat widget peta hanya bila belum tersedia
@@ -35,6 +36,9 @@ Tahap A: satwil, satker, master personel, peran, dan hak akses.
             'peta_taktikal/static/src/peta_pos/peta_pos.css',
             'peta_taktikal/static/src/peta_pos/peta_pos.xml',
             'peta_taktikal/static/src/peta_pos/peta_pos.js',
+            'peta_taktikal/static/src/dashboard/dashboard.css',
+            'peta_taktikal/static/src/dashboard/dashboard.xml',
+            'peta_taktikal/static/src/dashboard/dashboard.js',
         ],
     },
     'demo': [

@@ -1,0 +1,121 @@
+"""Tahap D: data dashboard pemantauan (angka, status pos, cakupan, dan filter).
+
+Tes tidak bergantung pada data demo.
+"""
+from datetime import timedelta
+
+from odoo import fields
+from odoo.exceptions import AccessError
+from odoo.tests import TransactionCase, new_test_user, tagged
+
+
+@tagged('post_install', '-at_install', 'peta_taktikal')
+class TestDashboard(TransactionCase):
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        Satwil = cls.env['taktikal.satwil']
+        cls.polda = Satwil.create({'name': 'Polda Uji', 'tingkat': 'POLDA'})
+        cls.polres_a = Satwil.create({'name': 'Polres Uji A', 'tingkat': 'POLRES', 'parent_id': cls.polda.id})
+        cls.polres_b = Satwil.create({'name': 'Polres Uji B', 'tingkat': 'POLRES', 'parent_id': cls.polda.id})
+        cls.polsek_a1 = Satwil.create({'name': 'Polsek Uji A1', 'tingkat': 'POLSEK', 'parent_id': cls.polres_a.id})
+
+        Personel = cls.env['taktikal.personel']
+        cls.p1, cls.p2, cls.p3 = (Personel.create({'nrp': '4000000%d' % i, 'name': 'Uji %d' % i,
+                                                   'satwil_id': cls.polres_a.id}) for i in (1, 2, 3))
+        cls.p_bko = Personel.create({'nrp': '40000009', 'name': 'Uji BKO', 'pangkat': 'Bripda',
+                                     'satwil_id': cls.polres_b.id})
+
+        def user(login, peran, satwil=None):
+            return new_test_user(cls.env, login=login, groups='base.group_user,peta_taktikal.%s' % peran,
+                                 taktikal_satwil_id=satwil.id if satwil else False)
+        cls.pimpinan_a = user('uji.d.pimpinan.a', 'group_pimpinan', cls.polres_a)
+        cls.admin_a1 = user('uji.d.admin.a1', 'group_admin_satwil', cls.polsek_a1)
+        cls.petugas_a = user('uji.d.petugas.a', 'group_petugas', cls.polres_a)
+        cls.admin = user('uji.d.admin', 'group_admin')
+
+        # Giat Polres A berlangsung: pos lengkap (2/2, ada check-in) dan pos belum check-in (0/1)
+        cls.giat_a = cls._giat('Giat A', cls.polres_a, mulai_jam=-1, pos=[('Pos Lengkap', cls.p1 | cls.p2),
+                                                                           ('Pos Belum', cls.p3)])
+        cls.pos_lengkap, cls.pos_belum = cls.giat_a.pos_ids
+        cls.pos_lengkap.anggota_ids.write({'hadir': True, 'waktu_hadir': fields.Datetime.now()})
+        cls._checkin(cls.pos_lengkap)
+        # Giat Polsek A1 berlangsung: ada check-in tetapi personel BKO belum hadir (sebagian)
+        cls.giat_a1 = cls._giat('Giat A1', cls.polsek_a1, mulai_jam=-1, pos=[('Pos BKO', cls.p_bko)])
+        cls._checkin(cls.giat_a1.pos_ids)
+        # Giat lain yang tidak boleh ikut terhitung pada filter tertentu
+        cls.giat_b = cls._giat('Giat B', cls.polres_b, mulai_jam=-1, pos=[('Pos B', cls.p1)])
+        cls.giat_lalu = cls._giat('Giat Lalu', cls.polres_a, mulai_jam=-72, pos=[('Pos Lalu', cls.p1)])
+        cls._giat('Giat Draf', cls.polres_a, mulai_jam=-1, pos=[('Pos Draf', cls.p2)], state='draft')
+
+    @classmethod
+    def _giat(cls, name, satwil, mulai_jam, pos, state='siap'):
+        mulai = fields.Datetime.now() + timedelta(hours=mulai_jam)
+        giat = cls.env['taktikal.giat'].create({
+            'name': name, 'satwil_id': satwil.id, 'waktu_mulai': mulai, 'waktu_selesai': mulai + timedelta(hours=4),
+            'pos_ids': [(0, 0, {'name': nama, 'latitude': -7.78, 'longitude': 110.37,
+                                'personel_ids': [(6, 0, personel.ids)]}) for nama, personel in pos]})
+        giat.sudo().write({'state': state})
+        return giat
+
+    @classmethod
+    def _checkin(cls, pos):
+        cls.env['taktikal.checkin'].create({'pos_id': pos.id, 'user_id': cls.env.uid,
+                                            'waktu': fields.Datetime.now()})
+
+    def data(self, user, **filter):
+        return self.env['taktikal.dashboard'].with_user(user).data(**filter)
+
+    def test_hanya_pimpinan_dan_admin(self):
+        Dashboard = self.env['taktikal.dashboard'].with_user(self.petugas_a)
+        with self.assertRaises(AccessError):
+            Dashboard.pilihan()
+        with self.assertRaises(AccessError):
+            Dashboard.data()
+
+    def test_angka_dan_status_pos(self):
+        d = self.data(self.pimpinan_a)
+        self.assertEqual({g['id'] for g in d['giat']}, {self.giat_a.id, self.giat_a1.id})
+        self.assertEqual(d['kartu'], {'giat': 2, 'pos': 3, 'personel': 4, 'hadir': 2, 'persen': 50.0})
+        pos = {p['nama']: p for p in d['pos']}
+        self.assertEqual(pos['Pos Lengkap']['status'], 'lengkap')
+        self.assertEqual(pos['Pos Belum']['status'], 'belum')
+        self.assertEqual(pos['Pos BKO']['status'], 'sebagian')
+        self.assertTrue(pos['Pos Lengkap']['checkin_terakhir'])
+        # Nama personel BKO yang belum hadir tetap tampil walaupun di luar cakupan baca pimpinan
+        self.assertEqual(pos['Pos BKO']['belum_hadir'], [{'nama': 'Bripda Uji BKO', 'nrp': '40000009'}])
+        self.assertEqual(pos['Pos Lengkap']['belum_hadir'], [])
+        rekap = {r['satwil']: r for r in d['rekap']}
+        self.assertEqual((rekap['Polda Uji / Polres Uji A']['personel'], rekap['Polda Uji / Polres Uji A']['persen']),
+                         (3, 66.7))
+        self.assertEqual(rekap['Polda Uji / Polres Uji A / Polsek Uji A1']['hadir'], 0)
+
+    def test_cakupan_dan_filter_satwil(self):
+        pilihan = {s['id'] for s in self.env['taktikal.dashboard'].with_user(self.pimpinan_a).pilihan()['satwil']}
+        self.assertEqual(pilihan, {self.polres_a.id, self.polsek_a1.id})
+        d = self.data(self.pimpinan_a, satwil_id=self.polsek_a1.id)
+        self.assertEqual([g['id'] for g in d['giat']], [self.giat_a1.id])
+        with self.assertRaises(AccessError):
+            self.data(self.pimpinan_a, satwil_id=self.polres_b.id)
+        # Admin Polsek hanya melihat satwilnya
+        self.assertEqual([g['id'] for g in self.data(self.admin_a1)['giat']], [self.giat_a1.id])
+        # Administrator melihat semua
+        semua = {g['id'] for g in self.data(self.admin)['giat']}
+        self.assertTrue({self.giat_a.id, self.giat_a1.id, self.giat_b.id} <= semua)
+
+    def test_filter_periode_dan_giat(self):
+        def giat(periode):
+            return {g['id'] for g in self.data(self.pimpinan_a, periode=periode)['giat']}
+        self.assertNotIn(self.giat_lalu.id, giat('berlangsung'))
+        self.assertNotIn(self.giat_lalu.id, giat('hari_ini'))
+        self.assertIn(self.giat_lalu.id, giat('7_hari'))
+        self.assertIn(self.giat_lalu.id, giat('30_hari'))
+        with self.assertRaises(AccessError):
+            self.data(self.pimpinan_a, periode='setahun')
+
+        d = self.data(self.pimpinan_a, giat_id=self.giat_a1.id)
+        self.assertEqual(d['kartu']['giat'], 1)
+        self.assertEqual([p['nama'] for p in d['pos']], ['Pos BKO'])
+        # Pilihan giat tetap berisi semua giat pada filter periode dan satwil
+        self.assertEqual({g['id'] for g in d['pilihan_giat']}, {self.giat_a.id, self.giat_a1.id})

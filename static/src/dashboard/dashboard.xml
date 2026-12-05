@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="peta_taktikal.Dashboard">
+        <div class="o_action taktikal-dasbor h-100 overflow-auto">
+            <div class="taktikal-dasbor-isi">
+                <!-- Filter -->
+                <div class="taktikal-dasbor-filter">
+                    <select class="form-select" aria-label="Periode"
+                            t-on-change="(ev) => this.ubahFilter('periode', ev.target.value)">
+                        <t t-foreach="state.pilihan.periode" t-as="p" t-key="p[0]">
+                            <option t-att-value="p[0]" t-att-selected="p[0] === state.periode" t-esc="p[1]"/>
+                        </t>
+                    </select>
+                    <select class="form-select" aria-label="Satwil"
+                            t-on-change="(ev) => this.ubahFilter('satwil_id', Number(ev.target.value))">
+                        <option value="0" t-att-selected="!state.satwil_id">Semua satwil</option>
+                        <t t-foreach="state.pilihan.satwil" t-as="s" t-key="s.id">
+                            <option t-att-value="s.id" t-att-selected="s.id === state.satwil_id" t-esc="s.nama"/>
+                        </t>
+                    </select>
+                    <select class="form-select" aria-label="Giat"
+                            t-on-change="(ev) => this.ubahFilter('giat_id', Number(ev.target.value))">
+                        <option value="0" t-att-selected="!state.giat_id">Semua giat</option>
+                        <t t-if="state.data">
+                            <t t-foreach="state.data.pilihan_giat" t-as="g" t-key="g.id">
+                                <option t-att-value="g.id" t-att-selected="g.id === state.giat_id" t-esc="g.nama"/>
+                            </t>
+                        </t>
+                    </select>
+                    <div class="taktikal-dasbor-waktu text-muted">
+                        <t t-if="state.memuat">Memuat...</t>
+                        <t t-elif="state.data">Diperbarui <t t-esc="waktu(state.data.waktu_server)"/></t>
+                    </div>
+                </div>
+
+                <div t-if="state.gagal" class="alert alert-danger" role="alert" t-esc="state.gagal"/>
+
+                <!-- Kartu angka -->
+                <div class="taktikal-dasbor-kartu" t-if="state.data">
+                    <div class="taktikal-kartu-angka">
+                        <div class="taktikal-kartu-nilai" t-esc="state.data.kartu.giat"/>
+                        <div class="taktikal-kartu-label">Giat</div>
+                    </div>
+                    <div class="taktikal-kartu-angka">
+                        <div class="taktikal-kartu-nilai" t-esc="state.data.kartu.pos"/>
+                        <div class="taktikal-kartu-label">Pos</div>
+                    </div>
+                    <div class="taktikal-kartu-angka">
+                        <div class="taktikal-kartu-nilai" t-esc="state.data.kartu.personel"/>
+                        <div class="taktikal-kartu-label">Personel ditugaskan</div>
+                    </div>
+                    <div class="taktikal-kartu-angka">
+                        <div class="taktikal-kartu-nilai" t-esc="state.data.kartu.hadir"/>
+                        <div class="taktikal-kartu-label">Personel hadir</div>
+                    </div>
+                    <div class="taktikal-kartu-angka">
+                        <div class="taktikal-kartu-nilai"><t t-esc="state.data.kartu.persen"/>%</div>
+                        <div class="taktikal-kartu-label">Kehadiran</div>
+                    </div>
+                </div>
+
+                <!-- Peta: selalu ada di DOM agar Leaflet bisa dipasang saat komponen dipasang -->
+                <div class="taktikal-dasbor-bingkai">
+                    <div class="taktikal-dasbor-peta" t-ref="peta"/>
+                    <div class="taktikal-dasbor-legenda">
+                        <t t-foreach="['belum', 'sebagian', 'lengkap']" t-as="st" t-key="st">
+                            <span><i t-attf-style="background: {{ warna[st] }}"/><t t-esc="labelStatus[st]"/></span>
+                        </t>
+                    </div>
+                </div>
+
+                <div class="taktikal-dasbor-tabel" t-if="state.data">
+                    <!-- Rekap per satwil -->
+                    <section>
+                        <h3>Rekap per satwil</h3>
+                        <table class="table table-sm table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Satwil</th><th class="text-end">Giat</th><th class="text-end">Pos</th>
+                                    <th class="text-end">Personel</th><th class="text-end">Hadir</th><th class="text-end">%</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="state.data.rekap" t-as="r" t-key="r.satwil_id" class="taktikal-baris-klik"
+                                    t-on-click="() => this.pilihSatwil(r.satwil_id)">
+                                    <td t-esc="r.satwil"/>
+                                    <td class="text-end" t-esc="r.giat"/>
+                                    <td class="text-end" t-esc="r.pos"/>
+                                    <td class="text-end" t-esc="r.personel"/>
+                                    <td class="text-end" t-esc="r.hadir"/>
+                                    <td class="text-end" t-esc="r.persen"/>
+                                </tr>
+                                <tr t-if="!state.data.rekap.length">
+                                    <td colspan="6" class="text-muted">Tidak ada giat pada filter ini.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </section>
+                    <!-- Daftar giat -->
+                    <section>
+                        <h3>Giat</h3>
+                        <table class="table table-sm table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Giat</th><th>Satwil</th><th>Tahap</th><th>Jadwal</th>
+                                    <th class="text-end">Hadir</th><th class="text-end">%</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="state.data.giat" t-as="g" t-key="g.id" class="taktikal-baris-klik"
+                                    t-on-click="() => this.bukaGiat(g.id)">
+                                    <td><div t-esc="g.nama"/><small class="text-muted" t-esc="g.kode"/></td>
+                                    <td t-esc="g.satwil"/>
+                                    <td t-esc="g.tahap"/>
+                                    <td><small><t t-esc="waktu(g.mulai)"/> – <t t-esc="waktu(g.selesai)"/></small></td>
+                                    <td class="text-end"><t t-esc="g.hadir"/>/<t t-esc="g.personel"/></td>
+                                    <td class="text-end" t-esc="g.persen"/>
+                                </tr>
+                                <tr t-if="!state.data.giat.length">
+                                    <td colspan="6" class="text-muted">Tidak ada giat pada filter ini.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>
