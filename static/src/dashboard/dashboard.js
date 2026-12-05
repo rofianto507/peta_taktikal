@@ -12,6 +12,7 @@ import { useService } from "@web/core/utils/hooks";
 import { escape } from "@web/core/utils/strings";
 import { standardActionServiceProps } from "@web/webclient/actions/action_service";
 import { GRAFIK, LABEL_STATUS, WARNA_STATUS } from "./dashboard_grafik";
+import { buatLayerBentuk } from "@peta_taktikal/peta_giat/peta_giat";
 
 const LEAFLET_JS = "/peta_taktikal/static/lib/leaflet/leaflet.js";
 const LEAFLET_CSS = "/peta_taktikal/static/lib/leaflet/leaflet.css";
@@ -100,6 +101,10 @@ export class TaktikalDashboard extends Component {
 
     get posAktif() {
         return this.state.data ? this.state.data.pos.filter((p) => p.giat_id === this.state.giat_aktif) : [];
+    }
+
+    get bentukAktif() {
+        return this.state.data ? (this.state.data.bentuk || []).filter((b) => b.giat_id === this.state.giat_aktif) : [];
     }
 
     get statusGiatAktif() {
@@ -313,7 +318,18 @@ export class TaktikalDashboard extends Component {
         L.tileLayer(UBIN, { maxZoom: 19 }).addTo(this.peta);
         this.peta.setView(PUSAT_DIY, 10);
         L.control.scale({ imperial: false, position: "bottomleft" }).addTo(this.peta);
-        this.lapisan = L.layerGroup().addTo(this.peta);
+        // Satu kelompok per jenis agar bisa ditampilkan/disembunyikan lewat kontrol layer;
+        // kelompok tidak dibuat ulang sehingga pilihan tetap bertahan saat data diperbarui
+        this.lapisan = {
+            pos: L.layerGroup().addTo(this.peta),
+            rute: L.layerGroup().addTo(this.peta),
+            area: L.layerGroup().addTo(this.peta),
+        };
+        L.control.layers(null, {
+            "Titik Pos": this.lapisan.pos,
+            "Rute": this.lapisan.rute,
+            "Area": this.lapisan.area,
+        }, { position: "topright", collapsed: false }).addTo(this.peta);
         this.pengamat = new ResizeObserver(() => {
             if (this.peta) {
                 this.peta.invalidateSize();
@@ -350,10 +366,16 @@ export class TaktikalDashboard extends Component {
         const L = window.L;
         // Popup yang sedang dibaca dibuka lagi setelah pembaruan otomatis
         const popupTerbuka = this.popupPos;
-        this.lapisan.clearLayers();
+        Object.values(this.lapisan).forEach((kelompok) => kelompok.clearLayers());
         this.popupPos = null;
         const batas = [];
         let bukaLagi = null;
+        // Rute dan area giat aktif digambar lebih dulu agar pos tetap di atasnya
+        for (const b of this.bentukAktif) {
+            const layer = buatLayerBentuk(L, b, { pmIgnore: true }).addTo(this.lapisan);
+            const kotak = layer.getBounds();
+            batas.push(kotak.getSouthWest(), kotak.getNorthEast());
+        }
         // Hanya pos milik giat yang sedang dipilih di daftar giat
         for (const p of this.posAktif) {
             if (!p.latitude && !p.longitude) {

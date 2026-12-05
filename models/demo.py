@@ -21,6 +21,8 @@ CERITA = ('laga', 'vip', 'kampus', 'draf', 'unras', 'babarsari')
 # Contoh rute/area per cerita: (nama, jenis, keterangan, titik). Ditambahkan sekali per cerita;
 # cerita yang sudah mendapat contoh dicatat agar contoh yang dihapus tidak muncul lagi.
 PARAM_BENTUK = 'peta_taktikal.cerita_bentuk'
+# Simpang Jl. Margo Utomo–Abu Bakar Ali, ke selatan, lalu ke timur di Jl. Kleringan
+RUTE_PENGALIHAN = [[-7.787843, 110.366613], [-7.789692, 110.366398], [-7.789543, 110.368930]]
 BENTUK = {
     'laga': [
         ('Ring 1 Stadion', 'area', 'Area steril di sekeliling stadion.',
@@ -46,7 +48,7 @@ BENTUK = {
         ('Area Aksi Massa', 'area', 'Batas massa aksi di depan gedung DPRD.',
          [[-7.7895, 110.3652], [-7.7895, 110.3668], [-7.7915, 110.3668], [-7.7915, 110.3652]]),
         ('Jalur Pengalihan Arus', 'rute', False,
-         [[-7.7878, 110.3676], [-7.7870, 110.3700], [-7.7900, 110.3720]]),
+         RUTE_PENGALIHAN),
     ],
     'babarsari': [
         ('Rute Patroli Seturan–Babarsari', 'rute', False,

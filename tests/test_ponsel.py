@@ -106,6 +106,13 @@ class TestPonsel(DasarPonsel, TransactionCase):
         self.assertEqual(self.env['taktikal.giat'].with_user(self.pimpinan_a).search(semua),
                          self.giat_a | self.giat_a1)
 
+    def test_rute_dan_area_di_detail_pos(self):
+        area = self.env['taktikal.bentuk'].sudo().create({
+            'giat_id': self.giat_a.id, 'name': 'Area Uji', 'jenis': 'area',
+            'koordinat': '[[-7.78, 110.37], [-7.79, 110.38], [-7.80, 110.37]]'})
+        bentuk = self.api(self.petugas_a).detail_pos(self.pos_a.id)['bentuk']
+        self.assertEqual([(b['id'], b['jenis'], len(b['titik'])) for b in bentuk], [(area.id, 'area', 3)])
+
     def test_pos_terdekat_di_atas(self):
         jauh = self.env['taktikal.pos'].create({'giat_id': self.giat_a.id, 'name': 'Pos Jauh', 'sequence': 1,
                                                 'latitude': JAUH[0], 'longitude': JAUH[1]})

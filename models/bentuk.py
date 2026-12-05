@@ -31,6 +31,13 @@ class Bentuk(models.Model):
         self.ensure_one()
         return json.loads(self.koordinat) if self.koordinat else []
 
+    def _data_peta(self):
+        """Data rute/area yang sudah digambar, untuk peta dashboard dan aplikasi ponsel."""
+        return [{'id': b.id, 'giat_id': b.giat_id.id, 'nama': b.name, 'jenis': b.jenis,
+                 'warna': b.warna or WARNA_BAWAAN.get(b.jenis), 'keterangan': b.keterangan or '',
+                 'titik': b._titik()}
+                for b in self if b.koordinat]
+
     @api.onchange('jenis')
     def _onchange_jenis(self):
         # Warna bawaan ikut jenis; warna pilihan sendiri tidak ditimpa

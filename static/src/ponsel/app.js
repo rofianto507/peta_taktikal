@@ -468,6 +468,16 @@
             peta = L.map(petaEl, { attributionControl: false, scrollWheelZoom: false, center: pusat, zoom: 17 });
             L.control.attribution({ prefix: false }).addAttribution(ATRIBUSI).addTo(peta);
             L.tileLayer(UBIN, { maxZoom: 19 }).addTo(peta);
+            // Rute dan area pengamanan giat, di bawah lingkaran pos
+            (pos.bentuk || []).forEach(function (b) {
+                var gaya = b.jenis === 'area'
+                    ? { color: b.warna, weight: 2, fillColor: b.warna, fillOpacity: 0.12 }
+                    : { color: b.warna, weight: 4, opacity: 0.85 };
+                var layer = b.jenis === 'area' ? L.polygon(b.titik, gaya) : L.polyline(b.titik, gaya);
+                var label = document.createElement('span');
+                label.textContent = (b.jenis === 'area' ? 'Area: ' : 'Rute: ') + b.nama;
+                layer.bindTooltip(label, { sticky: true }).addTo(peta);
+            });
             L.circle(pusat, {
                 radius: pos.radius_m, color: WARNA_POS, weight: 2, fillOpacity: 0.12, interactive: false,
             }).addTo(peta);

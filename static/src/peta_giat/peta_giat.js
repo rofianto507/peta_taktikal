@@ -34,10 +34,10 @@ export function bacaKoordinat(teks) {
     }
 }
 
-/** Layer Leaflet untuk satu rute (garis) atau area (poligon). */
+/** Layer Leaflet untuk satu rute (garis) atau area (poligon); titik dari bentuk.titik atau bentuk.koordinat. */
 export function buatLayerBentuk(L, bentuk, opsi = {}) {
     const warna = bentuk.warna || WARNA_BENTUK[bentuk.jenis] || WARNA_BENTUK.rute;
-    const titik = bacaKoordinat(bentuk.koordinat);
+    const titik = bentuk.titik || bacaKoordinat(bentuk.koordinat);
     const layer = bentuk.jenis === "area"
         ? L.polygon(titik, { color: warna, weight: 2, fillColor: warna, fillOpacity: 0.15, ...opsi })
         : L.polyline(titik, { color: warna, weight: 4, opacity: 0.85, ...opsi });

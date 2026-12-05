@@ -91,6 +91,19 @@ class TestDashboard(TransactionCase):
                          (3, 66.7))
         self.assertEqual(rekap['Polda Uji / Polres Uji A / Polsek Uji A1']['hadir'], 0)
 
+    def test_rute_dan_area(self):
+        Bentuk = self.env['taktikal.bentuk'].sudo()
+        rute = Bentuk.create({'giat_id': self.giat_a.id, 'name': 'Rute A', 'jenis': 'rute',
+                              'koordinat': '[[-7.78, 110.37], [-7.79, 110.38]]'})
+        Bentuk.create({'giat_id': self.giat_a.id, 'name': 'Belum Digambar', 'jenis': 'area'})
+        Bentuk.create({'giat_id': self.giat_b.id, 'name': 'Rute B', 'jenis': 'rute',
+                       'koordinat': '[[-7.78, 110.37], [-7.79, 110.38]]'})
+        # Hanya giat dalam cakupan, dan hanya yang sudah digambar
+        self.assertEqual(self.data(self.pimpinan_a)['bentuk'], [{
+            'id': rute.id, 'giat_id': self.giat_a.id, 'nama': 'Rute A', 'jenis': 'rute', 'warna': '#e8590c',
+            'keterangan': '', 'titik': [[-7.78, 110.37], [-7.79, 110.38]]}])
+        self.assertEqual(self.data(self.pimpinan_a, giat_id=self.giat_a1.id)['bentuk'], [])
+
     def test_tren_checkin(self):
         tren = self.data(self.pimpinan_a)['tren']
         self.assertEqual(tren['satuan'], 'jam')

@@ -220,6 +220,7 @@ class Dashboard(models.AbstractModel):
                       'persen': persen(hadir, personel)},
             'pilihan_giat': [{'id': g.id, 'nama': '%s · %s' % (g.code, g.name)} for g in semua_giat],
             'pos': data_pos,
+            'bentuk': giat.bentuk_ids._data_peta(),
             'rekap': sorted(({'satwil_id': s.id, 'satwil': s.complete_name, 'nama': s.name,
                               'induk': s.parent_id.complete_name or '', **b,
                               'persen': persen(b['hadir'], b['personel'])} for s, b in rekap.items()),
