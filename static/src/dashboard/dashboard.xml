@@ -103,7 +103,25 @@
                                         </t>
                                     </span>
                                 </button>
-                                <p t-if="!kartuGiat.length" class="taktikal-kosong taktikal-kosong-blok">Tidak ada giat pada filter ini</p>
+                                <div t-if="!kartuGiat.length" class="taktikal-giat-kosong">
+                                    <!-- Ilustrasi: peta lipat dengan pin dan kaca pembesar -->
+                                    <svg viewBox="0 0 160 120" width="150" height="112" aria-hidden="true">
+                                        <ellipse cx="80" cy="108" rx="58" ry="6" fill="#e3eaf1"/>
+                                        <path d="M28 30 L60 20 L100 32 L132 22 L132 92 L100 102 L60 90 L28 100 Z"
+                                              fill="#f4f7fa" stroke="#c4d2e0" stroke-width="2" stroke-linejoin="round"/>
+                                        <path d="M60 20 L60 90 M100 32 L100 102" stroke="#c4d2e0" stroke-width="2"/>
+                                        <path d="M36 74 C48 62 58 70 70 58 S92 52 104 64 S120 70 126 60"
+                                              fill="none" stroke="#9fb3c8" stroke-width="2.5" stroke-dasharray="5 5"
+                                              stroke-linecap="round"/>
+                                        <path d="M80 30 C70 30 63 37 63 46 C63 58 80 72 80 72 C80 72 97 58 97 46 C97 37 90 30 80 30 Z"
+                                              fill="#12355b"/>
+                                        <circle cx="80" cy="46" r="6.5" fill="#fff"/>
+                                        <circle cx="116" cy="80" r="13" fill="#fff" stroke="#6b8bab" stroke-width="4"/>
+                                        <path d="M125.5 89.5 L138 102" stroke="#6b8bab" stroke-width="5" stroke-linecap="round"/>
+                                    </svg>
+                                    <strong>Tidak ada giat</strong>
+                                    <span><t t-esc="labelPeriode"/> · <t t-esc="labelSatwil"/></span>
+                                </div>
                             </t>
                         </div>
                         <div class="taktikal-dasbor-bingkai">

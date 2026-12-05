@@ -425,6 +425,33 @@
     min-height: 120px;
 }
 
+/* ── Daftar giat kosong: ilustrasi dan keterangan ── */
+.taktikal-dasbor .taktikal-giat-kosong {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    height: 100%;
+    min-height: 260px;
+    padding: 24px 16px;
+    text-align: center;
+}
+
+.taktikal-dasbor .taktikal-giat-kosong svg {
+    margin-bottom: 10px;
+}
+
+.taktikal-dasbor .taktikal-giat-kosong strong {
+    font-size: 14px;
+    color: #12355b;
+}
+
+.taktikal-dasbor .taktikal-giat-kosong span {
+    font-size: 12px;
+    color: #6b7c8d;
+}
+
 /* ── Tabel ── */
 .taktikal-dasbor .taktikal-gulir {
     max-height: 360px;

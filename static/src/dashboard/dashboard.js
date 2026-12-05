@@ -120,6 +120,22 @@ export class TaktikalDashboard extends Component {
         return d.giat.map((g) => ({ ...g, status: this.hitungStatus(d.pos.filter((p) => p.giat_id === g.id)) }));
     }
 
+    // Keterangan filter pada daftar giat yang kosong
+    get labelPeriode() {
+        if (this.state.periode === "rentang") {
+            const tgl = (t) => luxon.DateTime.fromISO(t).setLocale("id").toFormat("d LLL yyyy");
+            return tgl(this.state.tanggal_dari) + " – " + tgl(this.state.tanggal_sampai);
+        }
+        const p = (this.state.pilihan?.periode || []).find((x) => x[0] === this.state.periode);
+        return p ? p[1] : "";
+    }
+
+    get labelSatwil() {
+        const p = this.state.pilihan;
+        const satwil = this.state.satwil_id && (p?.satwil || []).find((s) => s.id === this.state.satwil_id);
+        return satwil ? satwil.nama : p?.cakupan || "Semua satwil";
+    }
+
     aktifkanGiat(giatId) {
         if (giatId === this.state.giat_aktif) {
             return;
@@ -339,24 +355,57 @@ export class TaktikalDashboard extends Component {
         this.pengamat.observe(this.petaRef.el);
     }
 
+    // Isi popup pos: kepala berwarna status, angka kehadiran, check-in terakhir, personel belum hadir.
+    // Semua teks dari data di-escape karena popup Leaflet berupa HTML.
     isiPopup(p) {
+        const warna = WARNA_STATUS[p.status];
+        const persen = p.anggota ? Math.round((100 * p.hadir) / p.anggota) : 0;
         const baris = [
-            "<div class=\"taktikal-popup\">",
-            "<div class=\"taktikal-popup-judul\">" + escape(p.nama) + "</div>",
-            "<div class=\"taktikal-popup-sub\">" + escape(p.giat) + "</div>",
-            "<div>" + escape(LABEL_STATUS[p.status]) + ": " + p.hadir + " dari " + p.anggota + " hadir</div>",
+            '<div class="taktikal-popup" style="--taktikal-warna: ' + warna + '">',
+            '<div class="taktikal-popup-kepala">',
+            '<span class="taktikal-popup-status"><i></i>' + escape(LABEL_STATUS[p.status]) + "</span>",
+            '<div class="taktikal-popup-judul">' + escape(p.nama) + "</div>",
         ];
-        if (p.checkin_terakhir) {
-            baris.push("<div class=\"taktikal-popup-sub\">Check-in terakhir " + escape(this.waktu(p.checkin_terakhir)) + "</div>");
+        if (p.tugas) {
+            baris.push('<div class="taktikal-popup-tugas">' + escape(p.tugas) + "</div>");
         }
+        baris.push(
+            "</div>",
+            '<div class="taktikal-popup-isi">',
+            '<div class="taktikal-popup-angka">',
+            "<div><b>" + p.hadir + "</b><small>Hadir</small></div>",
+            "<div><b>" + p.anggota + "</b><small>Personel</small></div>",
+            "<div><b>" + persen + "%</b><small>Kehadiran</small></div>",
+            "</div>",
+            '<div class="taktikal-popup-batang"><i style="width: ' + persen + '%"></i></div>'
+        );
+        if (p.checkin_terakhir) {
+            const waktu = deserializeDateTime(p.checkin_terakhir).setLocale("id");
+            baris.push('<div class="taktikal-popup-baris"><i class="fa fa-clock-o"></i>Check-in terakhir <b>'
+                + escape(waktu.toFormat("HH.mm")) + "</b><span>" + escape(waktu.toRelative() || "") + "</span></div>");
+        } else {
+            baris.push('<div class="taktikal-popup-baris"><i class="fa fa-clock-o"></i>Belum ada check-in</div>');
+        }
+        baris.push('<div class="taktikal-popup-baris"><i class="fa fa-bullseye"></i>Radius check-in <b>'
+            + p.radius_m + " m</b></div>");
         if (p.belum_hadir.length) {
-            baris.push("<div class=\"taktikal-popup-label\">Belum hadir (" + p.belum_hadir.length + ")</div><ul>");
+            baris.push('<div class="taktikal-popup-label">Belum hadir <span>' + p.belum_hadir.length + "</span></div>",
+                '<ul class="taktikal-popup-personel">');
             for (const a of p.belum_hadir) {
-                baris.push("<li>" + escape(a.nama) + " <span>" + escape(a.nrp) + "</span></li>");
+                const inisial = a.nama.split(" ").filter(Boolean).slice(-2).map((k) => k[0]).join("").toUpperCase();
+                baris.push("<li><span class=\"taktikal-popup-inisial\">" + escape(inisial) + "</span><div><b>"
+                    + escape(a.nama) + "</b><small>NRP " + escape(a.nrp) + "</small></div></li>");
             }
             baris.push("</ul>");
+        } else if (p.anggota) {
+            baris.push('<div class="taktikal-popup-lengkap"><i class="fa fa-check-circle"></i>Semua personel sudah hadir</div>');
         }
-        baris.push("</div>");
+        baris.push(
+            "</div>",
+            '<div class="taktikal-popup-kaki"><span>' + escape(p.giat) + "</span>",
+            '<button type="button" data-buka-giat="1">Buka giat <i class="fa fa-angle-right"></i></button></div>',
+            "</div>"
+        );
         return baris.join("");
     }
 
@@ -389,8 +438,14 @@ export class TaktikalDashboard extends Component {
             // Titik tetap terlihat walaupun peta diperkecil sampai lingkaran radius tidak tampak
             const penanda = L.circleMarker(titik, { radius: 8, color: "#fff", weight: 2, fillColor: warna, fillOpacity: 1 })
                 .bindTooltip(escape(p.nama) + " · " + p.hadir + "/" + p.anggota, { direction: "top", offset: [0, -8] })
-                .bindPopup(this.isiPopup(p), { maxWidth: 280, maxHeight: 260 })
-                .on("popupopen", () => { this.popupPos = p.id; })
+                .bindPopup(this.isiPopup(p), { className: "taktikal-popup-bungkus", minWidth: 290, maxWidth: 290 })
+                .on("popupopen", (ev) => {
+                    this.popupPos = p.id;
+                    const tombol = ev.popup.getElement()?.querySelector("[data-buka-giat]");
+                    if (tombol) {
+                        tombol.onclick = () => this.bukaGiat(p.giat_id);
+                    }
+                })
                 .on("popupclose", () => { if (this.popupPos === p.id) { this.popupPos = null; } })
                 .addTo(this.lapisan.pos);
             if (p.id === popupTerbuka && !paskan) {
