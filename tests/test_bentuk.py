@@ -48,6 +48,11 @@ class TestBentuk(TransactionCase):
         area = self._bentuk(self.giat_a, 'area', AREA)
         self.assertEqual(len(rute._titik()), 2)
         self.assertEqual(len(area._titik()), 3)
+        # Warna bawaan tersimpan sesuai jenis; warna pilihan sendiri dipertahankan
+        self.assertEqual((rute.warna, area.warna), ('#e8590c', '#c92a2a'))
+        sendiri = self.env['taktikal.bentuk'].create({'giat_id': self.giat_a.id, 'name': 'Biru', 'jenis': 'area',
+                                                      'warna': '#1971c2', 'koordinat': AREA})
+        self.assertEqual(sendiri.warna, '#1971c2')
         # Boleh dibuat dulu lalu digambar kemudian
         self.assertEqual(self._bentuk(self.giat_a, koordinat=False)._titik(), [])
         salah = ['bukan json', '{"a": 1}', '[[1, 2, 3], [1, 2]]', '[["a", 1], [1, 2]]',

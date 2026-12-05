@@ -7,6 +7,8 @@ JENIS_BENTUK = [('rute', 'Rute'), ('area', 'Area Pengamanan')]
 # Rute minimal dua titik (garis), area minimal tiga titik (poligon)
 TITIK_MIN = {'rute': 2, 'area': 3}
 KOLOM_LETAK = {'koordinat'}
+# Warna bawaan per jenis; sama dengan WARNA_BENTUK di peta_giat.js
+WARNA_BAWAAN = {'rute': '#e8590c', 'area': '#c92a2a'}
 
 
 class Bentuk(models.Model):
@@ -19,7 +21,7 @@ class Bentuk(models.Model):
     sequence = fields.Integer('Urutan', default=10)
     name = fields.Char('Nama', required=True)
     jenis = fields.Selection(JENIS_BENTUK, string='Jenis', required=True, default='rute')
-    warna = fields.Char('Warna', help='Kosongkan untuk warna bawaan: oranye untuk rute, merah untuk area.')
+    warna = fields.Char('Warna')
     keterangan = fields.Text('Keterangan')
     # Daftar titik [[lat, lng], ...] dalam JSON; diisi lewat peta di form giat
     koordinat = fields.Text('Koordinat')
@@ -28,6 +30,19 @@ class Bentuk(models.Model):
         """Daftar titik [[lat, lng], ...] dari koordinat; daftar kosong bila belum digambar."""
         self.ensure_one()
         return json.loads(self.koordinat) if self.koordinat else []
+
+    @api.onchange('jenis')
+    def _onchange_jenis(self):
+        # Warna bawaan ikut jenis; warna pilihan sendiri tidak ditimpa
+        for rec in self:
+            if not rec.warna or rec.warna in WARNA_BAWAAN.values():
+                rec.warna = WARNA_BAWAAN.get(rec.jenis)
+
+    @api.model
+    def _isi_warna_kosong(self):
+        """Rute/area tanpa warna (data lama) diberi warna bawaan sesuai jenisnya."""
+        for jenis, warna in WARNA_BAWAAN.items():
+            self.sudo().search([('warna', 'in', (False, '')), ('jenis', '=', jenis)]).write({'warna': warna})
 
     @api.constrains('koordinat', 'jenis')
     def _check_koordinat(self):
@@ -52,6 +67,9 @@ class Bentuk(models.Model):
     # ── Kunci rencana: sama dengan pos ────────────────────────────────────
     @api.model_create_multi
     def create(self, vals_list):
+        for vals in vals_list:
+            if not vals.get('warna'):
+                vals['warna'] = WARNA_BAWAAN.get(vals.get('jenis') or 'rute')
         self.env['taktikal.giat'].browse({v['giat_id'] for v in vals_list if v.get('giat_id')}) \
             ._cek_rencana_bisa_diubah()
         return super().create(vals_list)

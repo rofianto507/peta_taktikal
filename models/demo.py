@@ -161,6 +161,8 @@ class Demo(models.AbstractModel):
                            for i, (nama, jenis, ket, titik) in enumerate(daftar)])
             sudah.add(kunci)
         Param.set_param(PARAM_BENTUK, json.dumps(sorted(sudah)))
+        # Contoh yang dibuat sebelum warna bawaan disimpan
+        Bentuk._isi_warna_kosong()
 
     # ── Cerita ───────────────────────────────────────────────────────────
     @api.model
