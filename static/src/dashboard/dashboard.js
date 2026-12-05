@@ -47,7 +47,7 @@ export class TaktikalDashboard extends Component {
             periode: "berlangsung",
             satwil_id: 0,
             giat_id: 0,
-            // Rentang tanggal bawaan: 7 hari terakhir
+            // Isian awal rentang tanggal: 7 hari terakhir
             tanggal_dari: luxon.DateTime.local().minus({ days: 6 }).toISODate(),
             tanggal_sampai: luxon.DateTime.local().toISODate(),
             // Giat yang posnya ditampilkan di peta

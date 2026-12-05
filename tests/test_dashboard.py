@@ -2,7 +2,7 @@
 
 Tes tidak bergantung pada data demo.
 """
-from datetime import timedelta
+from datetime import date, datetime, timedelta
 
 from odoo import fields
 from odoo.exceptions import AccessError, UserError
@@ -101,9 +101,27 @@ class TestDashboard(TransactionCase):
         rinci_a, rinci_a1 = tren['per_giat'][str(self.giat_a.id)], tren['per_giat'][str(self.giat_a1.id)]
         self.assertEqual((sum(rinci_a['checkin']), sum(rinci_a['hadir'])), (1, 2))
         self.assertEqual((sum(rinci_a1['checkin']), sum(rinci_a1['hadir'])), (1, 0))
-        tren_30 = self.data(self.pimpinan_a, periode='30_hari')['tren']
-        self.assertEqual((tren_30['satuan'], len(tren_30['label'])), ('hari', 30))
-        self.assertEqual(sum(tren_30['checkin']), 2)
+        # Bulan ini: satu batang per hari, dari tanggal 1 sampai akhir bulan
+        Dashboard = self.env['taktikal.dashboard']
+        awal, akhir = Dashboard._tanggal_periode('bulan_ini', fields.Datetime.now())
+        tren_bulan = self.data(self.pimpinan_a, periode='bulan_ini')['tren']
+        self.assertEqual((tren_bulan['satuan'], len(tren_bulan['label'])), ('hari', (akhir - awal).days + 1))
+        self.assertEqual(sum(tren_bulan['checkin']), 2)
+
+    def test_tanggal_minggu_dan_bulan_ini(self):
+        """Minggu ini Senin-Minggu dan bulan ini satu bulan penuh, dihitung menurut tanggal WIB."""
+        Dashboard = self.env['taktikal.dashboard']
+        kamis = datetime(2026, 12, 3, 5, 0)  # Kamis 3 Des 2026, 12.00 WIB
+        self.assertEqual(Dashboard._tanggal_periode('minggu_ini', kamis), (date(2026, 11, 30), date(2026, 12, 6)))
+        self.assertEqual(Dashboard._tanggal_periode('bulan_ini', kamis), (date(2026, 12, 1), date(2026, 12, 31)))
+        # Minggu 6 Des 20.00 UTC sudah Senin 7 Des di WIB: minggu berikutnya
+        self.assertEqual(Dashboard._tanggal_periode('minggu_ini', datetime(2026, 12, 6, 20, 0)),
+                         (date(2026, 12, 7), date(2026, 12, 13)))
+        self.assertEqual(Dashboard._tanggal_periode('bulan_ini', datetime(2027, 2, 10)),
+                         (date(2027, 2, 1), date(2027, 2, 28)))
+        # Label pilihan memuat tanggalnya
+        periode = dict(Dashboard.with_user(self.pimpinan_a).pilihan()['periode'])
+        self.assertTrue(periode['minggu_ini'].startswith('Minggu ini ('))
 
     def test_cakupan_dan_filter_satwil(self):
         pilihan = {s['id'] for s in self.env['taktikal.dashboard'].with_user(self.pimpinan_a).pilihan()['satwil']}
@@ -131,8 +149,6 @@ class TestDashboard(TransactionCase):
             return {g['id'] for g in self.data(self.pimpinan_a, periode=periode)['giat']}
         self.assertNotIn(self.giat_lalu.id, giat('berlangsung'))
         self.assertNotIn(self.giat_lalu.id, giat('hari_ini'))
-        self.assertIn(self.giat_lalu.id, giat('7_hari'))
-        self.assertIn(self.giat_lalu.id, giat('30_hari'))
         with self.assertRaises(AccessError):
             self.data(self.pimpinan_a, periode='setahun')
 

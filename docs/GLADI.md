@@ -41,7 +41,8 @@ Cerita demo yang tersedia setelah upgrade:
 - [ ] Penanda pos berwarna hijau (lengkap), oranye (sebagian), atau abu-abu (belum check-in).
 - [ ] Klik penanda. Popup menampilkan check-in terakhir dan personel yang belum hadir.
 - [ ] Setelah check-in pada langkah 2, Pos Simpang Tajem berubah warna paling lambat 60 detik kemudian.
-- [ ] Ganti periode ke **7 hari**. Giat Malioboro (kemarin) ikut tampil.
+- [ ] Ganti periode ke **Minggu ini** atau **Bulan ini**. Giat Malioboro (kemarin) dan giat terjadwal besok ikut tampil bila masih dalam minggu atau bulan yang sama.
+- [ ] Ganti periode ke **Rentang tanggal**, lalu pilih tanggal dari dan sampai.
 - [ ] Filter per satwil dan per giat.
 
 ## 4. Hak akses

@@ -10,8 +10,9 @@ from odoo.exceptions import AccessError, UserError
 from .giat import BUKA_SEBELUM
 
 ZONA = pytz.timezone('Asia/Jakarta')
-PERIODE = {'berlangsung': 'Sedang berlangsung', 'hari_ini': 'Hari ini', '7_hari': '7 hari', '30_hari': '30 hari',
-           'rentang': 'Rentang tanggal'}
+PERIODE = {'berlangsung': 'Sedang berlangsung', 'hari_ini': 'Hari ini', 'minggu_ini': 'Minggu ini',
+           'bulan_ini': 'Bulan ini', 'rentang': 'Rentang tanggal'}
+BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
 RENTANG_MAKS_HARI = 92
 PERAN_DASHBOARD = ('group_pimpinan', 'group_admin_satwil', 'group_admin')
 
@@ -58,11 +59,34 @@ class Dashboard(models.AbstractModel):
         cakupan = self._satwil_cakupan()
         # Satwil akun sendiri sudah diwakili pilihan teratas (seluruh cakupan), jadi tidak diulang
         bawahan = cakupan - self.env.user.taktikal_satwil_id
+        now = fields.Datetime.now()
+
+        def label(kunci, nama):
+            # Minggu dan bulan ini disertai tanggalnya, mis. "Minggu ini (30 Nov – 6 Des)"
+            if kunci not in ('minggu_ini', 'bulan_ini'):
+                return nama
+            dari, sampai = self._tanggal_periode(kunci, now)
+            return '%s (%d %s – %d %s)' % (nama, dari.day, BULAN[dari.month - 1], sampai.day, BULAN[sampai.month - 1])
         return {
-            'periode': [[k, v] for k, v in PERIODE.items()],
+            'periode': [[k, label(k, v)] for k, v in PERIODE.items()],
             'cakupan': self._label_cakupan(cakupan),
             'satwil': [{'id': s.id, 'nama': s.complete_name, 'tingkat': s.tingkat} for s in bawahan],
         }
+
+    @api.model
+    def _tanggal_periode(self, periode, now):
+        """(tanggal pertama, tanggal terakhir) WIB untuk hari ini, minggu ini (Senin-Minggu), atau bulan ini.
+        Minggu dan bulan ini mencakup hari yang belum lewat, sehingga rencana giat ikut tampil."""
+        hari_ini = pytz.utc.localize(now).astimezone(ZONA).date()
+        if periode == 'hari_ini':
+            return hari_ini, hari_ini
+        if periode == 'minggu_ini':
+            senin = hari_ini - timedelta(days=hari_ini.weekday())
+            return senin, senin + timedelta(days=6)
+        if periode == 'bulan_ini':
+            awal = hari_ini.replace(day=1)
+            return awal, (awal + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+        raise AccessError('Periode tidak dikenal.')
 
     @api.model
     def _rentang_hari(self, periode, now, dari=False, sampai=False):
@@ -77,11 +101,7 @@ class Dashboard(models.AbstractModel):
             if (tgl_sampai - tgl_dari).days >= RENTANG_MAKS_HARI:
                 raise UserError('Rentang tanggal paling lama %d hari.' % RENTANG_MAKS_HARI)
         else:
-            hari = {'hari_ini': 1, '7_hari': 7, '30_hari': 30}.get(periode)
-            if not hari:
-                raise AccessError('Periode tidak dikenal.')
-            tgl_sampai = pytz.utc.localize(now).astimezone(ZONA).date()
-            tgl_dari = tgl_sampai - timedelta(days=hari - 1)
+            tgl_dari, tgl_sampai = self._tanggal_periode(periode, now)
 
         def utc_naif(tanggal):
             return ZONA.localize(datetime.combine(tanggal, time.min)).astimezone(pytz.utc).replace(tzinfo=None)
@@ -135,11 +155,10 @@ class Dashboard(models.AbstractModel):
             if i is not None:
                 hadir[i] += 1
                 per_giat[str(a.giat_id.id)]['hadir'][i] += 1
-        bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
         lintas_hari = per_jam and len({e.date() for e in daftar}) > 1
 
         def label(e):
-            tanggal = '%d %s' % (e.day, bulan[e.month - 1])
+            tanggal = '%d %s' % (e.day, BULAN[e.month - 1])
             if not per_jam:
                 return tanggal
             return '%s %02d.00' % (tanggal, e.hour) if lintas_hari else '%02d.00' % e.hour

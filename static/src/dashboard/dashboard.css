@@ -167,8 +167,9 @@
     flex-direction: column;
     gap: 8px;
     height: clamp(340px, calc(100vh - 330px), 640px);
-    padding-right: 4px;
+    padding: 1px 4px 1px 1px;
     overflow-y: auto;
+    scrollbar-width: thin;
     transition: opacity 0.15s;
 }
 
@@ -180,22 +181,21 @@
     width: 100%;
     padding: 10px 12px;
     border: 1px solid #e1e7ec;
-    border-left: 4px solid transparent;
     border-radius: 8px;
     background: #fff;
     color: #1f2933;
     text-align: left;
-    transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+    transition: border-color 0.15s, box-shadow 0.15s;
 }
 
 .taktikal-dasbor .taktikal-giat-kartu:hover {
-    box-shadow: 0 3px 10px rgba(18, 53, 91, 0.12);
+    border-color: #b8c6d4;
+    box-shadow: 0 3px 10px rgba(18, 53, 91, 0.1);
 }
 
+/* Giat aktif: cukup garis tepi berwarna */
 .taktikal-dasbor .taktikal-giat-kartu.taktikal-aktif {
-    border-color: #c9d6e4;
-    border-left-color: #12355b;
-    background: #f1f6fb;
+    border-color: #12355b;
 }
 
 .taktikal-dasbor .taktikal-giat-atas {
