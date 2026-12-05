@@ -101,7 +101,7 @@ class TestDashboard(TransactionCase):
         # Hanya giat dalam cakupan, dan hanya yang sudah digambar
         self.assertEqual(self.data(self.pimpinan_a)['bentuk'], [{
             'id': rute.id, 'giat_id': self.giat_a.id, 'nama': 'Rute A', 'jenis': 'rute', 'warna': '#e8590c',
-            'keterangan': '', 'titik': [[-7.78, 110.37], [-7.79, 110.38]]}])
+            'keterangan': '', 'titik': [[-7.78, 110.37], [-7.79, 110.38]], 'panjang': '1,57 km', 'luas': ''}])
         self.assertEqual(self.data(self.pimpinan_a, giat_id=self.giat_a1.id)['bentuk'], [])
 
     def test_tren_checkin(self):

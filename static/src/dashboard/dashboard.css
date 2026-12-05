@@ -631,7 +631,30 @@
 .taktikal-popup-kepala {
     padding: 12px 34px 10px 14px;
     background: var(--taktikal-warna);
-    color: #fff;
+    color: var(--taktikal-teks, #fff);
+}
+
+/* Latar kepala terang (mis. rute kuning): tombol tutup dan titik lencana memakai warna gelap */
+.taktikal-popup-terang .leaflet-popup-close-button {
+    color: #1d2b39 !important;
+}
+
+.taktikal-popup-terang .taktikal-popup-status {
+    background: rgba(29, 43, 57, 0.12);
+}
+
+.taktikal-popup-terang .taktikal-popup-status i {
+    background: #1d2b39;
+}
+
+.taktikal-popup-catatan {
+    margin-top: 10px;
+    padding: 6px 8px;
+    border-left: 3px solid var(--taktikal-warna);
+    border-radius: 4px;
+    background: #f3f6f8;
+    color: #4a5b6c;
+    white-space: pre-line;
 }
 
 .taktikal-popup-status {

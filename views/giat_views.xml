@@ -184,6 +184,9 @@
                                     <field name="sequence" widget="handle"/>
                                     <field name="name"/>
                                     <field name="jenis"/>
+                                    <field name="ukuran" string="Panjang / Luas"/>
+                                    <field name="panjang_m" optional="hide"/>
+                                    <field name="luas_m2" optional="hide"/>
                                     <field name="warna" widget="color"/>
                                     <field name="keterangan"/>
                                     <field name="koordinat" column_invisible="1"/>

@@ -19,6 +19,18 @@ const LEAFLET_JS = "/peta_taktikal/static/lib/leaflet/leaflet.js";
 const LEAFLET_CSS = "/peta_taktikal/static/lib/leaflet/leaflet.css";
 const ECHARTS_JS = "/peta_taktikal/static/lib/echarts/echarts.min.js";
 const PUSAT_DIY = [-7.8754, 110.4262];
+// Warna rute/area berasal dari isian pengguna: hanya kode heksa yang dipakai di atribut style
+const WARNA_HEKS = /^#[0-9a-f]{6}$/i;
+
+/** Warna teks yang terbaca di atas latar warna heksa: gelap untuk latar terang, putih untuk latar gelap. */
+function warnaTeks(heks) {
+    if (!WARNA_HEKS.test(heks || "")) {
+        return "#fff";
+    }
+    const n = parseInt(heks.slice(1), 16);
+    const terang = 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255);
+    return terang > 165 ? "#1d2b39" : "#fff";
+}
 // Batas wilayah DIY: tampilan awal bila tidak ada pos
 const BATAS_DIY = [[-8.21, 110.0], [-7.54, 110.85]];
 const SEGAR_MS = 60000;
@@ -409,6 +421,36 @@ export class TaktikalDashboard extends Component {
         return baris.join("");
     }
 
+    // Isi popup rute/area: kepala berwarna sesuai rute/area, ukuran hasil hitungan server
+    isiPopupBentuk(b) {
+        const warna = WARNA_HEKS.test(b.warna || "") ? b.warna : "#12355b";
+        const giat = this.state.data.giat.find((g) => g.id === b.giat_id);
+        const angka = b.jenis === "area"
+            ? [[b.luas, "Luas"], [b.panjang, "Keliling"], [b.titik.length, "Titik"]]
+            : [[b.panjang, "Panjang"], [b.titik.length, "Titik"]];
+        const baris = [
+            '<div class="taktikal-popup" style="--taktikal-warna: ' + warna + "; --taktikal-teks: " + warnaTeks(warna) + '">',
+            '<div class="taktikal-popup-kepala">',
+            '<span class="taktikal-popup-status"><i></i>' + (b.jenis === "area" ? "Area Pengamanan" : "Rute") + "</span>",
+            '<div class="taktikal-popup-judul">' + escape(b.nama) + "</div>",
+            "</div>",
+            '<div class="taktikal-popup-isi">',
+            '<div class="taktikal-popup-angka" style="grid-template-columns: repeat(' + angka.length + ', 1fr)">',
+            ...angka.map(([nilai, label]) => "<div><b>" + escape(String(nilai)) + "</b><small>" + label + "</small></div>"),
+            "</div>",
+        ];
+        if (b.keterangan) {
+            baris.push('<div class="taktikal-popup-catatan">' + escape(b.keterangan) + "</div>");
+        }
+        baris.push(
+            "</div>",
+            '<div class="taktikal-popup-kaki"><span>' + escape(giat ? giat.nama : "") + "</span>",
+            '<button type="button" data-buka-giat="1">Buka giat <i class="fa fa-angle-right"></i></button></div>',
+            "</div>"
+        );
+        return baris.join("");
+    }
+
     gambarPeta(paskan) {
         if (!this.peta) {
             return;
@@ -422,7 +464,19 @@ export class TaktikalDashboard extends Component {
         let bukaLagi = null;
         // Rute dan area giat aktif digambar lebih dulu agar pos tetap di atasnya
         for (const b of this.bentukAktif) {
-            const layer = buatLayerBentuk(L, b, { pmIgnore: true, pane: "taktikalBentuk" }).addTo(this.lapisan[b.jenis === "area" ? "area" : "rute"]);
+            const terang = warnaTeks(b.warna) !== "#fff";
+            const layer = buatLayerBentuk(L, b, { pmIgnore: true, pane: "taktikalBentuk" })
+                .bindPopup(this.isiPopupBentuk(b), {
+                    className: "taktikal-popup-bungkus" + (terang ? " taktikal-popup-terang" : ""),
+                    minWidth: 290, maxWidth: 290,
+                })
+                .on("popupopen", (ev) => {
+                    const tombol = ev.popup.getElement()?.querySelector("[data-buka-giat]");
+                    if (tombol) {
+                        tombol.onclick = () => this.bukaGiat(b.giat_id);
+                    }
+                })
+                .addTo(this.lapisan[b.jenis === "area" ? "area" : "rute"]);
             const kotak = layer.getBounds();
             batas.push(kotak.getSouthWest(), kotak.getNorthEast());
         }

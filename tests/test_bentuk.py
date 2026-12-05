@@ -67,6 +67,21 @@ class TestBentuk(TransactionCase):
         with self.assertRaisesRegex(ValidationError, 'minimal'), self.cr.savepoint():
             rute.jenis = 'area'
 
+    def test_panjang_dan_luas(self):
+        rute = self._bentuk(self.giat_a)
+        area = self._bentuk(self.giat_a, 'area', AREA)
+        # Nilai acuan: hitungan manual pada lintang -7,79 (selisih 0,01 derajat ≈ 1.112 m)
+        self.assertAlmostEqual(rute.panjang_m, 1565.3, delta=1)
+        self.assertEqual(rute.luas_m2, 0)
+        self.assertEqual(rute.ukuran, '1,57 km')
+        self.assertAlmostEqual(area.luas_m2, 1225024, delta=1500)
+        self.assertAlmostEqual(area.panjang_m, 5354.5, delta=1)
+        self.assertEqual(area.ukuran, '122,50 ha · keliling 5,35 km')
+        # Ikut berubah saat garis digambar ulang
+        rute.koordinat = json.dumps([[-7.78, 110.37], [-7.781, 110.37]])
+        self.assertEqual(rute.ukuran, '111 m')
+        self.assertFalse(self._bentuk(self.giat_a, koordinat=False).ukuran)
+
     def test_kunci_sama_dengan_pos(self):
         giat = self.giat_a.with_user(self.admin_a)
         rute = self._bentuk(self.giat_a, user=self.admin_a)
