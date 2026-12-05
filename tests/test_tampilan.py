@@ -51,7 +51,7 @@ class TestTampilan(HttpCase):
 (async () => {
     await tunggu('.taktikal-kartu-nilai');
     const nilai = [...document.querySelectorAll('.taktikal-kartu-nilai')].map((e) => e.textContent.trim());
-    pastikan(nilai.join('|') === '1|1|2|0|0%%', 'Kartu angka: ' + nilai.join('|'));
+    pastikan(nilai.join('|') === '1|1|2|0%%', 'Kartu angka: ' + nilai.join('|'));
     const peta = await tunggu('.taktikal-dasbor-peta.leaflet-container');
     pastikan(peta.getBoundingClientRect().width > 300, 'Lebar peta ' + peta.getBoundingClientRect().width);
     const penanda = await tunggu('.taktikal-dasbor-peta path.leaflet-interactive');

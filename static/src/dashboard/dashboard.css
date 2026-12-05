@@ -1,15 +1,23 @@
 /* Dashboard Peta Taktikal. Semua selektor diawali taktikal- agar tidak mengenai modul lain. */
 .taktikal-dasbor {
-    background: #f2f4f7;
+    background: #f3f6f8;
+    color: #1f2933;
 }
 
+/* Odoo memasang overflow: hidden pada wadah aksi dengan selektor yang lebih kuat;
+   tanpa aturan ini dashboard tidak bisa digulir */
+.o_action_manager > .o_action.taktikal-dasbor {
+    overflow: hidden auto !important;
+}
+
+/* Wadah aksi Odoo memakai flex vertikal: tanpa lebar penuh, isi menyempit mengikuti kontennya */
 .taktikal-dasbor-isi {
-    max-width: 1400px;
-    margin: 0 auto;
-    padding: 16px;
+    flex: 0 0 auto;
+    width: 100%;
+    padding: 16px 20px 24px;
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 14px;
 }
 
 .taktikal-dasbor-filter {
@@ -30,30 +38,69 @@
     font-size: 0.875rem;
 }
 
+/* Kartu KPI (struktur sama dengan dashboard Jogja Guyub): judul, angka, rincian.
+   4 kartu: 2 kolom di layar sempit, 4 kolom di layar lebar, sehingga tidak ada baris terisi sebagian. */
 .taktikal-dasbor-kartu {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    transition: opacity 0.15s;
+}
+
+@media (min-width: 769px) {
+    .taktikal-dasbor-kartu {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+/* Peredupan ditunda sedikit agar pemuatan yang cepat tidak tampak berkedip */
+.taktikal-dasbor .taktikal-redup {
+    opacity: 0.6;
+    transition: opacity 0.25s ease 0.18s;
 }
 
 .taktikal-dasbor .taktikal-kartu-angka {
-    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    padding: 10px 14px;
+    border: 1px solid #e1e7ec;
     border-radius: 8px;
     background: #fff;
-    border: 1px solid #dde3ea;
-    border-top: 3px solid #1c3f6e;
+    transition: box-shadow 0.2s, transform 0.15s;
+}
+
+.taktikal-dasbor .taktikal-kartu-angka:hover {
+    box-shadow: 0 4px 14px rgba(18, 53, 91, 0.14);
+    transform: translateY(-1px);
+}
+
+.taktikal-dasbor .taktikal-kartu-angka h2 {
+    margin: 0;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: #52606d;
 }
 
 .taktikal-dasbor .taktikal-kartu-nilai {
-    font-size: 1.75rem;
-    font-weight: 600;
-    color: #1c3f6e;
-    line-height: 1.2;
+    margin: 2px 0;
+    font-size: 27px;
+    font-weight: 700;
+    line-height: 1.1;
+    color: #12355b;
+    font-variant-numeric: tabular-nums;
 }
 
-.taktikal-dasbor .taktikal-kartu-label {
-    font-size: 0.875rem;
-    color: #5d6b7a;
+.taktikal-dasbor .taktikal-kartu-rinci {
+    margin: 0;
+    font-size: 11.5px;
+    color: #7b8794;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .taktikal-dasbor .taktikal-kartu-angka:hover {
+        transform: none;
+    }
 }
 
 .taktikal-dasbor-bingkai {

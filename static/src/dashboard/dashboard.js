@@ -72,6 +72,26 @@ export class TaktikalDashboard extends Component {
         });
     }
 
+    // ── Kartu KPI: judul, angka, rincian (struktur sama dengan dashboard Jogja Guyub) ──
+    get kartu() {
+        const d = this.state.data;
+        const k = d.kartu;
+        const status = { belum: 0, sebagian: 0, lengkap: 0 };
+        for (const p of d.pos) {
+            status[p.status] += 1;
+        }
+        return [
+            { kode: "giat", judul: "Giat", nilai: k.giat,
+              rinci: k.giat ? "di " + d.rekap.length + " satwil" : "Tidak ada giat" },
+            { kode: "pos", judul: "Pos", nilai: k.pos,
+              rinci: status.lengkap + " lengkap · " + status.sebagian + " sebagian · " + status.belum + " belum" },
+            { kode: "personel", judul: "Personel Ditugaskan", nilai: k.personel,
+              rinci: (k.personel - k.hadir) + " belum hadir" },
+            { kode: "kehadiran", judul: "Kehadiran", nilai: k.persen + "%",
+              rinci: k.hadir + " dari " + k.personel + " personel hadir" },
+        ];
+    }
+
     // ── Data ─────────────────────────────────────────────────────────────
     async muat(paskan) {
         const nomor = (this.urutan = (this.urutan || 0) + 1);

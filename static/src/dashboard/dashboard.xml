@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
     <t t-name="peta_taktikal.Dashboard">
-        <div class="o_action taktikal-dasbor h-100 overflow-auto">
+        <div class="o_action taktikal-dasbor h-100">
             <div class="taktikal-dasbor-isi">
                 <!-- Filter -->
                 <div class="taktikal-dasbor-filter">
@@ -36,28 +36,14 @@
                 <div t-if="state.gagal" class="alert alert-danger" role="alert" t-esc="state.gagal"/>
 
                 <!-- Kartu angka -->
-                <div class="taktikal-dasbor-kartu" t-if="state.data">
-                    <div class="taktikal-kartu-angka">
-                        <div class="taktikal-kartu-nilai" t-esc="state.data.kartu.giat"/>
-                        <div class="taktikal-kartu-label">Giat</div>
-                    </div>
-                    <div class="taktikal-kartu-angka">
-                        <div class="taktikal-kartu-nilai" t-esc="state.data.kartu.pos"/>
-                        <div class="taktikal-kartu-label">Pos</div>
-                    </div>
-                    <div class="taktikal-kartu-angka">
-                        <div class="taktikal-kartu-nilai" t-esc="state.data.kartu.personel"/>
-                        <div class="taktikal-kartu-label">Personel ditugaskan</div>
-                    </div>
-                    <div class="taktikal-kartu-angka">
-                        <div class="taktikal-kartu-nilai" t-esc="state.data.kartu.hadir"/>
-                        <div class="taktikal-kartu-label">Personel hadir</div>
-                    </div>
-                    <div class="taktikal-kartu-angka">
-                        <div class="taktikal-kartu-nilai"><t t-esc="state.data.kartu.persen"/>%</div>
-                        <div class="taktikal-kartu-label">Kehadiran</div>
-                    </div>
-                </div>
+                <section class="taktikal-dasbor-kartu" t-if="state.data"
+                         t-att-class="{ 'taktikal-redup': state.memuat }">
+                    <article t-foreach="kartu" t-as="satu" t-key="satu.kode" class="taktikal-kartu-angka">
+                        <h2 t-esc="satu.judul"/>
+                        <p class="taktikal-kartu-nilai" t-esc="satu.nilai"/>
+                        <p class="taktikal-kartu-rinci" t-esc="satu.rinci"/>
+                    </article>
+                </section>
 
                 <!-- Peta: selalu ada di DOM agar Leaflet bisa dipasang saat komponen dipasang -->
                 <div class="taktikal-dasbor-bingkai">
