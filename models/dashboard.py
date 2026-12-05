@@ -71,6 +71,7 @@ class Dashboard(models.AbstractModel):
             'periode': [[k, label(k, v)] for k, v in PERIODE.items()],
             'cakupan': self._label_cakupan(cakupan),
             'satwil': [{'id': s.id, 'nama': s.complete_name, 'tingkat': s.tingkat} for s in bawahan],
+            'peta_dasar': self.env['taktikal.pengaturan']._daftar_peta_dasar(),
         }
 
     @api.model

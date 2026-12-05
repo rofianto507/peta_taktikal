@@ -18,4 +18,6 @@
               action="action_taktikal_satwil"/>
     <menuitem id="menu_taktikal_satker" name="Satker" parent="menu_taktikal_konfigurasi" sequence="20"
               action="action_taktikal_satker"/>
+    <menuitem id="menu_taktikal_pengaturan" name="Pengaturan Peta" parent="menu_taktikal_konfigurasi" sequence="90"
+              action="action_taktikal_pengaturan" groups="peta_taktikal.group_admin"/>
 </odoo>

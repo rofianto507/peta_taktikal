@@ -28,6 +28,7 @@ Tahap A: satwil, satker, master personel, peran, dan hak akses.
         'views/giat_views.xml',
         'views/ponsel_templates.xml',
         'views/dashboard_views.xml',
+        'views/pengaturan_views.xml',
         'views/menu.xml',
     ],
     # Leaflet tidak dimasukkan ke bundel; dimuat widget peta hanya bila belum tersedia

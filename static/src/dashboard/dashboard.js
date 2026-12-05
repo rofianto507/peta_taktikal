@@ -17,8 +17,14 @@ import { buatLayerBentuk } from "@peta_taktikal/peta_giat/peta_giat";
 const LEAFLET_JS = "/peta_taktikal/static/lib/leaflet/leaflet.js";
 const LEAFLET_CSS = "/peta_taktikal/static/lib/leaflet/leaflet.css";
 const ECHARTS_JS = "/peta_taktikal/static/lib/echarts/echarts.min.js";
-const UBIN = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
-const ATRIBUSI = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+const OSM = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+// Pilihan peta dasar disusun server (models/pengaturan.py); ubin diambil browser langsung dari penyedianya.
+// Atribusi melekat pada tiap ubin sehingga ikut berganti saat peta dasar diganti.
+const PETA_CADANGAN = [
+    { nama: "Jalan", url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", opsi: { maxZoom: 19, attribution: OSM } },
+];
+// Pilihan peta dasar terakhir disimpan di browser
+const KUNCI_PETA_DASAR = "peta_taktikal.peta_dasar";
 const PUSAT_DIY = [-7.8754, 110.4262];
 // Batas wilayah DIY: tampilan awal bila tidak ada pos
 const BATAS_DIY = [[-8.21, 110.0], [-7.54, 110.85]];
@@ -314,8 +320,27 @@ export class TaktikalDashboard extends Component {
     buatPeta() {
         const L = window.L;
         this.peta = L.map(this.petaRef.el, { scrollWheelZoom: false, attributionControl: false });
-        L.control.attribution({ prefix: false }).addAttribution(ATRIBUSI).addTo(this.peta);
-        L.tileLayer(UBIN, { maxZoom: 19 }).addTo(this.peta);
+        L.control.attribution({ prefix: false }).addTo(this.peta);
+        // Daftar dari server (Konfigurasi > Pengaturan Peta); cadangan bila kosong
+        const daftar = this.state.pilihan?.peta_dasar?.length ? this.state.pilihan.peta_dasar : PETA_CADANGAN;
+        const petaDasar = {};
+        for (const d of daftar) {
+            petaDasar[d.nama] = L.tileLayer(d.url, d.opsi);
+        }
+        let terakhir = null;
+        try {
+            terakhir = window.localStorage.getItem(KUNCI_PETA_DASAR);
+        } catch {
+            // Penyimpanan browser bisa diblokir; pakai peta dasar pertama
+        }
+        (petaDasar[terakhir] || petaDasar[daftar[0].nama]).addTo(this.peta);
+        this.peta.on("baselayerchange", (ev) => {
+            try {
+                window.localStorage.setItem(KUNCI_PETA_DASAR, ev.name);
+            } catch {
+                // Abaikan: pilihan hanya berlaku sampai halaman ditutup
+            }
+        });
         this.peta.setView(PUSAT_DIY, 10);
         L.control.scale({ imperial: false, position: "bottomleft" }).addTo(this.peta);
         // Rute/area di pane sendiri di bawah pane pos (overlayPane, z-index 400), agar pos tidak
@@ -328,7 +353,7 @@ export class TaktikalDashboard extends Component {
             rute: L.layerGroup().addTo(this.peta),
             area: L.layerGroup().addTo(this.peta),
         };
-        L.control.layers(null, {
+        L.control.layers(petaDasar, {
             "Titik Pos": this.lapisan.pos,
             "Rute": this.lapisan.rute,
             "Area": this.lapisan.area,

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_taktikal_pengaturan_form" model="ir.ui.view">
+        <field name="name">taktikal.pengaturan.form</field>
+        <field name="model">taktikal.pengaturan</field>
+        <field name="arch" type="xml">
+            <form string="Pengaturan Peta">
+                <group string="Kunci API Peta Dasar">
+                    <label for="kunci_maptiler"/>
+                    <div>
+                        <field name="kunci_maptiler" password="True"/>
+                        <a href="https://cloud.maptiler.com/account/keys/" target="_blank" rel="noopener">
+                            <i class="fa fa-external-link me-1"/>Dapatkan kunci di MapTiler Cloud
+                        </a>
+                    </div>
+                    <label for="kunci_esri"/>
+                    <div>
+                        <field name="kunci_esri" password="True"/>
+                        <a href="https://developers.arcgis.com/" target="_blank" rel="noopener">
+                            <i class="fa fa-external-link me-1"/>Dapatkan kunci di ArcGIS Developers
+                        </a>
+                    </div>
+                    <label for="kunci_thunderforest"/>
+                    <div>
+                        <field name="kunci_thunderforest" password="True"/>
+                        <a href="https://manage.thunderforest.com/" target="_blank" rel="noopener">
+                            <i class="fa fa-external-link me-1"/>Dapatkan kunci di Thunderforest
+                        </a>
+                    </div>
+                </group>
+                <group string="Peta Tanpa Kunci">
+                    <field name="carto_aktif"/>
+                </group>
+                <footer>
+                    <button name="action_simpan" type="object" string="Simpan" class="btn-primary"/>
+                    <button string="Batal" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_taktikal_pengaturan" model="ir.actions.act_window">
+        <field name="name">Pengaturan Peta</field>
+        <field name="res_model">taktikal.pengaturan</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>
