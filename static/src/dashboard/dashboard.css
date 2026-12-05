@@ -155,6 +155,27 @@
     margin-right: 6px;
 }
 
+/* Tombol ikon untuk membuka detail giat aktif */
+.taktikal-dasbor .taktikal-ikon-buka {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: #1f6fb2;
+    font-size: 13px;
+}
+
+.taktikal-dasbor .taktikal-ikon-buka:hover,
+.taktikal-dasbor .taktikal-ikon-buka:focus-visible {
+    background: #e6eef6;
+    color: #12355b;
+}
+
 /* Daftar giat (kiri) dan peta (kanan); tinggi daftar mengikuti tinggi peta */
 .taktikal-dasbor .taktikal-peta-tata {
     display: grid;

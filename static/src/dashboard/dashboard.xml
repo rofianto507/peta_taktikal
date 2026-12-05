@@ -60,7 +60,16 @@
                      Peta selalu ada di DOM agar Leaflet bisa dipasang saat komponen dipasang. -->
                 <section class="taktikal-panel">
                     <div class="taktikal-peta-kepala">
-                        <h3>Peta Pos <span t-if="giatAktif" class="taktikal-peta-judul-giat" t-esc="giatAktif.nama"/></h3>
+                        <h3>
+                            Peta Pos
+                            <t t-if="giatAktif">
+                                <span class="taktikal-peta-judul-giat" t-esc="giatAktif.nama"/>
+                                <button type="button" class="taktikal-ikon-buka" title="Buka detail giat"
+                                        aria-label="Buka detail giat" t-on-click="() => this.bukaGiat(giatAktif.id)">
+                                    <i class="fa fa-external-link" aria-hidden="true"/>
+                                </button>
+                            </t>
+                        </h3>
                         <ul class="taktikal-legenda">
                             <li t-foreach="['lengkap', 'sebagian', 'belum']" t-as="st" t-key="st">
                                 <i t-attf-style="background: {{ warna[st] }}"/>
