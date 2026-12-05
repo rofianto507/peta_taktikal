@@ -213,27 +213,111 @@
                     </section>
                 </div>
 
-                <!-- Galeri dokumentasi giat aktif; diklik untuk dibuka di penampil foto/video -->
+                <!-- Dokumentasi giat aktif: berhalaman, tampilan kanban (gambar kecil) atau tabel.
+                     Diklik untuk dibuka di penampil foto/video. -->
                 <section class="taktikal-panel" t-if="state.data"
-                         t-att-class="{ 'taktikal-redup': state.memuat }">
+                         t-att-class="{ 'taktikal-redup': state.memuat or state.dok.memuat }">
                     <h3>
+                        <i class="fa fa-camera taktikal-ikon-judul" aria-hidden="true"/>
                         Dokumentasi
-                        <span class="taktikal-lencana-jumlah" t-esc="giatAktif ? giatAktif.dokumentasi : 0"/>
-                        <button t-if="giatAktif and giatAktif.dokumentasi > dokumentasiAktif.length" type="button"
-                                class="taktikal-tautan" t-on-click="() => this.bukaGiat(giatAktif.id)">Lihat semua</button>
+                        <span t-if="giatAktif" class="taktikal-peta-judul-giat" t-esc="giatAktif.nama"/>
                     </h3>
-                    <div class="taktikal-galeri" t-if="dokumentasiAktif.length">
-                        <button t-foreach="dokumentasiAktif" t-as="d" t-key="d.id" type="button"
-                                class="taktikal-galeri-item" t-att-title="keteranganDok(d)"
-                                t-on-click="() => this.bukaDokumentasi(d.id)">
-                            <img t-if="d.jenis === 'foto'" t-att-src="d.pratinjau" alt="" loading="lazy"/>
-                            <span t-else="" class="taktikal-galeri-video"><i class="fa fa-play-circle" aria-hidden="true"/></span>
-                            <span class="taktikal-galeri-ket">
-                                <b t-esc="d.pos or 'Tanpa pos'"/>
-                                <small><t t-esc="jadwalDok(d)"/> · <t t-esc="d.pengunggah"/></small>
-                            </span>
-                        </button>
+                    <div class="taktikal-dok-alat" t-if="giatAktif">
+                        <span class="taktikal-dok-info">
+                            <t t-if="state.dok.total">
+                                Menampilkan <b><t t-esc="rentangDok.awal"/>–<t t-esc="rentangDok.akhir"/></b>
+                                dari <b t-esc="rentangDok.total"/> data
+                            </t>
+                            <t t-else="">Tidak ada data</t>
+                        </span>
+                        <div class="taktikal-dok-kendali">
+                            <div class="taktikal-halaman">
+                                <button type="button" class="taktikal-halaman-tombol" title="Halaman sebelumnya"
+                                        aria-label="Halaman sebelumnya" t-att-disabled="state.dok.halaman &lt;= 1"
+                                        t-on-click="() => this.gantiHalamanDok(-1)">
+                                    <i class="fa fa-chevron-left" aria-hidden="true"/>
+                                </button>
+                                <span class="taktikal-halaman-info">Hal. <t t-esc="state.dok.halaman"/> / <t t-esc="state.dok.jumlah_halaman"/></span>
+                                <button type="button" class="taktikal-halaman-tombol" title="Halaman berikutnya"
+                                        aria-label="Halaman berikutnya"
+                                        t-att-disabled="state.dok.halaman >= state.dok.jumlah_halaman"
+                                        t-on-click="() => this.gantiHalamanDok(1)">
+                                    <i class="fa fa-chevron-right" aria-hidden="true"/>
+                                </button>
+                            </div>
+                            <div class="taktikal-mode" role="group" aria-label="Mode tampilan">
+                                <button type="button" title="Tampilan tabel" aria-label="Tampilan tabel"
+                                        t-att-class="{ 'taktikal-mode-aktif': state.dok.mode === 'tabel' }"
+                                        t-att-aria-pressed="state.dok.mode === 'tabel' ? 'true' : 'false'"
+                                        t-on-click="() => this.gantiModeDok('tabel')">
+                                    <i class="fa fa-list" aria-hidden="true"/>
+                                </button>
+                                <button type="button" title="Tampilan kanban" aria-label="Tampilan kanban"
+                                        t-att-class="{ 'taktikal-mode-aktif': state.dok.mode === 'kanban' }"
+                                        t-att-aria-pressed="state.dok.mode === 'kanban' ? 'true' : 'false'"
+                                        t-on-click="() => this.gantiModeDok('kanban')">
+                                    <i class="fa fa-th" aria-hidden="true"/>
+                                </button>
+                            </div>
+                        </div>
                     </div>
+                    <div t-if="state.dok.gagal" class="alert alert-danger" role="alert" t-esc="state.dok.gagal"/>
+
+                    <t t-if="giatAktif and dokumentasiAktif.length">
+                        <!-- Kanban -->
+                        <div t-if="state.dok.mode === 'kanban'" class="taktikal-dok-grid">
+                            <button t-foreach="dokumentasiAktif" t-as="d" t-key="d.id" type="button"
+                                    class="taktikal-dok-kartu" t-att-title="keteranganDok(d)"
+                                    t-on-click="() => this.bukaDokumentasi(d.id)">
+                                <span class="taktikal-galeri-gambar">
+                                    <img t-if="d.jenis === 'foto'" t-att-src="d.pratinjau" alt="" loading="lazy"/>
+                                    <span t-else="" class="taktikal-galeri-video"><i class="fa fa-play-circle" aria-hidden="true"/></span>
+                                </span>
+                                <span class="taktikal-dok-badan">
+                                    <strong class="taktikal-dok-pos" t-esc="d.pos or 'Tanpa pos'"/>
+                                    <span class="taktikal-galeri-catatan" t-esc="d.catatan or '–'"/>
+                                    <span class="taktikal-dok-meta"><i class="fa fa-user" aria-hidden="true"/><t t-esc="d.pengunggah"/></span>
+                                    <span class="taktikal-dok-meta"><i class="fa fa-clock-o" aria-hidden="true"/><t t-esc="jadwalDok(d)"/></span>
+                                    <span class="taktikal-dok-kaki">
+                                        <span t-attf-class="taktikal-dok-jenis taktikal-dok-jenis-{{ d.jenis }}" t-esc="d.jenis === 'foto' ? 'FOTO' : 'VIDEO'"/>
+                                        <small><i t-attf-class="fa {{ d.sumber === 'ponsel' ? 'fa-mobile' : 'fa-desktop' }}" aria-hidden="true"/> <t t-esc="labelSumber(d)"/></small>
+                                    </span>
+                                </span>
+                            </button>
+                        </div>
+                        <!-- Tabel -->
+                        <div t-else="" class="taktikal-gulir">
+                            <table class="taktikal-tabel taktikal-dok-tabel">
+                                <thead>
+                                    <tr>
+                                        <th>Berkas</th>
+                                        <th>Waktu</th>
+                                        <th>Pos</th>
+                                        <th>Catatan</th>
+                                        <th>Pengunggah</th>
+                                        <th>Sumber</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="dokumentasiAktif" t-as="d" t-key="d.id"
+                                        t-on-click="() => this.bukaDokumentasi(d.id)">
+                                        <td>
+                                            <span class="taktikal-dok-mini">
+                                                <img t-if="d.jenis === 'foto'" t-att-src="d.pratinjau" alt="" loading="lazy"/>
+                                                <i t-else="" class="fa fa-play-circle" aria-hidden="true"/>
+                                            </span>
+                                            <span t-attf-class="taktikal-dok-jenis taktikal-dok-jenis-{{ d.jenis }}" t-esc="d.jenis === 'foto' ? 'FOTO' : 'VIDEO'"/>
+                                        </td>
+                                        <td class="taktikal-jadwal" t-esc="jadwalDok(d)"/>
+                                        <td t-esc="d.pos or '–'"/>
+                                        <td class="taktikal-dok-tabel-catatan" t-esc="d.catatan or '–'"/>
+                                        <td t-esc="d.pengunggah"/>
+                                        <td t-esc="labelSumber(d)"/>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </t>
                     <p t-elif="giatAktif" class="taktikal-kosong taktikal-kosong-blok">Belum ada dokumentasi</p>
                     <p t-else="" class="taktikal-kosong taktikal-kosong-blok">Tidak ada giat pada filter ini</p>
                 </section>

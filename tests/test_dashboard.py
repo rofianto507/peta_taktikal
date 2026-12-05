@@ -119,15 +119,31 @@ class TestDashboard(TransactionCase):
         dok_giat = Dok.create({'giat_id': self.giat_a.id, 'berkas': base64.b64encode(video)})
         Dok.create({'giat_id': self.giat_b.id, 'berkas': base64.b64encode(video)})
         d = self.data(self.pimpinan_a)
-        # Hanya giat dalam cakupan
-        self.assertEqual({x['id'] for x in d['dokumentasi']}, {dok_pos.id, dok_giat.id})
         self.assertEqual({g['id']: g['dokumentasi'] for g in d['giat']}, {self.giat_a.id: 2, self.giat_a1.id: 0})
         pos = {p['nama']: p['dokumentasi'] for p in d['pos']}
         self.assertEqual((pos['Pos Lengkap'], pos['Pos Belum']), (1, 0))
-        satu = next(x for x in d['dokumentasi'] if x['id'] == dok_pos.id)
-        self.assertEqual((satu['jenis'], satu['pos'], satu['catatan']), ('foto', 'Pos Lengkap', 'Pintu utama'))
+        # Popup pos hanya memuat dokumentasi yang terikat ke pos
+        self.assertEqual([x['id'] for x in d['dokumentasi_pos']], [dok_pos.id])
+        satu = d['dokumentasi_pos'][0]
+        self.assertEqual((satu['jenis'], satu['pos'], satu['catatan'], satu['sumber']),
+                         ('foto', 'Pos Lengkap', 'Pintu utama', 'admin'))
         self.assertIn('/web/image/taktikal.dokumentasi/%d/pratinjau' % dok_pos.id, satu['pratinjau'])
-        self.assertFalse(next(x for x in d['dokumentasi'] if x['id'] == dok_giat.id)['pratinjau'])
+
+        # Panel dokumentasi berhalaman, terbaru dulu
+        Dashboard = self.env['taktikal.dashboard'].with_user(self.pimpinan_a)
+        hal1 = Dashboard.dokumentasi(self.giat_a.id, halaman=1, per_halaman=1)
+        self.assertEqual((hal1['total'], hal1['halaman'], hal1['jumlah_halaman']), (2, 1, 2))
+        hal2 = Dashboard.dokumentasi(self.giat_a.id, halaman=9, per_halaman=1)
+        self.assertEqual(hal2['halaman'], 2)
+        self.assertEqual({hal1['data'][0]['id'], hal2['data'][0]['id']}, {dok_pos.id, dok_giat.id})
+        self.assertFalse(next(x for x in hal1['data'] + hal2['data'] if x['id'] == dok_giat.id)['pratinjau'])
+        kosong = Dashboard.dokumentasi(self.giat_a1.id)
+        self.assertEqual((kosong['total'], kosong['jumlah_halaman'], kosong['data']), (0, 1, []))
+        # Giat di luar cakupan dan akun selain pimpinan/admin ditolak
+        with self.assertRaises(AccessError):
+            Dashboard.dokumentasi(self.giat_b.id)
+        with self.assertRaises(AccessError):
+            self.env['taktikal.dashboard'].with_user(self.petugas_a).dokumentasi(self.giat_a.id)
 
     def test_tren_checkin(self):
         tren = self.data(self.pimpinan_a)['tren']

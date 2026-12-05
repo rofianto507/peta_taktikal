@@ -890,36 +890,134 @@
     outline: 2px solid #1f6fb2;
 }
 
-.taktikal-dasbor .taktikal-galeri {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-    gap: 10px;
-    max-height: 520px;
-    overflow-y: auto;
+.taktikal-dasbor .taktikal-ikon-judul {
+    color: #6b8bab;
 }
 
-.taktikal-dasbor .taktikal-galeri-item {
-    position: relative;
-    display: block;
-    aspect-ratio: 4 / 3;
+/* Baris alat: jumlah data, halaman sebelumnya/berikutnya, dan mode tampilan */
+.taktikal-dasbor .taktikal-dok-alat {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.taktikal-dasbor .taktikal-dok-info {
+    font-size: 12px;
+    color: #7b8794;
+}
+
+.taktikal-dasbor .taktikal-dok-info b {
+    color: #3e4c59;
+}
+
+.taktikal-dasbor .taktikal-dok-kendali,
+.taktikal-dasbor .taktikal-halaman {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.taktikal-dasbor .taktikal-halaman {
+    gap: 6px;
+}
+
+.taktikal-dasbor .taktikal-halaman-tombol {
+    padding: 4px 9px;
+    border: 1px solid #d0d7de;
+    border-radius: 4px;
+    background: #fff;
+    color: #2c3e50;
+    font-size: 12px;
+    line-height: 1;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.taktikal-dasbor .taktikal-halaman-tombol:hover:not(:disabled) {
+    border-color: #1f6fb2;
+    background: #eaf3fb;
+    color: #1f6fb2;
+}
+
+.taktikal-dasbor .taktikal-halaman-tombol:disabled {
+    color: #c5cdd5;
+    cursor: not-allowed;
+}
+
+.taktikal-dasbor .taktikal-halaman-info {
+    padding: 0 2px;
+    font-size: 12px;
+    color: #52606d;
+    white-space: nowrap;
+}
+
+.taktikal-dasbor .taktikal-mode {
+    display: flex;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 6px;
+    background: #f0f2f5;
+}
+
+.taktikal-dasbor .taktikal-mode button {
+    padding: 4px 8px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: #7b8794;
+    font-size: 13px;
+    line-height: 1;
+}
+
+.taktikal-dasbor .taktikal-mode button:hover {
+    background: #dde1e7;
+    color: #2c3e50;
+}
+
+.taktikal-dasbor .taktikal-mode .taktikal-mode-aktif {
+    background: #fff;
+    color: #1f6fb2;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+/* Kanban: gambar di atas, keterangan di bawah */
+.taktikal-dasbor .taktikal-dok-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 12px;
+    padding: 2px;
+}
+
+.taktikal-dasbor .taktikal-dok-kartu {
+    display: flex;
+    flex-direction: column;
     padding: 0;
     overflow: hidden;
-    border: 0;
+    border: 1px solid #e5e7eb;
     border-radius: 8px;
-    background: #e6ecf2;
-    cursor: pointer;
+    background: #fff;
+    text-align: left;
+    transition: box-shadow 0.18s, transform 0.14s;
 }
 
-.taktikal-dasbor .taktikal-galeri-item img {
+.taktikal-dasbor .taktikal-dok-kartu:hover {
+    box-shadow: 0 4px 14px rgba(18, 53, 91, 0.14);
+    transform: translateY(-2px);
+}
+
+.taktikal-dasbor .taktikal-galeri-gambar {
+    display: block;
+    height: 130px;
+    background: #e6ecf2;
+}
+
+.taktikal-dasbor .taktikal-galeri-gambar img {
     display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform 0.2s;
-}
-
-.taktikal-dasbor .taktikal-galeri-item:hover img {
-    transform: scale(1.04);
 }
 
 .taktikal-dasbor .taktikal-galeri-video {
@@ -927,38 +1025,112 @@
     align-items: center;
     justify-content: center;
     height: 100%;
-    background: #1d2b39;
+    background: linear-gradient(135deg, #1d2b39 0%, #2f4458 100%);
     color: #fff;
     font-size: 40px;
-    opacity: 0.9;
 }
 
-.taktikal-dasbor .taktikal-galeri-ket {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    left: 0;
+.taktikal-dasbor .taktikal-dok-badan {
     display: flex;
+    flex: 1;
     flex-direction: column;
-    padding: 18px 8px 6px;
-    background: linear-gradient(transparent, rgba(0, 0, 0, 0.7));
-    color: #fff;
-    text-align: left;
-    line-height: 1.25;
+    gap: 3px;
+    padding: 10px 12px 12px;
+    min-width: 0;
 }
 
-.taktikal-dasbor .taktikal-galeri-ket b,
-.taktikal-dasbor .taktikal-galeri-ket small {
+.taktikal-dasbor .taktikal-dok-pos,
+.taktikal-dasbor .taktikal-galeri-catatan,
+.taktikal-dasbor .taktikal-dok-meta {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.taktikal-dasbor .taktikal-galeri-ket b {
-    font-size: 12px;
+.taktikal-dasbor .taktikal-dok-pos {
+    font-size: 13px;
+    color: #12355b;
 }
 
-.taktikal-dasbor .taktikal-galeri-ket small {
+.taktikal-dasbor .taktikal-galeri-catatan {
+    font-size: 12px;
+    color: #3e4c59;
+}
+
+.taktikal-dasbor .taktikal-dok-meta {
+    font-size: 11.5px;
+    color: #7b8794;
+}
+
+.taktikal-dasbor .taktikal-dok-meta i {
+    width: 14px;
+    color: #9aa5b1;
+}
+
+.taktikal-dasbor .taktikal-dok-kaki {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 6px;
     font-size: 11px;
-    opacity: 0.85;
+    color: #7b8794;
+}
+
+.taktikal-dasbor .taktikal-dok-jenis {
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+}
+
+.taktikal-dasbor .taktikal-dok-jenis-foto {
+    background: #e3f1e6;
+    color: #2b7a3d;
+}
+
+.taktikal-dasbor .taktikal-dok-jenis-video {
+    background: #e6ecf8;
+    color: #2f4d8a;
+}
+
+/* Tabel */
+.taktikal-dasbor .taktikal-dok-tabel tbody tr {
+    cursor: pointer;
+}
+
+.taktikal-dasbor .taktikal-dok-tabel tbody tr:hover {
+    background: #f5f8fb;
+}
+
+.taktikal-dasbor .taktikal-dok-tabel td:first-child {
+    white-space: nowrap;
+}
+
+.taktikal-dasbor .taktikal-dok-mini {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 34px;
+    margin-right: 8px;
+    overflow: hidden;
+    vertical-align: middle;
+    border-radius: 4px;
+    background: #1d2b39;
+    color: #fff;
+    font-size: 16px;
+}
+
+.taktikal-dasbor .taktikal-dok-mini img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.taktikal-dasbor .taktikal-dok-tabel-catatan {
+    max-width: 320px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }

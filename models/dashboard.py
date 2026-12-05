@@ -14,8 +14,9 @@ PERIODE = {'berlangsung': 'Sedang berlangsung', 'hari_ini': 'Hari ini', 'minggu_
            'bulan_ini': 'Bulan ini', 'rentang': 'Rentang tanggal'}
 BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
 RENTANG_MAKS_HARI = 92
-# Galeri dashboard: dokumentasi terbaru per giat (jumlah totalnya tetap dihitung semua)
-DOK_PER_GIAT = 60
+# Dokumentasi: foto kecil terbaru per pos di popup peta, dan jumlah per halaman panel dokumentasi
+DOK_PER_POS = 4
+DOK_PER_HALAMAN_MAKS = 60
 PERAN_DASHBOARD = ('group_pimpinan', 'group_admin_satwil', 'group_admin')
 
 
@@ -228,7 +229,7 @@ class Dashboard(models.AbstractModel):
             'pilihan_giat': [{'id': g.id, 'nama': '%s · %s' % (g.code, g.name)} for g in semua_giat],
             'pos': data_pos,
             'bentuk': giat.bentuk_ids._data_peta(),
-            'dokumentasi': self._data_dokumentasi(giat),
+            'dokumentasi_pos': self._dokumentasi_pos(pos),
             'rekap': sorted(({'satwil_id': s.id, 'satwil': s.complete_name, 'nama': s.name,
                               'induk': s.parent_id.complete_name or '', **b,
                               'persen': persen(b['hadir'], b['personel'])} for s, b in rekap.items()),
@@ -240,24 +241,47 @@ class Dashboard(models.AbstractModel):
                       'dokumentasi': dok_per_giat.get(g, 0)} for g in giat],
         }
 
+    # ── Dokumentasi ──────────────────────────────────────────────────────
     @api.model
-    def _data_dokumentasi(self, giat):
-        """Dokumentasi terbaru tiap giat untuk galeri dan popup pos. Berkasnya diambil browser lewat
-        /web/content, sehingga hak baca record tetap diperiksa server."""
+    def _baris_dokumentasi(self, d):
+        """Satu dokumentasi. Berkasnya diambil browser lewat /web/content, sehingga hak baca record
+        tetap diperiksa server."""
+        unik = 'unique=%s' % d.ukuran_byte
+        return {
+            'id': d.id, 'giat_id': d.giat_id.id, 'pos_id': d.pos_id.id or False, 'pos': d.pos_id.name or '',
+            'jenis': d.jenis, 'mimetype': d.mimetype or '', 'nama': d.nama_berkas or '',
+            'catatan': d.catatan or '', 'waktu': utc(d.waktu), 'pengunggah': d.diunggah_oleh_id.name,
+            'sumber': d.sumber,
+            'url': '/web/content/taktikal.dokumentasi/%d/berkas?%s' % (d.id, unik),
+            'unduh': '/web/content/taktikal.dokumentasi/%d/berkas?download=true&filename_field=nama_berkas&%s'
+                     % (d.id, unik),
+            'pratinjau': ('/web/image/taktikal.dokumentasi/%d/pratinjau?%s' % (d.id, unik)
+                          if d.jenis == 'foto' else ''),
+        }
+
+    @api.model
+    def _dokumentasi_pos(self, pos):
+        """Beberapa dokumentasi terbaru tiap pos, untuk foto kecil di popup peta."""
         hasil, jumlah = [], {}
-        for d in self.env['taktikal.dokumentasi'].search([('giat_id', 'in', giat.ids)]):
-            jumlah[d.giat_id.id] = jumlah.get(d.giat_id.id, 0) + 1
-            if jumlah[d.giat_id.id] > DOK_PER_GIAT:
-                continue
-            unik = 'unique=%s' % d.ukuran_byte
-            hasil.append({
-                'id': d.id, 'giat_id': d.giat_id.id, 'pos_id': d.pos_id.id or False, 'pos': d.pos_id.name or '',
-                'jenis': d.jenis, 'mimetype': d.mimetype or '', 'nama': d.nama_berkas or '',
-                'catatan': d.catatan or '', 'waktu': utc(d.waktu), 'pengunggah': d.diunggah_oleh_id.name,
-                'url': '/web/content/taktikal.dokumentasi/%d/berkas?%s' % (d.id, unik),
-                'unduh': '/web/content/taktikal.dokumentasi/%d/berkas?download=true&filename_field=nama_berkas&%s'
-                         % (d.id, unik),
-                'pratinjau': ('/web/image/taktikal.dokumentasi/%d/pratinjau?%s' % (d.id, unik)
-                              if d.jenis == 'foto' else ''),
-            })
+        for d in self.env['taktikal.dokumentasi'].search([('pos_id', 'in', pos.ids)]):
+            jumlah[d.pos_id.id] = jumlah.get(d.pos_id.id, 0) + 1
+            if jumlah[d.pos_id.id] <= DOK_PER_POS:
+                hasil.append(self._baris_dokumentasi(d))
         return hasil
+
+    @api.model
+    def dokumentasi(self, giat_id, halaman=1, per_halaman=20):
+        """Satu halaman dokumentasi giat (terbaru dulu) untuk panel dokumentasi dashboard."""
+        self._cek_akses()
+        giat = self.env['taktikal.giat'].search([('id', '=', int(giat_id or 0))])
+        if not giat:
+            raise AccessError('Giat tidak ditemukan.')
+        per_halaman = min(max(int(per_halaman or 20), 1), DOK_PER_HALAMAN_MAKS)
+        domain = [('giat_id', '=', giat.id)]
+        Dok = self.env['taktikal.dokumentasi']
+        total = Dok.search_count(domain)
+        jumlah_halaman = max(1, -(-total // per_halaman))
+        halaman = min(max(int(halaman or 1), 1), jumlah_halaman)
+        daftar = Dok.search(domain, offset=(halaman - 1) * per_halaman, limit=per_halaman)
+        return {'total': total, 'halaman': halaman, 'jumlah_halaman': jumlah_halaman,
+                'per_halaman': per_halaman, 'data': [self._baris_dokumentasi(d) for d in daftar]}

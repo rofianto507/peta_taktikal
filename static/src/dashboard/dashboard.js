@@ -35,6 +35,17 @@ function warnaTeks(heks) {
 // Batas wilayah DIY: tampilan awal bila tidak ada pos
 const BATAS_DIY = [[-8.21, 110.0], [-7.54, 110.85]];
 const SEGAR_MS = 60000;
+const DOK_PER_HALAMAN = 20;
+// Mode tampilan panel dokumentasi terakhir diingat browser
+const KUNCI_MODE_DOK = "peta_taktikal.mode_dokumentasi";
+
+function modeDokTersimpan() {
+    try {
+        return window.localStorage.getItem(KUNCI_MODE_DOK) === "tabel" ? "tabel" : "kanban";
+    } catch {
+        return "kanban";
+    }
+}
 
 export class TaktikalDashboard extends Component {
     static template = "peta_taktikal.Dashboard";
@@ -66,6 +77,9 @@ export class TaktikalDashboard extends Component {
             tanggal_sampai: luxon.DateTime.local().toISODate(),
             // Giat yang posnya ditampilkan di peta
             giat_aktif: 0,
+            // Panel dokumentasi giat aktif: satu halaman data dan mode tampilan (kanban/tabel)
+            dok: { giat_id: 0, halaman: 1, jumlah_halaman: 1, per_halaman: DOK_PER_HALAMAN, total: 0, data: [],
+                   memuat: false, gagal: "", mode: modeDokTersimpan() },
         });
 
         onWillStart(async () => {
@@ -120,13 +134,71 @@ export class TaktikalDashboard extends Component {
         return this.state.data ? (this.state.data.bentuk || []).filter((b) => b.giat_id === this.state.giat_aktif) : [];
     }
 
-    // ── Dokumentasi giat aktif ───────────────────────────────────────────
+    // ── Dokumentasi giat aktif (berhalaman, diambil terpisah dari data dashboard) ──
     get dokumentasiAktif() {
-        return this.state.data ? (this.state.data.dokumentasi || []).filter((d) => d.giat_id === this.state.giat_aktif) : [];
+        return this.state.dok.data;
     }
 
+    // Foto kecil terbaru per pos untuk popup peta
     dokumentasiPos(posId) {
-        return this.state.data ? (this.state.data.dokumentasi || []).filter((d) => d.pos_id === posId) : [];
+        return this.state.data ? (this.state.data.dokumentasi_pos || []).filter((d) => d.pos_id === posId) : [];
+    }
+
+    // Halaman pertama bila giat aktif berganti; bila tidak, halaman yang sedang dilihat dimuat ulang
+    async muatDokumentasi(halaman = this.state.dok.halaman) {
+        const giatId = this.state.giat_aktif;
+        const nomor = (this.urutanDok = (this.urutanDok || 0) + 1);
+        if (!giatId) {
+            Object.assign(this.state.dok, { giat_id: 0, halaman: 1, jumlah_halaman: 1, total: 0, data: [] });
+            return;
+        }
+        if (giatId !== this.state.dok.giat_id) {
+            halaman = 1;
+        }
+        this.state.dok.memuat = true;
+        try {
+            const hasil = await this.orm.call("taktikal.dashboard", "dokumentasi", [giatId], {
+                halaman, per_halaman: DOK_PER_HALAMAN,
+            });
+            if (nomor === this.urutanDok) {
+                Object.assign(this.state.dok, hasil, { giat_id: giatId, gagal: "" });
+            }
+        } catch (galat) {
+            if (nomor === this.urutanDok) {
+                this.state.dok.gagal = (galat.data && galat.data.message) || "Dokumentasi gagal dimuat.";
+            }
+        } finally {
+            if (nomor === this.urutanDok) {
+                this.state.dok.memuat = false;
+            }
+        }
+    }
+
+    gantiHalamanDok(langkah) {
+        const tujuan = this.state.dok.halaman + langkah;
+        if (tujuan >= 1 && tujuan <= this.state.dok.jumlah_halaman) {
+            this.muatDokumentasi(tujuan);
+        }
+    }
+
+    gantiModeDok(mode) {
+        this.state.dok.mode = mode;
+        try {
+            window.localStorage.setItem(KUNCI_MODE_DOK, mode);
+        } catch {
+            // Penyimpanan browser diblokir: pilihan hanya berlaku sampai halaman ditutup
+        }
+    }
+
+    // "Menampilkan 1–20 dari 1.418 data"
+    get rentangDok() {
+        const d = this.state.dok;
+        const awal = (d.halaman - 1) * d.per_halaman + 1;
+        return { awal, akhir: awal + d.data.length - 1, total: d.total.toLocaleString("id-ID") };
+    }
+
+    labelSumber(d) {
+        return d.sumber === "ponsel" ? "Ponsel" : "Admin";
     }
 
     jadwalDok(d) {
@@ -193,6 +265,7 @@ export class TaktikalDashboard extends Component {
         this.state.giat_aktif = giatId;
         this.gambarPeta(true);
         this.gambarGrafik();
+        this.muatDokumentasi(1);
     }
 
     // Data grafik untuk giat aktif saja: tren giat itu dan pos-posnya
@@ -268,6 +341,7 @@ export class TaktikalDashboard extends Component {
             const gantiAktif = this.pastikanGiatAktif(data);
             this.gambarPeta(paskan || gantiAktif);
             this.gambarGrafik();
+            this.muatDokumentasi();
         } catch (galat) {
             if (nomor === this.urutan) {
                 this.state.gagal = (galat.data && galat.data.message) || "Data dashboard gagal dimuat.";
