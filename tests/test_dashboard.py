@@ -5,7 +5,7 @@ Tes tidak bergantung pada data demo.
 from datetime import timedelta
 
 from odoo import fields
-from odoo.exceptions import AccessError
+from odoo.exceptions import AccessError, UserError
 from odoo.tests import TransactionCase, new_test_user, tagged
 
 
@@ -97,6 +97,10 @@ class TestDashboard(TransactionCase):
         self.assertEqual(len(tren['label']), len(tren['checkin']))
         # Dua check-in (Giat A dan Giat A1) dan dua personel hadir (Pos Lengkap)
         self.assertEqual((sum(tren['checkin']), sum(tren['hadir'])), (2, 2))
+        # Rincian per giat: Giat A punya satu check-in dan dua personel hadir, Giat A1 satu check-in
+        rinci_a, rinci_a1 = tren['per_giat'][str(self.giat_a.id)], tren['per_giat'][str(self.giat_a1.id)]
+        self.assertEqual((sum(rinci_a['checkin']), sum(rinci_a['hadir'])), (1, 2))
+        self.assertEqual((sum(rinci_a1['checkin']), sum(rinci_a1['hadir'])), (1, 0))
         tren_30 = self.data(self.pimpinan_a, periode='30_hari')['tren']
         self.assertEqual((tren_30['satuan'], len(tren_30['label'])), ('hari', 30))
         self.assertEqual(sum(tren_30['checkin']), 2)
@@ -131,6 +135,23 @@ class TestDashboard(TransactionCase):
         self.assertIn(self.giat_lalu.id, giat('30_hari'))
         with self.assertRaises(AccessError):
             self.data(self.pimpinan_a, periode='setahun')
+
+        # Rentang tanggal (WIB): giat lalu (3 hari lalu) masuk bila rentangnya mencakup harinya
+        hari_ini = fields.Date.context_today(self.env['taktikal.giat'].with_context(tz='Asia/Jakarta'))
+        def rentang(dari, sampai):
+            return {g['id'] for g in self.data(self.pimpinan_a, periode='rentang', dari=str(dari),
+                                                sampai=str(sampai))['giat']}
+        self.assertIn(self.giat_lalu.id, rentang(hari_ini - timedelta(days=5), hari_ini))
+        self.assertNotIn(self.giat_lalu.id, rentang(hari_ini, hari_ini))
+        tren = self.data(self.pimpinan_a, periode='rentang', dari=str(hari_ini - timedelta(days=9)),
+                         sampai=str(hari_ini))['tren']
+        self.assertEqual((tren['satuan'], len(tren['label'])), ('hari', 10))
+        with self.assertRaises(UserError):
+            rentang(hari_ini, hari_ini - timedelta(days=1))
+        with self.assertRaises(UserError):
+            rentang(hari_ini - timedelta(days=100), hari_ini)
+        with self.assertRaises(UserError):
+            rentang('bukan-tanggal', hari_ini)
 
         d = self.data(self.pimpinan_a, giat_id=self.giat_a1.id)
         self.assertEqual(d['kartu']['giat'], 1)

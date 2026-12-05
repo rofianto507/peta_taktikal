@@ -1,10 +1,12 @@
 """Cerita demo: beberapa giat dengan tahap berbeda, dibuat relatif terhadap waktu pemasangan.
 
 Dipanggil dari demo/02_cerita.xml setiap modul dipasang atau di-upgrade (hanya pada database dengan data
-demo). Cerita hanya dibuat bila belum ada; data yang sudah ada (termasuk check-in hasil uji) tidak dihapus.
+demo). Tiap cerita dibuat hanya bila belum ada; data yang sudah ada (termasuk check-in hasil uji) tidak
+dihapus. Cerita baru yang ditambahkan di sini ikut dibuat pada upgrade berikutnya.
 """
 import base64
 import io
+import json
 from datetime import datetime, time, timedelta
 
 import pytz
@@ -14,6 +16,8 @@ from odoo import api, fields, models
 
 PARAM_GIAT = 'peta_taktikal.cerita_giat_ids'
 WIB = pytz.timezone('Asia/Jakarta')
+# Urutan cerita; empat pertama tercatat dengan format lama (daftar id) pada database yang sudah ada
+CERITA = ('laga', 'vip', 'kampus', 'draf', 'unras', 'babarsari')
 
 
 def _foto(judul):
@@ -44,10 +48,16 @@ class Demo(models.AbstractModel):
         return hasil
 
     @api.model
-    def _cerita_sudah_ada(self):
-        Param = self.env['ir.config_parameter'].sudo()
-        ids = [int(i) for i in (Param.get_param(PARAM_GIAT) or '').split(',') if i.isdigit()]
-        return bool(self.env['taktikal.giat'].sudo().with_context(active_test=False).browse(ids).exists())
+    def _cerita_tercatat(self):
+        """{kunci cerita: id giat} untuk cerita yang giatnya masih ada."""
+        mentah = self.env['ir.config_parameter'].sudo().get_param(PARAM_GIAT) or ''
+        if mentah.startswith('{'):
+            tercatat = json.loads(mentah)
+        else:
+            # Format lama: daftar id berurutan dari empat cerita pertama
+            tercatat = dict(zip(CERITA, (int(i) for i in mentah.split(',') if i.isdigit())))
+        Giat = self.env['taktikal.giat'].sudo().with_context(active_test=False)
+        return {k: v for k, v in tercatat.items() if Giat.browse(v).exists()}
 
     @api.model
     def _giat(self, satwil, nama, jenis, lokasi, mulai, jam, pos, state='siap'):
@@ -79,13 +89,11 @@ class Demo(models.AbstractModel):
 
     @api.model
     def _muat_cerita(self):
-        satwil = {k: self._ref(x) for k, x in (('polda', 'satwil_polda_diy'), ('sleman', 'satwil_polresta_sleman'),
-                                               ('depok', 'satwil_polsek_34_04_07'))}
+        satwil = {k: self._ref(x) for k, x in (
+            ('polda', 'satwil_polda_diy'), ('sleman', 'satwil_polresta_sleman'),
+            ('yogya', 'satwil_polresta_yogyakarta'), ('depok', 'satwil_polsek_34_04_07'))}
         user = {k: self._ref('demo_user_' + k) for k in ('petugas_sleman', 'petugas_depok', 'admin_polda')}
         if not all(satwil.values()) or not all(user.values()):
-            return
-        # Cerita dibuat sekali saja; upgrade tidak menghapus atau mengubah data yang sudah ada
-        if self._cerita_sudah_ada():
             return
 
         now = fields.Datetime.now().replace(second=0, microsecond=0)
@@ -95,10 +103,21 @@ class Demo(models.AbstractModel):
         def jam_wib(tanggal, jam, menit=0):
             return WIB.localize(datetime.combine(tanggal, time(jam, menit))).astimezone(pytz.utc).replace(tzinfo=None)
 
-        P = self._personel
-        # 1. Berlangsung (Polresta Sleman): pos lengkap, sebagian (BKO Polda belum hadir), dan belum check-in
+        c = {'satwil': satwil, 'user': user, 'now': now, 'hari_ini': hari_ini, 'jam_wib': jam_wib,
+             'P': self._personel}
+        tercatat = self._cerita_tercatat()
+        for kunci in CERITA:
+            if kunci not in tercatat:
+                tercatat[kunci] = getattr(self, '_cerita_' + kunci)(c).id
+        self.env['ir.config_parameter'].sudo().set_param(PARAM_GIAT, json.dumps(tercatat))
+
+    # ── Cerita ───────────────────────────────────────────────────────────
+    @api.model
+    def _cerita_laga(self, c):
+        """Berlangsung (Polresta Sleman): pos lengkap, sebagian (BKO Polda belum hadir), dan belum check-in."""
+        P, now = c['P'], c['now']
         laga = self._giat(
-            satwil['sleman'], 'Pengamanan Laga Sepak Bola Stadion Maguwoharjo', 'EVENT',
+            c['satwil']['sleman'], 'Pengamanan Laga Sepak Bola Stadion Maguwoharjo', 'EVENT',
             'Stadion Maguwoharjo, Depok, Sleman', now - timedelta(hours=1), 5, [
                 ('Pos Pintu Utama', 'Penjagaan dan pemeriksaan penonton', -7.749700, 110.418300, 100,
                  P('sleman_02', 'sleman_03', 'sleman_04')),
@@ -108,44 +127,86 @@ class Demo(models.AbstractModel):
                  P('sleman_07', 'mlati_01', 'mlati_02')),
             ])
         pintu, tribun, _tajem = laga.pos_ids
-        self._checkin(pintu, user['petugas_sleman'], now - timedelta(minutes=80),
+        self._checkin(pintu, c['user']['petugas_sleman'], now - timedelta(minutes=80),
                       P('sleman_02', 'sleman_03', 'sleman_04'), tambahan=P('sleman_01'),
                       catatan='Kabagops ikut memantau di pintu utama.')
-        self._checkin(tribun, user['petugas_sleman'], now - timedelta(minutes=55), P('sleman_05', 'sleman_06'),
+        self._checkin(tribun, c['user']['petugas_sleman'], now - timedelta(minutes=55), P('sleman_05', 'sleman_06'),
                       catatan='Personel BKO Dalmas Polda masih dalam perjalanan.')
+        return laga
 
-        # 2. Selesai kemarin (Polda DIY): semua pos lengkap
-        kemarin = hari_ini - timedelta(days=1)
+    @api.model
+    def _cerita_vip(self, c):
+        """Selesai kemarin (Polda DIY): semua pos lengkap."""
+        P, kemarin = c['P'], c['hari_ini'] - timedelta(days=1)
         vip = self._giat(
-            satwil['polda'], 'Pengamanan Kunjungan Tamu VIP di Malioboro', 'VIP',
-            'Kawasan Malioboro, Kota Yogyakarta', jam_wib(kemarin, 9), 4, [
+            c['satwil']['polda'], 'Pengamanan Kunjungan Tamu VIP di Malioboro', 'VIP',
+            'Kawasan Malioboro, Kota Yogyakarta', c['jam_wib'](kemarin, 9), 4, [
                 ('Pos Titik Nol Kilometer', 'Penjagaan rute', -7.801300, 110.364700, 100,
                  P('polda_03', 'polda_04', 'polda_07')),
                 ('Pos Pasar Beringharjo', 'Penjagaan rute', -7.798800, 110.365500, 100,
                  P('polda_02', 'polda_08', 'gondokusuman_01')),
             ])
         for i, pos in enumerate(vip.pos_ids):
-            self._checkin(pos, user['admin_polda'], jam_wib(kemarin, 8, 30 + i * 10), pos.anggota_ids.personel_id)
+            self._checkin(pos, c['user']['admin_polda'], c['jam_wib'](kemarin, 8, 30 + i * 10),
+                          pos.anggota_ids.personel_id)
+        return vip
 
-        # 3. Terjadwal besok (Polsek Depok)
-        kampus = self._giat(
-            satwil['depok'], 'Pengamanan Kegiatan Kampus di Caturtunggal', 'EVENT',
-            'Kawasan UGM, Caturtunggal, Depok', jam_wib(hari_ini + timedelta(days=1), 7), 5, [
+    @api.model
+    def _cerita_kampus(self, c):
+        """Terjadwal besok (Polsek Depok)."""
+        P = c['P']
+        return self._giat(
+            c['satwil']['depok'], 'Pengamanan Kegiatan Kampus di Caturtunggal', 'EVENT',
+            'Kawasan UGM, Caturtunggal, Depok', c['jam_wib'](c['hari_ini'] + timedelta(days=1), 7), 5, [
                 ('Pos Bundaran UGM', 'Pengaturan lalu lintas', -7.776800, 110.376200, 100,
                  P('depok_02', 'depok_04', 'depok_05')),
                 ('Pos Gerbang Lembah UGM', 'Penjagaan', -7.770300, 110.382600, 100, P('depok_03', 'depok_06')),
             ])
 
-        # 4. Draf (Polsek Depok): malam tahun baru berikutnya
+    @api.model
+    def _cerita_draf(self, c):
+        """Draf (Polsek Depok): malam tahun baru berikutnya."""
+        P, hari_ini = c['P'], c['hari_ini']
         tahun_baru = datetime(hari_ini.year, 12, 31).date()
         if tahun_baru <= hari_ini:
             tahun_baru = tahun_baru.replace(year=tahun_baru.year + 1)
-        draf = self._giat(
-            satwil['depok'], 'Rencana Pengamanan Malam Tahun Baru', 'LAINNYA',
-            'Jalan Gejayan dan Babarsari, Depok', jam_wib(tahun_baru, 20), 7, [
+        return self._giat(
+            c['satwil']['depok'], 'Rencana Pengamanan Malam Tahun Baru', 'LAINNYA',
+            'Jalan Gejayan dan Babarsari, Depok', c['jam_wib'](tahun_baru, 20), 7, [
                 ('Pos Simpang Gejayan', 'Pengaturan lalu lintas', -7.774500, 110.390000, 100, P('depok_04')),
                 ('Pos Jalan Babarsari', 'Patroli', -7.776600, 110.414000, 200, P('depok_05')),
             ], state='draft')
 
-        self.env['ir.config_parameter'].sudo().set_param(
-            PARAM_GIAT, ','.join(str(i) for i in (laga | vip | kampus | draf).ids))
+    @api.model
+    def _cerita_unras(self, c):
+        """Berlangsung (Polresta Yogyakarta): unjuk rasa di DPRD DIY dengan BKO Polda; satu pos lengkap."""
+        P, now = c['P'], c['now']
+        unras = self._giat(
+            c['satwil']['yogya'], 'Pengamanan Unjuk Rasa di Kantor DPRD DIY', 'UNRAS',
+            'Jalan Malioboro, Kota Yogyakarta', now - timedelta(minutes=45), 4, [
+                ('Pos Depan Gedung DPRD', 'Pengamanan massa aksi', -7.790500, 110.366000, 100,
+                 P('polda_02', 'polda_03', 'polda_04')),
+                ('Pos Simpang Abu Bakar Ali', 'Pengalihan arus lalu lintas', -7.787800, 110.367600, 120,
+                 P('polda_07', 'polda_08', 'gondokusuman_01')),
+            ])
+        depan, _simpang = unras.pos_ids
+        self._checkin(depan, c['user']['admin_polda'], now - timedelta(minutes=50),
+                      P('polda_02', 'polda_03', 'polda_04'), catatan='Massa aksi sekitar 150 orang.')
+        return unras
+
+    @api.model
+    def _cerita_babarsari(self, c):
+        """Berlangsung (Polsek Depok): patroli kawasan Babarsari; satu pos sebagian, satu belum check-in."""
+        P, now = c['P'], c['now']
+        patroli = self._giat(
+            c['satwil']['depok'], 'Patroli Kawasan Babarsari dan Seturan', 'OPERASI',
+            'Babarsari dan Seturan, Caturtunggal, Depok', now - timedelta(minutes=30), 3, [
+                ('Pos Jalan Seturan Raya', 'Patroli dan penjagaan', -7.770000, 110.409000, 150,
+                 P('depok_03', 'depok_06')),
+                ('Pos Simpang Babarsari', 'Pengaturan lalu lintas', -7.776600, 110.414000, 150,
+                 P('depok_04', 'depok_05')),
+            ])
+        seturan, _babarsari = patroli.pos_ids
+        self._checkin(seturan, c['user']['petugas_depok'], now - timedelta(minutes=20), P('depok_03'),
+                      catatan='Satu personel menyusul.')
+        return patroli

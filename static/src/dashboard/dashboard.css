@@ -145,6 +145,132 @@
     font-variant-numeric: tabular-nums;
 }
 
+.taktikal-dasbor .taktikal-peta-judul-giat {
+    font-weight: 500;
+    color: #52606d;
+}
+
+.taktikal-dasbor .taktikal-peta-judul-giat::before {
+    content: "·";
+    margin-right: 6px;
+}
+
+/* Daftar giat (kiri) dan peta (kanan); tinggi daftar mengikuti tinggi peta */
+.taktikal-dasbor .taktikal-peta-tata {
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 12px;
+}
+
+.taktikal-dasbor .taktikal-daftar-giat {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    height: clamp(340px, calc(100vh - 330px), 640px);
+    padding-right: 4px;
+    overflow-y: auto;
+    transition: opacity 0.15s;
+}
+
+.taktikal-dasbor .taktikal-giat-kartu {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #e1e7ec;
+    border-left: 4px solid transparent;
+    border-radius: 8px;
+    background: #fff;
+    color: #1f2933;
+    text-align: left;
+    transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+
+.taktikal-dasbor .taktikal-giat-kartu:hover {
+    box-shadow: 0 3px 10px rgba(18, 53, 91, 0.12);
+}
+
+.taktikal-dasbor .taktikal-giat-kartu.taktikal-aktif {
+    border-color: #c9d6e4;
+    border-left-color: #12355b;
+    background: #f1f6fb;
+}
+
+.taktikal-dasbor .taktikal-giat-atas {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.taktikal-dasbor .taktikal-giat-atas small,
+.taktikal-dasbor .taktikal-giat-sub {
+    color: #7b8794;
+    font-size: 11.5px;
+}
+
+.taktikal-dasbor .taktikal-giat-nama {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: #12355b;
+}
+
+.taktikal-dasbor .taktikal-giat-kartu .taktikal-kehadiran {
+    display: block;
+    width: auto;
+    min-width: 0;
+    margin-top: 2px;
+}
+
+.taktikal-dasbor .taktikal-giat-kartu .taktikal-batang {
+    display: block;
+}
+
+.taktikal-dasbor .taktikal-giat-status {
+    display: flex;
+    gap: 12px;
+    font-size: 11.5px;
+    color: #52606d;
+    font-variant-numeric: tabular-nums;
+}
+
+.taktikal-dasbor .taktikal-giat-status span {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+}
+
+.taktikal-dasbor .taktikal-giat-status i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+@media (max-width: 991px) {
+    .taktikal-dasbor .taktikal-peta-tata {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .taktikal-dasbor .taktikal-daftar-giat {
+        height: auto;
+        max-height: 260px;
+    }
+}
+
+/* Filter rentang tanggal */
+.taktikal-dasbor .taktikal-rentang {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+}
+
+.taktikal-dasbor .taktikal-rentang input {
+    width: auto;
+}
+
 .taktikal-dasbor-bingkai {
     position: relative;
     /* Mengurung z-index Leaflet agar tidak menutupi menu dan dialog Odoo */
@@ -369,6 +495,41 @@
     color: #52606d;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
+}
+
+/* Tabel giat aktif */
+.taktikal-dasbor .taktikal-panel h3 .taktikal-tautan {
+    margin-left: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #1f6fb2;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.taktikal-dasbor .taktikal-panel h3 .taktikal-tautan:hover {
+    text-decoration: underline;
+}
+
+.taktikal-dasbor .taktikal-pos-nama {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    color: #12355b;
+}
+
+.taktikal-dasbor .taktikal-pos-nama i {
+    flex: 0 0 auto;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+}
+
+.taktikal-dasbor .taktikal-pos-tugas {
+    display: block;
+    padding-left: 15px;
+    color: #7b8794;
 }
 
 /* Lencana tahap giat */

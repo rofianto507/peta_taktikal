@@ -5,12 +5,14 @@ from datetime import datetime, time, timedelta
 import pytz
 
 from odoo import api, fields, models
-from odoo.exceptions import AccessError
+from odoo.exceptions import AccessError, UserError
 
 from .giat import BUKA_SEBELUM
 
 ZONA = pytz.timezone('Asia/Jakarta')
-PERIODE = {'berlangsung': 'Sedang berlangsung', 'hari_ini': 'Hari ini', '7_hari': '7 hari', '30_hari': '30 hari'}
+PERIODE = {'berlangsung': 'Sedang berlangsung', 'hari_ini': 'Hari ini', '7_hari': '7 hari', '30_hari': '30 hari',
+           'rentang': 'Rentang tanggal'}
+RENTANG_MAKS_HARI = 92
 PERAN_DASHBOARD = ('group_pimpinan', 'group_admin_satwil', 'group_admin')
 
 
@@ -63,34 +65,49 @@ class Dashboard(models.AbstractModel):
         }
 
     @api.model
-    def _domain_periode(self, periode, now=None):
+    def _rentang_hari(self, periode, now, dari=False, sampai=False):
+        """(awal, akhir) dalam UTC untuk periode berbasis hari WIB; akhir tidak termasuk."""
+        if periode == 'rentang':
+            try:
+                tgl_dari, tgl_sampai = fields.Date.to_date(dari), fields.Date.to_date(sampai)
+            except ValueError:
+                tgl_dari = tgl_sampai = None
+            if not tgl_dari or not tgl_sampai or tgl_sampai < tgl_dari:
+                raise UserError('Rentang tanggal tidak valid.')
+            if (tgl_sampai - tgl_dari).days >= RENTANG_MAKS_HARI:
+                raise UserError('Rentang tanggal paling lama %d hari.' % RENTANG_MAKS_HARI)
+        else:
+            hari = {'hari_ini': 1, '7_hari': 7, '30_hari': 30}.get(periode)
+            if not hari:
+                raise AccessError('Periode tidak dikenal.')
+            tgl_sampai = pytz.utc.localize(now).astimezone(ZONA).date()
+            tgl_dari = tgl_sampai - timedelta(days=hari - 1)
+
+        def utc_naif(tanggal):
+            return ZONA.localize(datetime.combine(tanggal, time.min)).astimezone(pytz.utc).replace(tzinfo=None)
+        return utc_naif(tgl_dari), utc_naif(tgl_sampai + timedelta(days=1))
+
+    @api.model
+    def _domain_periode(self, periode, now=None, dari=False, sampai=False):
         now = now or fields.Datetime.now()
         if periode == 'berlangsung':
             # Termasuk giat yang jendela check-in-nya sudah dibuka
             return [('waktu_mulai', '<=', now + BUKA_SEBELUM), ('waktu_selesai', '>=', now)]
-        hari = {'hari_ini': 1, '7_hari': 7, '30_hari': 30}.get(periode)
-        if not hari:
-            raise AccessError('Periode tidak dikenal.')
-        hari_ini = pytz.utc.localize(now).astimezone(ZONA).date()
-        awal = ZONA.localize(datetime.combine(hari_ini - timedelta(days=hari - 1), time.min))
-        akhir = ZONA.localize(datetime.combine(hari_ini + timedelta(days=1), time.min))
+        awal, akhir = self._rentang_hari(periode, now, dari, sampai)
         # Giat yang jadwalnya beririsan dengan rentang hari (WIB)
-        return [('waktu_mulai', '<', akhir.astimezone(pytz.utc).replace(tzinfo=None)),
-                ('waktu_selesai', '>=', awal.astimezone(pytz.utc).replace(tzinfo=None))]
+        return [('waktu_mulai', '<', akhir), ('waktu_selesai', '>=', awal)]
 
     @api.model
-    def _tren(self, giat, periode, now):
+    def _tren(self, giat, periode, now, dari=False, sampai=False):
         """Jumlah check-in dan personel hadir per jam (rentang hingga 48 jam) atau per hari (WIB)."""
         if periode == 'berlangsung':
             if not giat:
-                return {'satuan': 'jam', 'label': [], 'checkin': [], 'hadir': []}
+                return {'satuan': 'jam', 'label': [], 'checkin': [], 'hadir': [], 'per_giat': {}}
             awal, akhir = min(giat.mapped('waktu_mulai')) - BUKA_SEBELUM, now
         else:
-            hari = {'hari_ini': 1, '7_hari': 7, '30_hari': 30}[periode]
-            hari_ini = pytz.utc.localize(now).astimezone(ZONA).date()
-            awal = ZONA.localize(datetime.combine(hari_ini - timedelta(days=hari - 1), time.min)) \
-                .astimezone(pytz.utc).replace(tzinfo=None)
-            akhir = now if hari == 1 else awal + timedelta(days=hari) - timedelta(seconds=1)
+            awal, akhir = self._rentang_hari(periode, now, dari, sampai)
+            # Hari ini cukup sampai jam sekarang; periode lain sampai akhir hari terakhir
+            akhir = now if periode == 'hari_ini' else akhir - timedelta(seconds=1)
         per_jam = akhir - awal <= timedelta(hours=48)
 
         def ember(waktu):
@@ -105,15 +122,19 @@ class Dashboard(models.AbstractModel):
             ini = ZONA.normalize(ini + langkah) if per_jam else ini + langkah
         urutan = {e: i for i, e in enumerate(daftar)}
         checkin, hadir = [0] * len(daftar), [0] * len(daftar)
+        # Rincian per giat (label sama) agar dashboard bisa menampilkan tren satu giat saja
+        per_giat = {str(g.id): {'checkin': [0] * len(daftar), 'hadir': [0] * len(daftar)} for g in giat}
         for c in self.env['taktikal.checkin'].search([('giat_id', 'in', giat.ids)]):
             i = urutan.get(ember(c.waktu))
             if i is not None:
                 checkin[i] += 1
+                per_giat[str(c.giat_id.id)]['checkin'][i] += 1
         # Waktu hadir dibaca dengan sudo hanya untuk dihitung (anggota BKO dari satwil lain)
         for a in giat.pos_ids.anggota_ids.sudo().filtered('waktu_hadir'):
             i = urutan.get(ember(a.waktu_hadir))
             if i is not None:
                 hadir[i] += 1
+                per_giat[str(a.giat_id.id)]['hadir'][i] += 1
         bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
         lintas_hari = per_jam and len({e.date() for e in daftar}) > 1
 
@@ -123,12 +144,14 @@ class Dashboard(models.AbstractModel):
                 return tanggal
             return '%s %02d.00' % (tanggal, e.hour) if lintas_hari else '%02d.00' % e.hour
         return {'satuan': 'jam' if per_jam else 'hari', 'label': [label(e) for e in daftar],
-                'checkin': checkin, 'hadir': hadir}
+                'checkin': checkin, 'hadir': hadir, 'per_giat': per_giat}
 
     @api.model
-    def data(self, periode='berlangsung', satwil_id=False, giat_id=False):
+    def data(self, periode='berlangsung', satwil_id=False, giat_id=False, dari=False, sampai=False):
+        """dari, sampai: tanggal (YYYY-MM-DD, WIB) untuk periode 'rentang'."""
         cakupan = self._satwil_cakupan()
-        domain = [('state', '=', 'siap'), ('active', '=', True)] + self._domain_periode(periode)
+        now = fields.Datetime.now()
+        domain = [('state', '=', 'siap'), ('active', '=', True)] + self._domain_periode(periode, now, dari, sampai)
         if satwil_id:
             if int(satwil_id) not in cakupan.ids:
                 raise AccessError('Satwil di luar cakupan akun.')
@@ -151,7 +174,7 @@ class Dashboard(models.AbstractModel):
             else:
                 status = 'sebagian'
             data_pos.append({
-                'id': p.id, 'nama': p.name, 'giat_id': p.giat_id.id, 'giat': p.giat_id.name,
+                'id': p.id, 'nama': p.name, 'tugas': p.tugas or '', 'giat_id': p.giat_id.id, 'giat': p.giat_id.name,
                 'latitude': p.latitude, 'longitude': p.longitude, 'radius_m': p.radius_m,
                 'anggota': len(anggota), 'hadir': len(hadir), 'status': status,
                 'checkin_terakhir': utc(waktu),
@@ -172,8 +195,8 @@ class Dashboard(models.AbstractModel):
         personel = sum(g.jumlah_personel for g in giat)
         hadir = sum(g.jumlah_hadir for g in giat)
         return {
-            'waktu_server': utc(fields.Datetime.now()),
-            'tren': self._tren(giat, periode, fields.Datetime.now()),
+            'waktu_server': utc(now),
+            'tren': self._tren(giat, periode, now, dari, sampai),
             'kartu': {'giat': len(giat), 'pos': len(pos), 'personel': personel, 'hadir': hadir,
                       'persen': persen(hadir, personel)},
             'pilihan_giat': [{'id': g.id, 'nama': '%s · %s' % (g.code, g.name)} for g in semua_giat],

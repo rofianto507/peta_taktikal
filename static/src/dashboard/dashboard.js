@@ -47,6 +47,11 @@ export class TaktikalDashboard extends Component {
             periode: "berlangsung",
             satwil_id: 0,
             giat_id: 0,
+            // Rentang tanggal bawaan: 7 hari terakhir
+            tanggal_dari: luxon.DateTime.local().minus({ days: 6 }).toISODate(),
+            tanggal_sampai: luxon.DateTime.local().toISODate(),
+            // Giat yang posnya ditampilkan di peta
+            giat_aktif: 0,
         });
 
         onWillStart(async () => {
@@ -85,18 +90,76 @@ export class TaktikalDashboard extends Component {
     }
 
     // ── Kartu KPI: judul, angka, rincian (struktur sama dengan dashboard Jogja Guyub) ──
-    get jumlahStatus() {
+    hitungStatus(pos) {
         const status = { belum: 0, sebagian: 0, lengkap: 0 };
-        for (const p of this.state.data.pos) {
+        for (const p of pos) {
             status[p.status] += 1;
         }
         return status;
     }
 
+    get posAktif() {
+        return this.state.data ? this.state.data.pos.filter((p) => p.giat_id === this.state.giat_aktif) : [];
+    }
+
+    get statusGiatAktif() {
+        return this.hitungStatus(this.posAktif);
+    }
+
+    get giatAktif() {
+        return this.state.data ? this.state.data.giat.find((g) => g.id === this.state.giat_aktif) : null;
+    }
+
+    // Kartu giat di samping peta: data giat ditambah jumlah pos per status
+    get kartuGiat() {
+        const d = this.state.data;
+        return d.giat.map((g) => ({ ...g, status: this.hitungStatus(d.pos.filter((p) => p.giat_id === g.id)) }));
+    }
+
+    aktifkanGiat(giatId) {
+        if (giatId === this.state.giat_aktif) {
+            return;
+        }
+        this.state.giat_aktif = giatId;
+        this.gambarPeta(true);
+        this.gambarGrafik();
+    }
+
+    // Data grafik untuk giat aktif saja: tren giat itu dan pos-posnya
+    get dataGrafik() {
+        const tren = this.state.data.tren;
+        const rinci = tren.per_giat[String(this.state.giat_aktif)] || { checkin: [], hadir: [] };
+        return {
+            tren: { satuan: tren.satuan, label: tren.label, checkin: rinci.checkin, hadir: rinci.hadir },
+            pos: this.posAktif,
+        };
+    }
+
+    // Tabel personel belum hadir pada giat aktif, berurutan per pos
+    get belumHadirAktif() {
+        const baris = [];
+        for (const p of this.posAktif) {
+            for (const a of p.belum_hadir) {
+                baris.push({ kunci: p.id + "-" + a.nrp, nama: a.nama, nrp: a.nrp, pos: p.nama });
+            }
+        }
+        return baris;
+    }
+
+    // Giat aktif tetap bila masih ada; bila tidak, pilih giat berlangsung pertama atau giat pertama
+    pastikanGiatAktif(data) {
+        if (data.giat.some((g) => g.id === this.state.giat_aktif)) {
+            return false;
+        }
+        const pilihan = data.giat.find((g) => g.tahap_kode === "berlangsung") || data.giat[0];
+        this.state.giat_aktif = pilihan ? pilihan.id : 0;
+        return true;
+    }
+
     get kartu() {
         const d = this.state.data;
         const k = d.kartu;
-        const status = this.jumlahStatus;
+        const status = this.hitungStatus(d.pos);
         return [
             { kode: "giat", judul: "Giat", nilai: k.giat,
               rinci: k.giat ? "di " + d.rekap.length + " satwil" : "Tidak ada giat" },
@@ -114,10 +177,13 @@ export class TaktikalDashboard extends Component {
         const nomor = (this.urutan = (this.urutan || 0) + 1);
         this.state.memuat = true;
         try {
+            const rentang = this.state.periode === "rentang";
             const data = await this.orm.call("taktikal.dashboard", "data", [], {
                 periode: this.state.periode,
                 satwil_id: Number(this.state.satwil_id) || false,
                 giat_id: Number(this.state.giat_id) || false,
+                dari: rentang ? this.state.tanggal_dari : false,
+                sampai: rentang ? this.state.tanggal_sampai : false,
             });
             if (nomor !== this.urutan) {
                 return;
@@ -128,7 +194,9 @@ export class TaktikalDashboard extends Component {
             if (this.state.giat_id && !data.pilihan_giat.some((g) => g.id === Number(this.state.giat_id))) {
                 this.state.giat_id = 0;
             }
-            this.gambarPeta(paskan);
+            // Peta dipaskan ulang bila giat aktif berganti karena giat sebelumnya tidak lagi termasuk filter
+            const gantiAktif = this.pastikanGiatAktif(data);
+            this.gambarPeta(paskan || gantiAktif);
             this.gambarGrafik();
         } catch (galat) {
             if (nomor === this.urutan) {
@@ -144,15 +212,17 @@ export class TaktikalDashboard extends Component {
 
     ubahFilter(nama, nilai) {
         // Nilai dari <select> berupa teks; id satwil dan giat diubah ke angka (0 = semua)
-        this.state[nama] = nama === "periode" ? nilai : parseInt(nilai, 10) || 0;
+        const teks = nama === "periode" || nama.startsWith("tanggal_");
+        this.state[nama] = teks ? nilai : parseInt(nilai, 10) || 0;
         if (nama !== "giat_id") {
             this.state.giat_id = 0;
         }
+        // Rentang tanggal baru dimuat setelah kedua tanggal terisi dan urutannya benar
+        const s = this.state;
+        if (s.periode === "rentang" && !(s.tanggal_dari && s.tanggal_sampai && s.tanggal_dari <= s.tanggal_sampai)) {
+            return;
+        }
         this.muat(true);
-    }
-
-    pilihSatwil(satwilId) {
-        this.ubahFilter("satwil_id", satwilId);
     }
 
     bukaGiat(giatId) {
@@ -204,11 +274,12 @@ export class TaktikalDashboard extends Component {
             if (!grafik) {
                 continue;
             }
-            if (satu.kosong(this.state.data)) {
+            const data = this.dataGrafik;
+            if (satu.kosong(data)) {
                 grafik.clear();
                 this.grafikTerisi.delete(satu.kode);
             } else {
-                grafik.setOption(satu.opsi(this.state.data), this.grafikTerisi.has(satu.kode)
+                grafik.setOption(satu.opsi(data), this.grafikTerisi.has(satu.kode)
                     ? { replaceMerge: ["series"] } : { notMerge: true });
                 this.grafikTerisi.add(satu.kode);
             }
@@ -227,11 +298,11 @@ export class TaktikalDashboard extends Component {
     }
 
     grafikKosong(satu) {
-        return Boolean(this.state.data) && satu.kosong(this.state.data);
+        return Boolean(this.state.data) && satu.kosong(this.dataGrafik);
     }
 
     judulGrafik(satu) {
-        return this.state.data ? satu.judul(this.state.data) : "";
+        return this.state.data ? satu.judul(this.dataGrafik) : "";
     }
 
     // ── Peta ─────────────────────────────────────────────────────────────
@@ -283,7 +354,8 @@ export class TaktikalDashboard extends Component {
         this.popupPos = null;
         const batas = [];
         let bukaLagi = null;
-        for (const p of this.state.data.pos) {
+        // Hanya pos milik giat yang sedang dipilih di daftar giat
+        for (const p of this.posAktif) {
             if (!p.latitude && !p.longitude) {
                 continue;
             }

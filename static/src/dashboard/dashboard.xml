@@ -11,6 +11,17 @@
                             <option t-att-value="p[0]" t-att-selected="p[0] === state.periode" t-esc="p[1]"/>
                         </t>
                     </select>
+                    <t t-if="state.periode === 'rentang'">
+                        <span class="taktikal-rentang">
+                            <input type="date" class="form-control" aria-label="Dari tanggal"
+                                   t-att-value="state.tanggal_dari" t-att-max="state.tanggal_sampai"
+                                   t-on-change="(ev) => this.ubahFilter('tanggal_dari', ev.target.value)"/>
+                            <span>–</span>
+                            <input type="date" class="form-control" aria-label="Sampai tanggal"
+                                   t-att-value="state.tanggal_sampai" t-att-min="state.tanggal_dari"
+                                   t-on-change="(ev) => this.ubahFilter('tanggal_sampai', ev.target.value)"/>
+                        </span>
+                    </t>
                     <select class="form-select" aria-label="Satwil"
                             t-on-change="(ev) => this.ubahFilter('satwil_id', ev.target.value)">
                         <option value="0" t-att-selected="!state.satwil_id" t-esc="state.pilihan.cakupan or 'Semua satwil'"/>
@@ -45,21 +56,51 @@
                     </article>
                 </section>
 
-                <!-- Peta: selalu ada di DOM agar Leaflet bisa dipasang saat komponen dipasang -->
+                <!-- Peta: daftar giat di kiri, peta pos giat yang dipilih di kanan.
+                     Peta selalu ada di DOM agar Leaflet bisa dipasang saat komponen dipasang. -->
                 <section class="taktikal-panel">
                     <div class="taktikal-peta-kepala">
-                        <h3>Peta Pos</h3>
+                        <h3>Peta Pos <span t-if="giatAktif" class="taktikal-peta-judul-giat" t-esc="giatAktif.nama"/></h3>
                         <ul class="taktikal-legenda">
                             <li t-foreach="['lengkap', 'sebagian', 'belum']" t-as="st" t-key="st">
                                 <i t-attf-style="background: {{ warna[st] }}"/>
                                 <span t-esc="labelStatus[st]"/>
-                                <b t-if="state.data" t-esc="jumlahStatus[st]"/>
+                                <b t-if="state.data" t-esc="statusGiatAktif[st]"/>
                             </li>
                         </ul>
                     </div>
-                    <div class="taktikal-dasbor-bingkai">
-                        <div class="taktikal-dasbor-peta" t-ref="peta"/>
-                        <div t-if="state.memuat" class="taktikal-memuat">Memuat...</div>
+                    <div class="taktikal-peta-tata">
+                        <div class="taktikal-daftar-giat" t-att-class="{ 'taktikal-redup': state.memuat and state.data }">
+                            <t t-if="state.data">
+                                <button t-foreach="kartuGiat" t-as="g" t-key="g.id" type="button"
+                                        class="taktikal-giat-kartu" t-att-class="{ 'taktikal-aktif': g.id === state.giat_aktif }"
+                                        t-att-aria-pressed="g.id === state.giat_aktif ? 'true' : 'false'"
+                                        t-on-click="() => this.aktifkanGiat(g.id)">
+                                    <span class="taktikal-giat-atas">
+                                        <span t-attf-class="taktikal-tahap taktikal-tahap-{{ g.tahap_kode }}" t-esc="g.tahap"/>
+                                        <small t-esc="g.kode"/>
+                                    </span>
+                                    <strong class="taktikal-giat-nama" t-esc="g.nama"/>
+                                    <small class="taktikal-giat-sub"><t t-esc="g.satwil"/> · <t t-esc="jadwal(g)"/></small>
+                                    <span class="taktikal-kehadiran">
+                                        <span class="taktikal-batang"><i t-attf-style="width: {{ g.persen }}%"/></span>
+                                        <span><t t-esc="g.hadir"/>/<t t-esc="g.personel"/> hadir · <t t-esc="g.persen"/>%</span>
+                                    </span>
+                                    <span class="taktikal-giat-status">
+                                        <t t-foreach="['lengkap', 'sebagian', 'belum']" t-as="st" t-key="st">
+                                            <span t-att-title="labelStatus[st]">
+                                                <i t-attf-style="background: {{ warna[st] }}"/><t t-esc="g.status[st]"/>
+                                            </span>
+                                        </t>
+                                    </span>
+                                </button>
+                                <p t-if="!kartuGiat.length" class="taktikal-kosong taktikal-kosong-blok">Tidak ada giat pada filter ini</p>
+                            </t>
+                        </div>
+                        <div class="taktikal-dasbor-bingkai">
+                            <div class="taktikal-dasbor-peta" t-ref="peta"/>
+                            <div t-if="state.memuat" class="taktikal-memuat">Memuat...</div>
+                        </div>
                     </div>
                 </section>
 
@@ -75,36 +116,40 @@
                     </section>
                 </div>
 
+                <!-- Tabel giat aktif: rekap per pos dan personel yang belum hadir -->
                 <div class="taktikal-dasbor-grid" t-if="state.data"
                      t-att-class="{ 'taktikal-redup': state.memuat }">
-                    <!-- Rekap per satwil: klik baris untuk menyaring satwil -->
                     <section class="taktikal-panel">
-                        <h3>Rekap per Satwil</h3>
-                        <div class="taktikal-gulir" t-if="state.data.rekap.length">
+                        <h3>
+                            Rekap per Pos
+                            <button t-if="giatAktif" type="button" class="taktikal-tautan"
+                                    t-on-click="() => this.bukaGiat(giatAktif.id)">Buka giat</button>
+                        </h3>
+                        <div class="taktikal-gulir" t-if="posAktif.length">
                             <table class="taktikal-tabel">
                                 <thead>
                                     <tr>
-                                        <th>Satwil</th>
-                                        <th class="taktikal-kanan">Giat</th>
-                                        <th class="taktikal-kanan">Pos</th>
-                                        <th class="taktikal-kanan">Personel</th>
+                                        <th>Pos</th>
                                         <th class="taktikal-kehadiran">Kehadiran</th>
+                                        <th>Check-in Terakhir</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <tr t-foreach="state.data.rekap" t-as="r" t-key="r.satwil_id" class="taktikal-klik">
+                                    <tr t-foreach="posAktif" t-as="p" t-key="p.id">
                                         <td>
-                                            <button type="button" t-on-click="() => this.pilihSatwil(r.satwil_id)">
-                                                <strong t-esc="r.nama"/>
-                                                <small t-if="r.induk" t-esc="r.induk"/>
-                                            </button>
+                                            <span class="taktikal-pos-nama">
+                                                <i t-attf-style="background: {{ warna[p.status] }}" t-att-title="labelStatus[p.status]"/>
+                                                <strong t-esc="p.nama"/>
+                                            </span>
+                                            <small t-if="p.tugas" class="taktikal-pos-tugas" t-esc="p.tugas"/>
                                         </td>
-                                        <td class="taktikal-kanan" t-esc="r.giat"/>
-                                        <td class="taktikal-kanan" t-esc="r.pos"/>
-                                        <td class="taktikal-kanan" t-esc="r.personel"/>
                                         <td class="taktikal-kehadiran">
-                                            <div class="taktikal-batang"><i t-attf-style="width: {{ r.persen }}%"/></div>
-                                            <span><t t-esc="r.hadir"/>/<t t-esc="r.personel"/> · <t t-esc="r.persen"/>%</span>
+                                            <div class="taktikal-batang"><i t-attf-style="width: {{ p.anggota ? 100 * p.hadir / p.anggota : 0 }}%"/></div>
+                                            <span><t t-esc="p.hadir"/>/<t t-esc="p.anggota"/> hadir</span>
+                                        </td>
+                                        <td class="taktikal-jadwal">
+                                            <t t-if="p.checkin_terakhir" t-esc="waktu(p.checkin_terakhir)"/>
+                                            <t t-else="">–</t>
                                         </td>
                                     </tr>
                                 </tbody>
@@ -113,39 +158,27 @@
                         <p t-else="" class="taktikal-kosong taktikal-kosong-blok">Tidak ada giat pada filter ini</p>
                     </section>
 
-                    <!-- Daftar giat: klik baris untuk membuka giat -->
                     <section class="taktikal-panel">
-                        <h3>Giat <span class="taktikal-lencana-jumlah" t-esc="state.data.giat.length"/></h3>
-                        <div class="taktikal-gulir" t-if="state.data.giat.length">
+                        <h3>Personel Belum Hadir <span class="taktikal-lencana-jumlah" t-esc="belumHadirAktif.length"/></h3>
+                        <div class="taktikal-gulir" t-if="belumHadirAktif.length">
                             <table class="taktikal-tabel">
                                 <thead>
                                     <tr>
-                                        <th>Giat</th>
-                                        <th>Tahap</th>
-                                        <th>Jadwal</th>
-                                        <th class="taktikal-kehadiran">Kehadiran</th>
+                                        <th>Nama</th>
+                                        <th>NRP</th>
+                                        <th>Pos</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <tr t-foreach="state.data.giat" t-as="g" t-key="g.id" class="taktikal-klik">
-                                        <td>
-                                            <button type="button" t-on-click="() => this.bukaGiat(g.id)">
-                                                <strong t-esc="g.nama"/>
-                                                <small><t t-esc="g.kode"/> · <t t-esc="g.satwil"/></small>
-                                            </button>
-                                        </td>
-                                        <td>
-                                            <span t-attf-class="taktikal-tahap taktikal-tahap-{{ g.tahap_kode }}" t-esc="g.tahap"/>
-                                        </td>
-                                        <td class="taktikal-jadwal" t-esc="jadwal(g)"/>
-                                        <td class="taktikal-kehadiran">
-                                            <div class="taktikal-batang"><i t-attf-style="width: {{ g.persen }}%"/></div>
-                                            <span><t t-esc="g.hadir"/>/<t t-esc="g.personel"/> · <t t-esc="g.persen"/>%</span>
-                                        </td>
+                                    <tr t-foreach="belumHadirAktif" t-as="a" t-key="a.kunci">
+                                        <td><strong t-esc="a.nama"/></td>
+                                        <td class="taktikal-jadwal" t-esc="a.nrp"/>
+                                        <td t-esc="a.pos"/>
                                     </tr>
                                 </tbody>
                             </table>
                         </div>
+                        <p t-elif="giatAktif" class="taktikal-kosong taktikal-kosong-blok">Semua personel sudah hadir</p>
                         <p t-else="" class="taktikal-kosong taktikal-kosong-blok">Tidak ada giat pada filter ini</p>
                     </section>
                 </div>
