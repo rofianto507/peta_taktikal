@@ -1,0 +1,19 @@
+/* Widget peta batas wilayah. Semua selektor diawali taktikal- agar tidak mengenai modul lain. */
+
+.o_field_widget.o_field_taktikal_peta_wilayah {
+    display: block;
+    width: 100%;
+}
+
+.taktikal-peta-wilayah-bingkai {
+    position: relative;
+    width: 100%;
+    isolation: isolate;
+}
+
+.taktikal-peta-wilayah-bingkai .taktikal-peta-wilayah.leaflet-container {
+    width: 100% !important;
+    height: 420px !important;
+    border-radius: 6px;
+    z-index: 0;
+}

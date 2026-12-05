@@ -22,6 +22,9 @@ class Satwil(models.Model):
     alamat = fields.Char('Alamat')
     active = fields.Boolean('Aktif', default=True)
     jumlah_personel = fields.Integer('Personel', compute='_compute_jumlah_personel')
+    # Wilayah hukum: kabupaten/kota untuk Polres, kecamatan untuk Polsek
+    kabupaten_ids = fields.One2many('taktikal.kabupaten', 'satwil_id', string='Kabupaten/Kota')
+    kecamatan_ids = fields.One2many('taktikal.kecamatan', 'satwil_id', string='Kecamatan')
 
     _nama_unik = models.Constraint('unique(name, parent_id)', 'Nama satwil sudah ada di bawah atasan yang sama.')
 

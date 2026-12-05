@@ -1,4 +1,5 @@
 from . import satwil
+from . import wilayah
 from . import satker
 from . import personel
 from . import giat

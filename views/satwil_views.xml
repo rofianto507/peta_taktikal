@@ -49,6 +49,27 @@
                                 </list>
                             </field>
                         </page>
+                        <page string="Wilayah Hukum" name="wilayah_polres" invisible="tingkat != 'POLRES'">
+                            <field name="kabupaten_ids" readonly="1">
+                                <list>
+                                    <field name="kode"/>
+                                    <field name="name"/>
+                                    <field name="tipe"/>
+                                    <field name="jumlah_kecamatan"/>
+                                    <field name="jumlah_desa"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Wilayah Hukum" name="wilayah_polsek" invisible="tingkat != 'POLSEK'">
+                            <field name="kecamatan_ids" readonly="1">
+                                <list>
+                                    <field name="kode"/>
+                                    <field name="name"/>
+                                    <field name="kabupaten_id"/>
+                                    <field name="jumlah_desa"/>
+                                </list>
+                            </field>
+                        </page>
                     </notebook>
                 </sheet>
             </form>

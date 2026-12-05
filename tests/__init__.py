@@ -8,3 +8,4 @@ from . import test_dashboard
 from . import test_pengaturan
 from . import test_laporan
 from . import test_tampilan
+from . import test_wilayah

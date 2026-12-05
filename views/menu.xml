@@ -18,6 +18,13 @@
               action="action_taktikal_satwil"/>
     <menuitem id="menu_taktikal_satker" name="Satker" parent="menu_taktikal_konfigurasi" sequence="20"
               action="action_taktikal_satker"/>
+    <menuitem id="menu_taktikal_wilayah" name="Wilayah" parent="menu_taktikal_konfigurasi" sequence="30"/>
+    <menuitem id="menu_taktikal_kabupaten" name="Kabupaten/Kota" parent="menu_taktikal_wilayah" sequence="10"
+              action="action_taktikal_kabupaten"/>
+    <menuitem id="menu_taktikal_kecamatan" name="Kecamatan" parent="menu_taktikal_wilayah" sequence="20"
+              action="action_taktikal_kecamatan"/>
+    <menuitem id="menu_taktikal_desa" name="Desa/Kelurahan" parent="menu_taktikal_wilayah" sequence="30"
+              action="action_taktikal_desa"/>
     <menuitem id="menu_taktikal_pengaturan" name="Pengaturan" parent="menu_taktikal_konfigurasi" sequence="90"
               action="action_taktikal_pengaturan" groups="base.group_system"/>
 </odoo>

@@ -1,0 +1,250 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Kabupaten/Kota -->
+    <record id="view_taktikal_kabupaten_list" model="ir.ui.view">
+        <field name="name">taktikal.kabupaten.list</field>
+        <field name="model">taktikal.kabupaten</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="kode"/>
+                <field name="name"/>
+                <field name="tipe"/>
+                <field name="satwil_id"/>
+                <field name="jumlah_kecamatan"/>
+                <field name="jumlah_desa"/>
+                <field name="ada_batas" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_taktikal_kabupaten_form" model="ir.ui.view">
+        <field name="name">taktikal.kabupaten.form</field>
+        <field name="model">taktikal.kabupaten</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_lihat_kecamatan" type="object" class="oe_stat_button" icon="fa-map">
+                            <field name="jumlah_kecamatan" widget="statinfo" string="Kecamatan"/>
+                        </button>
+                        <button name="action_lihat_desa" type="object" class="oe_stat_button" icon="fa-home">
+                            <field name="jumlah_desa" widget="statinfo" string="Desa/Kel."/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="mis. Sleman"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="kode"/>
+                            <field name="tipe"/>
+                        </group>
+                        <group>
+                            <field name="satwil_id" options="{'no_create': True}"/>
+                            <field name="ada_batas" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Peta" name="peta" invisible="not ada_batas">
+                            <field name="geometri" widget="taktikal_peta_wilayah" nolabel="1" readonly="1"/>
+                        </page>
+                        <page string="Kecamatan" name="kecamatan">
+                            <field name="kecamatan_ids" readonly="1">
+                                <list>
+                                    <field name="kode"/>
+                                    <field name="name"/>
+                                    <field name="satwil_id"/>
+                                    <field name="jumlah_desa"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="GeoJSON" name="geojson" groups="peta_taktikal.group_admin">
+                            <field name="geometri" nolabel="1" placeholder='{"type": "MultiPolygon", "coordinates": [...]}'/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_taktikal_kabupaten_search" model="ir.ui.view">
+        <field name="name">taktikal.kabupaten.search</field>
+        <field name="model">taktikal.kabupaten</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('kode', 'ilike', self)]"/>
+                <field name="satwil_id"/>
+                <filter name="f_kabupaten" string="Kabupaten" domain="[('tipe', '=', 'KABUPATEN')]"/>
+                <filter name="f_kota" string="Kota" domain="[('tipe', '=', 'KOTA')]"/>
+                <separator/>
+                <filter name="f_tanpa_batas" string="Belum Ada Batas" domain="[('ada_batas', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_taktikal_kabupaten" model="ir.actions.act_window">
+        <field name="name">Kabupaten/Kota</field>
+        <field name="res_model">taktikal.kabupaten</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Kecamatan -->
+    <record id="view_taktikal_kecamatan_list" model="ir.ui.view">
+        <field name="name">taktikal.kecamatan.list</field>
+        <field name="model">taktikal.kecamatan</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="kode"/>
+                <field name="name"/>
+                <field name="kabupaten_id"/>
+                <field name="satwil_id"/>
+                <field name="jumlah_desa"/>
+                <field name="ada_batas" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_taktikal_kecamatan_form" model="ir.ui.view">
+        <field name="name">taktikal.kecamatan.form</field>
+        <field name="model">taktikal.kecamatan</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_lihat_desa" type="object" class="oe_stat_button" icon="fa-home">
+                            <field name="jumlah_desa" widget="statinfo" string="Desa/Kel."/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="mis. Depok"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="kode"/>
+                            <field name="kabupaten_id" options="{'no_create': True}"/>
+                        </group>
+                        <group>
+                            <field name="satwil_id" options="{'no_create': True}"/>
+                            <field name="ada_batas" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Peta" name="peta" invisible="not ada_batas">
+                            <field name="geometri" widget="taktikal_peta_wilayah" nolabel="1" readonly="1"/>
+                        </page>
+                        <page string="Desa/Kelurahan" name="desa">
+                            <field name="desa_ids" readonly="1">
+                                <list>
+                                    <field name="kode"/>
+                                    <field name="name"/>
+                                    <field name="tipe"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="GeoJSON" name="geojson" groups="peta_taktikal.group_admin">
+                            <field name="geometri" nolabel="1" placeholder='{"type": "MultiPolygon", "coordinates": [...]}'/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_taktikal_kecamatan_search" model="ir.ui.view">
+        <field name="name">taktikal.kecamatan.search</field>
+        <field name="model">taktikal.kecamatan</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('kode', 'ilike', self)]"/>
+                <field name="kabupaten_id"/>
+                <field name="satwil_id"/>
+                <filter name="f_tanpa_polsek" string="Belum Ada Polsek" domain="[('satwil_id', '=', False)]"/>
+                <filter name="f_tanpa_batas" string="Belum Ada Batas" domain="[('ada_batas', '=', False)]"/>
+                <group>
+                    <filter name="g_kabupaten" string="Kabupaten/Kota" context="{'group_by': 'kabupaten_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_taktikal_kecamatan" model="ir.actions.act_window">
+        <field name="name">Kecamatan</field>
+        <field name="res_model">taktikal.kecamatan</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Desa/Kelurahan -->
+    <record id="view_taktikal_desa_list" model="ir.ui.view">
+        <field name="name">taktikal.desa.list</field>
+        <field name="model">taktikal.desa</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="kode"/>
+                <field name="name"/>
+                <field name="tipe"/>
+                <field name="kecamatan_id"/>
+                <field name="kabupaten_id"/>
+                <field name="ada_batas" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_taktikal_desa_form" model="ir.ui.view">
+        <field name="name">taktikal.desa.form</field>
+        <field name="model">taktikal.desa</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="mis. Caturtunggal"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="kode"/>
+                            <field name="tipe"/>
+                        </group>
+                        <group>
+                            <field name="kecamatan_id" options="{'no_create': True}"/>
+                            <field name="kabupaten_id"/>
+                            <field name="ada_batas" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Peta" name="peta" invisible="not ada_batas">
+                            <field name="geometri" widget="taktikal_peta_wilayah" nolabel="1" readonly="1"/>
+                        </page>
+                        <page string="GeoJSON" name="geojson" groups="peta_taktikal.group_admin">
+                            <field name="geometri" nolabel="1" placeholder='{"type": "MultiPolygon", "coordinates": [...]}'/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_taktikal_desa_search" model="ir.ui.view">
+        <field name="name">taktikal.desa.search</field>
+        <field name="model">taktikal.desa</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('kode', 'ilike', self)]"/>
+                <field name="kecamatan_id"/>
+                <field name="kabupaten_id"/>
+                <filter name="f_desa" string="Desa" domain="[('tipe', '=', 'DESA')]"/>
+                <filter name="f_kelurahan" string="Kelurahan" domain="[('tipe', '=', 'KELURAHAN')]"/>
+                <separator/>
+                <filter name="f_tanpa_batas" string="Belum Ada Batas" domain="[('ada_batas', '=', False)]"/>
+                <group>
+                    <filter name="g_kabupaten" string="Kabupaten/Kota" context="{'group_by': 'kabupaten_id'}"/>
+                    <filter name="g_kecamatan" string="Kecamatan" context="{'group_by': 'kecamatan_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_taktikal_desa" model="ir.actions.act_window">
+        <field name="name">Desa/Kelurahan</field>
+        <field name="res_model">taktikal.desa</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>
