@@ -54,10 +54,12 @@ class Dashboard(models.AbstractModel):
     @api.model
     def pilihan(self):
         cakupan = self._satwil_cakupan()
+        # Satwil akun sendiri sudah diwakili pilihan teratas (seluruh cakupan), jadi tidak diulang
+        bawahan = cakupan - self.env.user.taktikal_satwil_id
         return {
             'periode': [[k, v] for k, v in PERIODE.items()],
             'cakupan': self._label_cakupan(cakupan),
-            'satwil': [{'id': s.id, 'nama': s.complete_name, 'tingkat': s.tingkat} for s in cakupan],
+            'satwil': [{'id': s.id, 'nama': s.complete_name, 'tingkat': s.tingkat} for s in bawahan],
         }
 
     @api.model
