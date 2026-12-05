@@ -153,7 +153,7 @@ class Ponsel(models.AbstractModel):
         for pos in giat.pos_ids:
             jarak = jarak_meter(lat, lng, pos.latitude, pos.longitude) if ada_posisi else None
             daftar.append({
-                'id': pos.id, 'nama': pos.name, 'tugas': pos.tugas or '',
+                'id': pos.id, 'nama': pos.name, 'tugas': pos.tugas or '', 'wilayah': pos._wilayah_ringkas(),
                 'latitude': pos.latitude, 'longitude': pos.longitude, 'radius_m': pos.radius_m,
                 'jarak_m': round(jarak) if jarak is not None else None,
                 'dalam_radius': jarak is not None and jarak <= pos.radius_m,
@@ -169,6 +169,7 @@ class Ponsel(models.AbstractModel):
         pos = self._pos(pos_id)
         return {
             'id': pos.id, 'nama': pos.name, 'tugas': pos.tugas or '', 'keterangan': pos.keterangan or '',
+            'wilayah': pos._wilayah_ringkas(),
             'latitude': pos.latitude, 'longitude': pos.longitude, 'radius_m': pos.radius_m,
             'giat': self._data_giat(pos.giat_id),
             'anggota': [self._data_anggota(a) for a in pos.anggota_ids],

@@ -19,6 +19,9 @@
                         <group>
                             <field name="latitude" readonly="giat_state != 'draft'"/>
                             <field name="longitude" readonly="giat_state != 'draft'"/>
+                            <field name="desa_id" invisible="not desa_id"/>
+                            <field name="kecamatan_id" invisible="not kecamatan_id"/>
+                            <field name="kabupaten_id" invisible="not kabupaten_id"/>
                         </group>
                     </group>
                     <field name="latitude" widget="taktikal_peta_pos" nolabel="1" readonly="giat_state != 'draft'"/>
@@ -101,6 +104,8 @@
                 <field name="name"/>
                 <field name="jenis"/>
                 <field name="satwil_id"/>
+                <field name="kabupaten_ids" widget="many2many_tags" optional="hide"/>
+                <field name="kecamatan_ids" widget="many2many_tags" optional="hide"/>
                 <field name="waktu_mulai"/>
                 <field name="waktu_selesai"/>
                 <field name="jumlah_pos" string="Pos"/>
@@ -144,6 +149,7 @@
                         <group>
                             <field name="jenis" readonly="state != 'draft'"/>
                             <field name="lokasi" readonly="state != 'draft'"/>
+                            <field name="wilayah" invisible="not wilayah"/>
                             <field name="satwil_id" options="{'no_create': True}" readonly="state != 'draft'"/>
                         </group>
                         <group>
@@ -172,6 +178,9 @@
                                     <field name="sequence" widget="handle"/>
                                     <field name="name"/>
                                     <field name="tugas"/>
+                                    <field name="desa_id" optional="show"/>
+                                    <field name="kecamatan_id" optional="show"/>
+                                    <field name="kabupaten_id" optional="hide"/>
                                     <field name="radius_m" string="Radius (m)"/>
                                     <field name="latitude" optional="hide"/>
                                     <field name="longitude" optional="hide"/>
@@ -246,6 +255,9 @@
                        string="Nama / Kode"/>
                 <field name="lokasi"/>
                 <field name="satwil_id" operator="child_of"/>
+                <field name="kabupaten_ids"/>
+                <field name="kecamatan_ids"/>
+                <field name="pos_ids" string="Desa/Kelurahan" filter_domain="[('pos_ids.desa_id', 'ilike', self)]"/>
                 <filter name="f_draf" string="Draf" domain="[('tahap', '=', 'draf')]"/>
                 <filter name="f_terjadwal" string="Terjadwal" domain="[('tahap', '=', 'terjadwal')]"/>
                 <filter name="f_berlangsung" string="Berlangsung" domain="[('tahap', '=', 'berlangsung')]"/>

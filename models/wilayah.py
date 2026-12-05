@@ -9,6 +9,48 @@ from odoo.exceptions import ValidationError
 
 JENIS_GEOJSON = ('Polygon', 'MultiPolygon', 'Feature', 'FeatureCollection')
 
+# Batas wilayah yang sudah diurai, per proses: (db, model, id, write_date) -> (kotak batas, daftar poligon).
+# Mengurai GeoJSON setiap kali mencari titik terlalu lambat (batas desa bisa ribuan titik).
+_TEMBOLOK = {}
+_TEMBOLOK_MAKS = 2000
+
+
+def _poligon(data):
+    """Daftar poligon [cincin luar, lubang...] dari GeoJSON; koordinat [lng, lat]."""
+    if not isinstance(data, dict):
+        return []
+    jenis = data.get('type')
+    if jenis == 'FeatureCollection':
+        return [p for f in data.get('features') or [] for p in _poligon(f)]
+    if jenis == 'Feature':
+        return _poligon(data.get('geometry'))
+    if jenis == 'Polygon':
+        return [data.get('coordinates') or []]
+    if jenis == 'MultiPolygon':
+        return list(data.get('coordinates') or [])
+    return []
+
+
+def _dalam_cincin(cincin, x, y):
+    """Uji titik di dalam cincin dengan ray casting."""
+    dalam = False
+    j = len(cincin) - 1
+    for i in range(len(cincin)):
+        xi, yi = cincin[i][0], cincin[i][1]
+        xj, yj = cincin[j][0], cincin[j][1]
+        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
+            dalam = not dalam
+        j = i
+    return dalam
+
+
+def titik_dalam_poligon(daftar_poligon, lng, lat):
+    for poligon in daftar_poligon:
+        if poligon and _dalam_cincin(poligon[0], lng, lat) and \
+                not any(_dalam_cincin(lubang, lng, lat) for lubang in poligon[1:]):
+            return True
+    return False
+
 
 class WilayahMixin(models.AbstractModel):
     _name = 'taktikal.wilayah.mixin'
@@ -16,8 +58,41 @@ class WilayahMixin(models.AbstractModel):
 
     kode = fields.Char('Kode', required=True, index=True)
     name = fields.Char('Nama', required=True)
-    geometri = fields.Text('Batas Wilayah (GeoJSON)')
+    # Tidak ikut prefetch: batas wilayah besar dan jarang dibutuhkan bersama field lain
+    geometri = fields.Text('Batas Wilayah (GeoJSON)', prefetch=False)
     ada_batas = fields.Boolean('Ada Batas', compute='_compute_ada_batas', store=True)
+
+    def write(self, vals):
+        if 'geometri' in vals:
+            _TEMBOLOK.clear()
+        return super().write(vals)
+
+    def _bentuk_batas(self):
+        """(kotak batas, poligon) dari tembolok; diurai bila belum ada atau record sudah berubah."""
+        self.ensure_one()
+        kunci = (self.env.cr.dbname, self._name, self.id, self.write_date)
+        if kunci not in _TEMBOLOK:
+            if len(_TEMBOLOK) >= _TEMBOLOK_MAKS:
+                _TEMBOLOK.clear()
+            try:
+                poligon = _poligon(json.loads(self.geometri or 'null'))
+            except ValueError:
+                poligon = []
+            titik = [t for p in poligon for cincin in p[:1] for t in cincin]
+            kotak = (min(t[0] for t in titik), min(t[1] for t in titik),
+                     max(t[0] for t in titik), max(t[1] for t in titik)) if titik else None
+            _TEMBOLOK[kunci] = (kotak, poligon)
+        return _TEMBOLOK[kunci]
+
+    @api.model
+    def _cari_titik(self, lat, lng, domain=None):
+        """Wilayah pertama yang batasnya memuat titik (lat, lng), atau record kosong."""
+        for rec in self.search([('ada_batas', '=', True)] + (domain or [])):
+            kotak, poligon = rec._bentuk_batas()
+            if kotak and kotak[0] <= lng <= kotak[2] and kotak[1] <= lat <= kotak[3] \
+                    and titik_dalam_poligon(poligon, lng, lat):
+                return rec
+        return self.browse()
 
     @api.depends('geometri')
     def _compute_ada_batas(self):

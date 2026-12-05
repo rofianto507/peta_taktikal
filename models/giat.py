@@ -47,6 +47,12 @@ class Giat(models.Model):
 
     pos_ids = fields.One2many('taktikal.pos', 'giat_id', string='Pos')
     bentuk_ids = fields.One2many('taktikal.bentuk', 'giat_id', string='Rute & Area')
+    # Wilayah yang dicakup giat, dari wilayah pos-posnya
+    kecamatan_ids = fields.Many2many('taktikal.kecamatan', string='Kecamatan', compute='_compute_wilayah',
+                                     store=True)
+    kabupaten_ids = fields.Many2many('taktikal.kabupaten', string='Kabupaten/Kota', compute='_compute_wilayah',
+                                     store=True)
+    wilayah = fields.Char('Wilayah', compute='_compute_wilayah_ringkas')
     jumlah_pos = fields.Integer('Jumlah Pos', compute='_compute_rekap')
     jumlah_personel = fields.Integer('Personel Ditugaskan', compute='_compute_rekap')
     jumlah_hadir = fields.Integer('Personel Hadir', compute='_compute_rekap')
@@ -54,6 +60,26 @@ class Giat(models.Model):
     dokumentasi_ids = fields.One2many('taktikal.dokumentasi', 'giat_id', string='Dokumentasi')
     jumlah_dokumentasi = fields.Integer('Jumlah Dokumentasi', compute='_compute_jumlah_dokumentasi')
     titik_bisa_digeser = fields.Boolean('Titik Pos Bisa Digeser', compute='_compute_titik_bisa_digeser')
+
+    # ── Wilayah ──────────────────────────────────────────────────────────
+    @api.depends('pos_ids.kecamatan_id', 'pos_ids.kabupaten_id')
+    def _compute_wilayah(self):
+        for rec in self:
+            rec.kecamatan_ids = rec.pos_ids.kecamatan_id
+            rec.kabupaten_ids = rec.pos_ids.kabupaten_id
+
+    @api.depends('kecamatan_ids', 'kabupaten_ids')
+    def _compute_wilayah_ringkas(self):
+        # Mis. "Kec. Depok, Kec. Mlati (Sleman); Kec. Gondokusuman (Kota Yogyakarta)"
+        for rec in self:
+            bagian = []
+            for kabupaten in rec.kabupaten_ids.sorted('kode'):
+                kecamatan = rec.kecamatan_ids.filtered(lambda k: k.kabupaten_id == kabupaten).sorted('kode')
+                if kecamatan:
+                    bagian.append('%s (%s)' % (', '.join('Kec. %s' % k.name for k in kecamatan), kabupaten.name))
+                else:
+                    bagian.append(kabupaten.name)
+            rec.wilayah = '; '.join(bagian)
 
     # ── Tahap dan rekap ──────────────────────────────────────────────────
     @api.depends('state', 'waktu_mulai', 'waktu_selesai')

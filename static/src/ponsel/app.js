@@ -327,6 +327,7 @@
                                 : lencana(jarakTeks(x.jarak), dalam ? 'hijau' : 'oranye'),
                         ]),
                         p.tugas ? el('div', { class: 'taktikal-kartu-sub' }, p.tugas) : null,
+                        p.wilayah ? el('div', { class: 'taktikal-kartu-sub' }, p.wilayah) : null,
                         el('div', { class: 'taktikal-kartu-angka' }, [
                             p.jumlah_hadir + '/' + p.jumlah_anggota + ' hadir · radius ' + p.radius_m + ' m',
                             x.jarak === null ? null : (dalam ? ' · di dalam radius' : ' · di luar radius'),
@@ -704,6 +705,7 @@
                     el('div', { class: 'taktikal-kartu-judul' }, pos.nama),
                     el('div', { class: 'taktikal-kartu-sub' }, pos.giat.nama),
                     pos.tugas ? el('div', { class: 'taktikal-kartu-sub' }, 'Tugas: ' + pos.tugas) : null,
+                    pos.wilayah ? el('div', { class: 'taktikal-kartu-sub' }, pos.wilayah) : null,
                 ]),
                 petaEl,
                 el('div', { class: 'taktikal-status' }, [baris.waktu, baris.posisi, baris.akurasi]),

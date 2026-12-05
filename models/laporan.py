@@ -99,6 +99,7 @@ class LaporanGiat(models.AbstractModel):
                 'label': str(i), 'nama': p.name, 'tugas': p.tugas or '', 'keterangan': p.keterangan or '',
                 'lat': p.latitude, 'lng': p.longitude, 'radius_m': p.radius_m,
                 'koordinat': '%.6f, %.6f' % (p.latitude, p.longitude),
+                'wilayah': p.sudo()._wilayah_ringkas(),
                 'jumlah_anggota': len(anggota), 'jumlah_hadir': sum(1 for a in anggota if a['hadir']),
                 'anggota': anggota,
             })

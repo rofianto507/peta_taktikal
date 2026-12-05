@@ -3,10 +3,21 @@
 Tes tidak bergantung pada data demo; wilayah dan satwil dibuat sendiri, kecuali pemeriksaan data wilayah DIY
 yang dimuat sebagai data modul (bukan demo).
 """
+from datetime import timedelta
+
+from odoo import fields
 from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import TransactionCase, new_test_user, tagged
 
-BATAS = '{"type": "Polygon", "coordinates": [[[110.37, -7.78], [110.38, -7.78], [110.38, -7.79], [110.37, -7.78]]]}'
+from odoo.addons.peta_taktikal.models.wilayah import titik_dalam_poligon
+
+
+def kotak(barat, selatan, timur, utara):
+    return ('{"type": "Polygon", "coordinates": [[[%s, %s], [%s, %s], [%s, %s], [%s, %s], [%s, %s]]]}'
+            % (barat, selatan, timur, selatan, timur, utara, barat, utara, barat, selatan))
+
+
+BATAS ='{"type": "Polygon", "coordinates": [[[110.37, -7.78], [110.38, -7.78], [110.38, -7.79], [110.37, -7.78]]]}'
 
 
 @tagged('post_install', '-at_install', 'peta_taktikal')
@@ -60,6 +71,49 @@ class TestWilayah(TransactionCase):
         self.kab.with_user(admin).write({'name': 'Kab Uji Baru'})
         with self.assertRaises(AccessError):
             self.desa.with_user(admin).unlink()
+
+    def test_titik_dalam_poligon(self):
+        # Persegi dengan lubang di tengah
+        luar = [[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]]
+        lubang = [[4, 4], [6, 4], [6, 6], [4, 6], [4, 4]]
+        poligon = [[luar, lubang]]
+        self.assertTrue(titik_dalam_poligon(poligon, 2, 2))
+        self.assertFalse(titik_dalam_poligon(poligon, 5, 5))
+        self.assertFalse(titik_dalam_poligon(poligon, 11, 5))
+
+    def test_wilayah_pos_dan_giat(self):
+        Kab = self.env['taktikal.kabupaten']
+        kab2 = Kab.create({'kode': '9902', 'name': 'Kota Uji', 'tipe': 'KOTA', 'geometri': kotak(120, -10, 121, -9)})
+        kec_a = self.env['taktikal.kecamatan'].create({'kode': '990201', 'name': 'Kec Barat', 'kabupaten_id': kab2.id,
+                                                       'geometri': kotak(120, -10, 120.5, -9)})
+        kec_b = self.env['taktikal.kecamatan'].create({'kode': '990202', 'name': 'Kec Timur', 'kabupaten_id': kab2.id,
+                                                       'geometri': kotak(120.5, -10, 121, -9)})
+        desa = self.env['taktikal.desa'].create({'kode': '9902012001', 'name': 'Desa Barat', 'kecamatan_id': kec_a.id,
+                                                 'geometri': kotak(120, -10, 120.5, -9.5)})
+        mulai = fields.Datetime.now() + timedelta(days=1)
+        giat = self.env['taktikal.giat'].create({
+            'name': 'Giat Wilayah Uji', 'satwil_id': self.polres.id,
+            'waktu_mulai': mulai, 'waktu_selesai': mulai + timedelta(hours=2),
+            'pos_ids': [(0, 0, {'name': 'Pos A', 'latitude': -9.8, 'longitude': 120.2}),
+                        (0, 0, {'name': 'Pos B', 'latitude': -9.2, 'longitude': 120.8}),
+                        (0, 0, {'name': 'Pos Luar', 'latitude': -5, 'longitude': 100})],
+        })
+        pos_a, pos_b, pos_luar = giat.pos_ids
+        self.assertEqual((pos_a.desa_id, pos_a.kecamatan_id, pos_a.kabupaten_id), (desa, kec_a, kab2))
+        self.assertEqual((pos_b.desa_id, pos_b.kecamatan_id), (self.env['taktikal.desa'], kec_b))
+        self.assertFalse(pos_luar.kabupaten_id)
+        self.assertEqual(pos_a._wilayah_ringkas(), 'Desa Barat, Kec. Kec Barat, Kota Uji')
+        self.assertEqual(giat.kecamatan_ids, kec_a | kec_b)
+        self.assertEqual(giat.wilayah, 'Kec. Kec Barat, Kec. Kec Timur (Kota Uji)')
+        # Titik digeser: wilayah ikut berubah
+        pos_b.write({'latitude': -9.7, 'longitude': 120.3})
+        self.assertEqual(pos_b.desa_id, desa)
+        self.assertEqual(giat.kecamatan_ids, kec_a)
+        # Batas wilayah diubah: pencarian memakai batas terbaru
+        kec_b.geometri = kotak(100, -6, 101, -4)
+        pos_luar.write({'latitude': -5.1})
+        self.assertEqual(pos_luar.kecamatan_id, kec_b)
+        self.assertEqual(self.env['taktikal.giat'].search([('kecamatan_ids', '=', kec_b.id)]), giat)
 
     def test_data_wilayah_diy(self):
         kab = self.env.ref('peta_taktikal.kab_34_04', raise_if_not_found=False)

@@ -55,6 +55,9 @@
                             <th>Lokasi / Sasaran</th><td t-esc="o.lokasi or '–'"/>
                             <th>Satwil Penyelenggara</th><td t-esc="o.satwil_id.name"/>
                         </tr>
+                        <tr t-if="o.wilayah">
+                            <th>Wilayah</th><td colspan="3" t-esc="o.wilayah"/>
+                        </tr>
                     </table>
                     <div t-if="o.keterangan" class="taktikal-lap-keterangan" t-esc="o.keterangan"/>
 
@@ -106,7 +109,7 @@
                     <table t-if="isi['pos']" class="taktikal-lap-tabel">
                         <thead>
                             <tr>
-                                <th class="taktikal-lap-no">No</th><th>Pos</th><th>Tugas</th><th>Koordinat</th>
+                                <th class="taktikal-lap-no">No</th><th>Pos</th><th>Tugas</th><th>Lokasi</th>
                                 <th class="taktikal-lap-angka">Radius</th><th class="taktikal-lap-angka">Personel</th>
                                 <th class="taktikal-lap-angka">Hadir</th>
                             </tr>
@@ -119,7 +122,10 @@
                                     <div t-if="p['keterangan']" class="taktikal-lap-kecil" t-esc="p['keterangan']"/>
                                 </td>
                                 <td t-esc="p['tugas'] or '–'"/>
-                                <td class="taktikal-lap-kecil" t-esc="p['koordinat']"/>
+                                <td>
+                                    <div t-if="p['wilayah']" t-esc="p['wilayah']"/>
+                                    <div class="taktikal-lap-kecil" t-esc="p['koordinat']"/>
+                                </td>
                                 <td class="taktikal-lap-angka"><t t-esc="p['radius_m']"/> m</td>
                                 <td class="taktikal-lap-angka" t-esc="p['jumlah_anggota']"/>
                                 <td class="taktikal-lap-angka" t-esc="p['jumlah_hadir']"/>
