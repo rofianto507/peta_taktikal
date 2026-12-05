@@ -1,4 +1,4 @@
-"""Pengaturan Peta: kunci API penyedia peta dasar, hanya untuk Administrator Peta Taktikal.
+"""Pengaturan Peta: kunci API penyedia peta dasar di halaman Pengaturan Odoo (hanya Administrator sistem).
 
 Kunci yang dipakai di sini kunci palsu untuk uji.
 """
@@ -14,43 +14,39 @@ class TestPengaturan(TransactionCase):
         super().setUpClass()
         satwil = cls.env['taktikal.satwil'].create({'name': 'Polda Uji Peta', 'tingkat': 'POLDA'})
         grup = 'base.group_user,peta_taktikal.%s'
-        cls.admin = new_test_user(cls.env, login='uji.peta.admin', groups=grup % 'group_admin')
-        cls.admin_satwil = new_test_user(cls.env, login='uji.peta.admin.satwil', groups=grup % 'group_admin_satwil',
-                                         taktikal_satwil_id=satwil.id)
+        cls.admin_taktikal = new_test_user(cls.env, login='uji.peta.admin', groups=grup % 'group_admin')
         cls.pimpinan = new_test_user(cls.env, login='uji.peta.pimpinan', groups=grup % 'group_pimpinan',
                                      taktikal_satwil_id=satwil.id)
         Param = cls.env['ir.config_parameter'].sudo()
         for param in ('kunci_maptiler', 'kunci_esri', 'kunci_thunderforest', 'carto_aktif'):
             Param.set_param('peta_taktikal.' + param, False)
 
-    def nama_peta(self, user=None):
-        Dashboard = self.env['taktikal.dashboard'].with_user(user or self.pimpinan)
-        return [d['nama'] for d in Dashboard.pilihan()['peta_dasar']]
+    def simpan(self, **nilai):
+        self.env['res.config.settings'].create(nilai).execute()
 
-    def test_hanya_administrator(self):
-        for user in (self.admin_satwil, self.pimpinan):
-            with self.assertRaises(AccessError):
-                self.env['taktikal.pengaturan'].with_user(user).create({}).action_simpan()
+    def peta_dasar(self):
+        return {d['nama']: d for d in self.env['taktikal.dashboard'].with_user(self.pimpinan).pilihan()['peta_dasar']}
+
+    def test_hanya_administrator_sistem(self):
+        with self.assertRaises(AccessError):
+            self.env['res.config.settings'].with_user(self.admin_taktikal).create({}).execute()
 
     def test_peta_dasar_mengikuti_kunci(self):
-        tanpa_kunci = self.nama_peta()
+        tanpa_kunci = list(self.peta_dasar())
         self.assertEqual(tanpa_kunci, ['Jalan', 'CARTO Terang', 'CARTO Gelap', 'CARTO Voyager', 'Satelit', 'Topografi'])
 
-        Pengaturan = self.env['taktikal.pengaturan'].with_user(self.admin)
-        Pengaturan.create({'kunci_maptiler': ' kunci-uji-mt ', 'kunci_esri': 'kunci-uji-esri',
-                           'kunci_thunderforest': 'kunci-uji-tf', 'carto_aktif': False}).action_simpan()
-        # Nilai tersimpan dibaca lagi saat formulir dibuka; spasi di tepi kunci dibuang
-        nilai = Pengaturan.default_get(['kunci_maptiler', 'carto_aktif'])
-        self.assertEqual(nilai, {'kunci_maptiler': 'kunci-uji-mt', 'carto_aktif': False})
-
-        daftar = {d['nama']: d for d in self.env['taktikal.dashboard'].with_user(self.pimpinan).pilihan()['peta_dasar']}
+        self.simpan(taktikal_kunci_maptiler=' kunci-uji-mt ', taktikal_kunci_esri='kunci-uji-esri',
+                    taktikal_kunci_thunderforest='kunci-uji-tf', taktikal_carto_aktif=False)
+        self.assertFalse(self.env['res.config.settings'].create({}).taktikal_carto_aktif)
+        daftar = self.peta_dasar()
         self.assertNotIn('CARTO Terang', daftar)
         self.assertIn('MapTiler Satelit + Label', daftar)
         self.assertIn('Thunderforest Transportasi', daftar)
+        # Spasi di tepi kunci dibuang
         self.assertTrue(daftar['MapTiler Jalan']['url'].endswith('?key=kunci-uji-mt'))
         self.assertTrue(daftar['Satelit']['url'].endswith('?token=kunci-uji-esri'))
 
         # Kunci dikosongkan: penyedianya hilang lagi
-        Pengaturan.create({'kunci_maptiler': False, 'kunci_esri': '', 'kunci_thunderforest': False,
-                           'carto_aktif': True}).action_simpan()
-        self.assertEqual(self.nama_peta(), tanpa_kunci)
+        self.simpan(taktikal_kunci_maptiler=False, taktikal_kunci_esri=False, taktikal_kunci_thunderforest=False,
+                    taktikal_carto_aktif=True)
+        self.assertEqual(list(self.peta_dasar()), tanpa_kunci)

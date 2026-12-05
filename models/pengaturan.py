@@ -1,18 +1,16 @@
 """Pengaturan Peta Taktikal: kunci API penyedia peta dasar.
 
-Disimpan sebagai parameter sistem dan dikelola peran Administrator Peta Taktikal lewat formulir sendiri
-(halaman Pengaturan standar Odoo hanya bisa disimpan Administrator sistem). Kunci peta dasar memang
-terkirim ke browser karena ubin diminta langsung oleh browser; batasi kunci per domain di situs penyedia.
+Diisi di halaman Pengaturan Odoo (tab Peta Taktikal, hanya Administrator sistem) dan disimpan sebagai
+parameter sistem. Kunci peta dasar memang terkirim ke browser karena ubin diminta langsung oleh browser;
+batasi kunci per domain di situs penyedia.
 """
 from odoo import api, fields, models
-from odoo.exceptions import AccessError
 
-PARAM = {
-    'kunci_maptiler': 'peta_taktikal.kunci_maptiler',
-    'kunci_esri': 'peta_taktikal.kunci_esri',
-    'kunci_thunderforest': 'peta_taktikal.kunci_thunderforest',
-    'carto_aktif': 'peta_taktikal.carto_aktif',
-}
+PARAM_MAPTILER = 'peta_taktikal.kunci_maptiler'
+PARAM_ESRI = 'peta_taktikal.kunci_esri'
+PARAM_THUNDERFOREST = 'peta_taktikal.kunci_thunderforest'
+# '0' bila dimatikan; belum diatur berarti aktif
+PARAM_CARTO = 'peta_taktikal.carto_aktif'
 
 OSM = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
 CARTO = OSM + ' &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>'
@@ -27,79 +25,60 @@ def _ubin(nama, url, attribution, max_zoom=19, **opsi):
     return {'nama': nama, 'url': url, 'opsi': dict(opsi, maxZoom=max_zoom, attribution=attribution)}
 
 
-class Pengaturan(models.TransientModel):
+class ResConfigSettings(models.TransientModel):
+    _inherit = 'res.config.settings'
+
+    taktikal_kunci_maptiler = fields.Char('Kunci API MapTiler', config_parameter=PARAM_MAPTILER)
+    taktikal_kunci_esri = fields.Char('Kunci API ArcGIS', config_parameter=PARAM_ESRI)
+    taktikal_kunci_thunderforest = fields.Char('Kunci API Thunderforest', config_parameter=PARAM_THUNDERFOREST)
+    taktikal_carto_aktif = fields.Boolean('Peta CARTO')
+
+    @api.model
+    def get_values(self):
+        res = super().get_values()
+        res['taktikal_carto_aktif'] = self.env['ir.config_parameter'].sudo().get_param(PARAM_CARTO) != '0'
+        return res
+
+    def set_values(self):
+        super().set_values()
+        self.env['ir.config_parameter'].sudo().set_param(PARAM_CARTO, '1' if self.taktikal_carto_aktif else '0')
+
+
+class PetaDasar(models.AbstractModel):
     _name = 'taktikal.pengaturan'
-    _description = 'Pengaturan Peta Taktikal'
-
-    kunci_maptiler = fields.Char('Kunci API MapTiler')
-    kunci_esri = fields.Char('Kunci API ArcGIS (Esri)')
-    kunci_thunderforest = fields.Char('Kunci API Thunderforest')
-    carto_aktif = fields.Boolean('Tampilkan peta CARTO')
-
-    @api.model
-    def _cek_admin(self):
-        if not (self.env.su or self.env.user.has_group('peta_taktikal.group_admin')):
-            raise AccessError('Pengaturan Peta Taktikal hanya untuk Administrator.')
-
-    @api.model
-    def _nilai(self):
-        Param = self.env['ir.config_parameter'].sudo()
-        nilai = {f: Param.get_param(p) or '' for f, p in PARAM.items()}
-        # CARTO aktif bila belum pernah diatur
-        nilai['carto_aktif'] = nilai['carto_aktif'] != '0'
-        return nilai
-
-    @api.model
-    def default_get(self, fields_list):
-        self._cek_admin()
-        defaults = super().default_get(fields_list)
-        defaults.update({k: v for k, v in self._nilai().items() if k in fields_list})
-        return defaults
-
-    def action_simpan(self):
-        self._cek_admin()
-        self.ensure_one()
-        Param = self.env['ir.config_parameter'].sudo()
-        for field, param in PARAM.items():
-            if field == 'carto_aktif':
-                Param.set_param(param, '1' if self.carto_aktif else '0')
-            else:
-                Param.set_param(param, (self[field] or '').strip() or False)
-        return {'type': 'ir.actions.client', 'tag': 'display_notification',
-                'params': {'message': 'Pengaturan peta disimpan.', 'type': 'success',
-                           'next': {'type': 'ir.actions.act_window_close'}}}
+    _description = 'Peta Dasar Peta Taktikal'
 
     @api.model
     def _daftar_peta_dasar(self):
         """Pilihan peta dasar untuk peta Leaflet: [{nama, url, opsi}]. Penyedia berkunci hanya muncul bila
         kuncinya diisi."""
-        nilai = self._nilai()
+        Param = self.env['ir.config_parameter'].sudo()
+        kunci_maptiler = (Param.get_param(PARAM_MAPTILER) or '').strip()
+        kunci_esri = (Param.get_param(PARAM_ESRI) or '').strip()
+        kunci_thunderforest = (Param.get_param(PARAM_THUNDERFOREST) or '').strip()
+
         daftar = [_ubin('Jalan', 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', OSM)]
-        if nilai['carto_aktif']:
+        if Param.get_param(PARAM_CARTO) != '0':
             for nama, gaya in (('Terang', 'light_all'), ('Gelap', 'dark_all'), ('Voyager', 'rastertiles/voyager')):
                 daftar.append(_ubin('CARTO ' + nama, 'https://{s}.basemaps.cartocdn.com/%s/{z}/{x}/{y}{r}.png' % gaya,
                                     CARTO, max_zoom=20, subdomains='abcd'))
-        if nilai['kunci_esri']:
+        if kunci_esri:
             # Layanan citra berkunci ArcGIS Location Platform
             daftar.append(_ubin('Satelit', 'https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/'
-                                'MapServer/tile/{z}/{y}/{x}?token=' + nilai['kunci_esri'], ESRI))
+                                'MapServer/tile/{z}/{y}/{x}?token=' + kunci_esri, ESRI))
         else:
             daftar.append(_ubin('Satelit', 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/'
                                 'MapServer/tile/{z}/{y}/{x}', ESRI))
         daftar.append(_ubin('Topografi', 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
                             OSM + ', SRTM &copy; <a href="https://opentopomap.org" target="_blank" rel="noopener">'
                             'OpenTopoMap</a> (CC-BY-SA)', max_zoom=17))
-        if nilai['kunci_maptiler']:
-            kunci = '?key=' + nilai['kunci_maptiler']
+        if kunci_maptiler:
             for nama, gaya, ext in (('Jalan', 'streets-v2', 'png'), ('Satelit', 'satellite', 'jpg'),
                                     ('Satelit + Label', 'hybrid', 'jpg'), ('Topografi', 'topo-v2', 'png')):
-                daftar.append(_ubin('MapTiler ' + nama,
-                                    'https://api.maptiler.com/maps/%s/256/{z}/{x}/{y}.%s%s' % (gaya, ext, kunci),
-                                    MAPTILER, max_zoom=20))
-        if nilai['kunci_thunderforest']:
-            kunci = '?apikey=' + nilai['kunci_thunderforest']
+                daftar.append(_ubin('MapTiler ' + nama, 'https://api.maptiler.com/maps/%s/256/{z}/{x}/{y}.%s?key=%s'
+                                    % (gaya, ext, kunci_maptiler), MAPTILER, max_zoom=20))
+        if kunci_thunderforest:
             for nama, gaya in (('Transportasi', 'transport'), ('Luar Ruang', 'outdoors')):
-                daftar.append(_ubin('Thunderforest ' + nama,
-                                    'https://{s}.tile.thunderforest.com/%s/{z}/{x}/{y}.png%s' % (gaya, kunci),
-                                    THUNDERFOREST, max_zoom=22))
+                daftar.append(_ubin('Thunderforest ' + nama, 'https://{s}.tile.thunderforest.com/%s/{z}/{x}/{y}.png'
+                                    '?apikey=%s' % (gaya, kunci_thunderforest), THUNDERFOREST, max_zoom=22))
         return daftar

@@ -1,48 +1,49 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <record id="view_taktikal_pengaturan_form" model="ir.ui.view">
-        <field name="name">taktikal.pengaturan.form</field>
-        <field name="model">taktikal.pengaturan</field>
+    <record id="res_config_settings_view_form_peta_taktikal" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.peta_taktikal</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
         <field name="arch" type="xml">
-            <form string="Pengaturan Peta">
-                <group string="Kunci API Peta Dasar">
-                    <label for="kunci_maptiler"/>
-                    <div>
-                        <field name="kunci_maptiler" password="True"/>
-                        <a href="https://cloud.maptiler.com/account/keys/" target="_blank" rel="noopener">
-                            <i class="fa fa-external-link me-1"/>Dapatkan kunci di MapTiler Cloud
-                        </a>
-                    </div>
-                    <label for="kunci_esri"/>
-                    <div>
-                        <field name="kunci_esri" password="True"/>
-                        <a href="https://developers.arcgis.com/" target="_blank" rel="noopener">
-                            <i class="fa fa-external-link me-1"/>Dapatkan kunci di ArcGIS Developers
-                        </a>
-                    </div>
-                    <label for="kunci_thunderforest"/>
-                    <div>
-                        <field name="kunci_thunderforest" password="True"/>
-                        <a href="https://manage.thunderforest.com/" target="_blank" rel="noopener">
-                            <i class="fa fa-external-link me-1"/>Dapatkan kunci di Thunderforest
-                        </a>
-                    </div>
-                </group>
-                <group string="Peta Tanpa Kunci">
-                    <field name="carto_aktif"/>
-                </group>
-                <footer>
-                    <button name="action_simpan" type="object" string="Simpan" class="btn-primary"/>
-                    <button string="Batal" special="cancel" class="btn-secondary"/>
-                </footer>
-            </form>
+            <xpath expr="//form" position="inside">
+                <app data-string="Peta Taktikal" string="Peta Taktikal" name="peta_taktikal" groups="base.group_system">
+                    <block title="Peta Dasar" name="taktikal_peta_dasar">
+                        <setting string="MapTiler"
+                                 help="Menambahkan pilihan peta MapTiler Jalan, Satelit, Satelit + Label, dan Topografi pada peta dashboard. Kunci ikut terkirim ke browser; batasi kunci untuk domain server ini.">
+                            <field name="taktikal_kunci_maptiler" password="True"/>
+                            <div class="text-muted mt4">
+                                <a href="https://cloud.maptiler.com/account/keys/" target="_blank" rel="noopener">Buat API Key di MapTiler Cloud</a>.
+                            </div>
+                        </setting>
+                        <setting string="ArcGIS (Esri)"
+                                 help="Dipakai peta Satelit. Tanpa kunci, citra diambil dari layanan publik Esri; dengan kunci, dari layanan berkunci yang sah untuk pemakaian produksi.">
+                            <field name="taktikal_kunci_esri" password="True"/>
+                            <div class="text-muted mt4">
+                                <a href="https://developers.arcgis.com/" target="_blank" rel="noopener">Buat API Key di ArcGIS Developers</a>.
+                            </div>
+                        </setting>
+                        <setting string="Thunderforest"
+                                 help="Menambahkan pilihan peta Thunderforest Transportasi dan Luar Ruang pada peta dashboard.">
+                            <field name="taktikal_kunci_thunderforest" password="True"/>
+                            <div class="text-muted mt4">
+                                <a href="https://manage.thunderforest.com/" target="_blank" rel="noopener">Buat API Key di Thunderforest</a>.
+                            </div>
+                        </setting>
+                        <setting string="Peta CARTO"
+                                 help="Menampilkan pilihan peta CARTO Terang, Gelap, dan Voyager. Tidak memerlukan kunci; pemakaian komersial memerlukan lisensi CARTO.">
+                            <field name="taktikal_carto_aktif"/>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
         </field>
     </record>
 
     <record id="action_taktikal_pengaturan" model="ir.actions.act_window">
-        <field name="name">Pengaturan Peta</field>
-        <field name="res_model">taktikal.pengaturan</field>
+        <field name="name">Pengaturan</field>
+        <field name="res_model">res.config.settings</field>
         <field name="view_mode">form</field>
-        <field name="target">new</field>
+        <field name="target">current</field>
+        <field name="context">{'module': 'peta_taktikal'}</field>
     </record>
 </odoo>

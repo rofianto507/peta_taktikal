@@ -27,4 +27,3 @@ access_taktikal_checkin_petugas,taktikal.checkin petugas,model_taktikal_checkin,
 access_taktikal_checkin_pimpinan,taktikal.checkin pimpinan,model_taktikal_checkin,peta_taktikal.group_pimpinan,1,0,0,0
 access_taktikal_checkin_admin_satwil,taktikal.checkin admin satwil,model_taktikal_checkin,peta_taktikal.group_admin_satwil,1,0,0,0
 access_taktikal_checkin_admin,taktikal.checkin admin,model_taktikal_checkin,peta_taktikal.group_admin,1,0,0,0
-access_taktikal_pengaturan_admin,taktikal.pengaturan admin,model_taktikal_pengaturan,peta_taktikal.group_admin,1,1,1,0
