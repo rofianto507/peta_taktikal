@@ -318,6 +318,9 @@ export class TaktikalDashboard extends Component {
         L.tileLayer(UBIN, { maxZoom: 19 }).addTo(this.peta);
         this.peta.setView(PUSAT_DIY, 10);
         L.control.scale({ imperial: false, position: "bottomleft" }).addTo(this.peta);
+        // Rute/area di pane sendiri di bawah pane pos (overlayPane, z-index 400), agar pos tidak
+        // tertutup walaupun layer rute/area dinyalakan ulang lewat kontrol layer
+        this.peta.createPane("taktikalBentuk").style.zIndex = 350;
         // Satu kelompok per jenis agar bisa ditampilkan/disembunyikan lewat kontrol layer;
         // kelompok tidak dibuat ulang sehingga pilihan tetap bertahan saat data diperbarui
         this.lapisan = {
@@ -372,7 +375,7 @@ export class TaktikalDashboard extends Component {
         let bukaLagi = null;
         // Rute dan area giat aktif digambar lebih dulu agar pos tetap di atasnya
         for (const b of this.bentukAktif) {
-            const layer = buatLayerBentuk(L, b, { pmIgnore: true }).addTo(this.lapisan[b.jenis === "area" ? "area" : "rute"]);
+            const layer = buatLayerBentuk(L, b, { pmIgnore: true, pane: "taktikalBentuk" }).addTo(this.lapisan[b.jenis === "area" ? "area" : "rute"]);
             const kotak = layer.getBounds();
             batas.push(kotak.getSouthWest(), kotak.getNorthEast());
         }
@@ -384,14 +387,14 @@ export class TaktikalDashboard extends Component {
             const warna = WARNA_STATUS[p.status];
             const titik = [p.latitude, p.longitude];
             L.circle(titik, { radius: p.radius_m, color: warna, weight: 2, fillOpacity: 0.15, interactive: false })
-                .addTo(this.lapisan);
+                .addTo(this.lapisan.pos);
             // Titik tetap terlihat walaupun peta diperkecil sampai lingkaran radius tidak tampak
             const penanda = L.circleMarker(titik, { radius: 8, color: "#fff", weight: 2, fillColor: warna, fillOpacity: 1 })
                 .bindTooltip(escape(p.nama) + " · " + p.hadir + "/" + p.anggota, { direction: "top", offset: [0, -8] })
                 .bindPopup(this.isiPopup(p), { maxWidth: 280, maxHeight: 260 })
                 .on("popupopen", () => { this.popupPos = p.id; })
                 .on("popupclose", () => { if (this.popupPos === p.id) { this.popupPos = null; } })
-                .addTo(this.lapisan);
+                .addTo(this.lapisan.pos);
             if (p.id === popupTerbuka && !paskan) {
                 bukaLagi = penanda;
             }
