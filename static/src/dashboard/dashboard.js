@@ -372,7 +372,7 @@ export class TaktikalDashboard extends Component {
         let bukaLagi = null;
         // Rute dan area giat aktif digambar lebih dulu agar pos tetap di atasnya
         for (const b of this.bentukAktif) {
-            const layer = buatLayerBentuk(L, b, { pmIgnore: true }).addTo(this.lapisan);
+            const layer = buatLayerBentuk(L, b, { pmIgnore: true }).addTo(this.lapisan[b.jenis === "area" ? "area" : "rute"]);
             const kotak = layer.getBounds();
             batas.push(kotak.getSouthWest(), kotak.getNorthEast());
         }
