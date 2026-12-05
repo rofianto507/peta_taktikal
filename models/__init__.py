@@ -7,5 +7,6 @@ from . import anggota
 from . import checkin
 from . import ponsel
 from . import dashboard
+from . import demo
 from . import res_users
 from . import res_groups

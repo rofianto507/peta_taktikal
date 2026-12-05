@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    DATA DEMO: cerita giat (rekaan) dengan tahap berbeda, dibuat relatif terhadap waktu pemasangan.
+    noupdate="0": dijalankan ulang setiap upgrade agar giat yang "berlangsung" tetap berlangsung.
+    Perubahan manual pada giat cerita hilang saat upgrade berikutnya.
+-->
+<odoo>
+    <data noupdate="0">
+        <function model="taktikal.demo" name="_muat_cerita"/>
+    </data>
+</odoo>

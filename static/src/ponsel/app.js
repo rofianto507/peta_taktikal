@@ -53,7 +53,8 @@
                 e.setAttribute(k, String(v));
             }
         });
-        (Array.isArray(anak) ? anak : [anak]).forEach(function (a) {
+        // Anak boleh berupa array bertingkat (mis. daftar kartu di tengah anak lain)
+        [anak].flat(Infinity).forEach(function (a) {
             if (a === null || a === undefined || a === false) {
                 return;
             }
@@ -462,16 +463,18 @@
                 return;
             }
             var L = window.L;
-            peta = L.map(petaEl, { attributionControl: false, scrollWheelZoom: false });
+            var pusat = L.latLng(pos.latitude, pos.longitude);
+            // Peta perlu titik awal sejak dibuat: tanpa itu Leaflet menunda pemasangan layer
+            peta = L.map(petaEl, { attributionControl: false, scrollWheelZoom: false, center: pusat, zoom: 17 });
             L.control.attribution({ prefix: false }).addAttribution(ATRIBUSI).addTo(peta);
             L.tileLayer(UBIN, { maxZoom: 19 }).addTo(peta);
-            var lingkaran = L.circle([pos.latitude, pos.longitude], {
+            L.circle(pusat, {
                 radius: pos.radius_m, color: WARNA_POS, weight: 2, fillOpacity: 0.12, interactive: false,
             }).addTo(peta);
-            L.circleMarker([pos.latitude, pos.longitude], {
+            L.circleMarker(pusat, {
                 radius: 5, color: WARNA_POS, fillColor: WARNA_POS, fillOpacity: 1, interactive: false,
             }).addTo(peta);
-            peta.fitBounds(lingkaran.getBounds(), { padding: [20, 20] });
+            peta.fitBounds(pusat.toBounds(pos.radius_m * 2), { padding: [20, 20] });
             if (window.ResizeObserver) {
                 var pengamat = new ResizeObserver(function () { if (peta) { peta.invalidateSize(); } });
                 pengamat.observe(petaEl);

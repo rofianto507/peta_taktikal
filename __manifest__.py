@@ -44,6 +44,7 @@ Tahap A: satwil, satker, master personel, peran, dan hak akses.
     'demo': [
         'demo/00_users.xml',
         'demo/01_personel.xml',
+        'demo/02_cerita.xml',
     ],
     'installable': True,
     'application': True,
