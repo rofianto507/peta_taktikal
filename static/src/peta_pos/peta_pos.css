@@ -1,4 +1,11 @@
 /* Widget peta pos. Semua selektor diawali taktikal- agar tidak mengenai modul lain. */
+
+/* Pembungkus field Odoo berupa inline-block tanpa lebar; tanpa ini lebar peta menjadi 0 */
+.o_field_widget.o_field_taktikal_peta_pos {
+    display: block;
+    width: 100%;
+}
+
 .taktikal-peta-pos-bingkai {
     position: relative;
     width: 100%;

@@ -102,7 +102,8 @@ export class TaktikalPetaPos extends Component {
         }
         const titik = [this.data.latitude, this.data.longitude];
         const radius = this.data.radius_m > 0 ? this.data.radius_m : 0;
-        if (!this.pin) {
+        const pinBaru = !this.pin;
+        if (pinBaru) {
             this.lingkaran = L.circle(titik, {
                 radius, color: WARNA, weight: 2, fillColor: WARNA, fillOpacity: 0.12, interactive: false,
             }).addTo(this.peta);
@@ -117,7 +118,9 @@ export class TaktikalPetaPos extends Component {
             this.lingkaran.setRadius(radius);
         }
         this.pin.dragging[this.props.readonly ? "disable" : "enable"]();
-        if (this.sudahDipaskan && !this.peta.getBounds().contains(this.lingkaran.getBounds())) {
+        // Titik pertama dipilih dari tampilan seluruh DIY: perbesar agar lingkaran radius terlihat
+        const terlaluJauh = pinBaru && this.peta.getZoom() < 15;
+        if (this.sudahDipaskan && (terlaluJauh || !this.peta.getBounds().contains(this.lingkaran.getBounds()))) {
             this.paskan();
         }
     }
