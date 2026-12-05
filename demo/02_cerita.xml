@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     DATA DEMO: cerita giat (rekaan) dengan tahap berbeda, dibuat relatif terhadap waktu pemasangan.
-    noupdate="0": dijalankan ulang setiap upgrade agar giat yang "berlangsung" tetap berlangsung.
-    Perubahan manual pada giat cerita hilang saat upgrade berikutnya.
+    noupdate="0": dicek setiap upgrade, tetapi cerita hanya dibuat bila belum ada.
+    Data cerita yang sudah ada tidak dihapus atau diubah.
 -->
 <odoo>
     <data noupdate="0">

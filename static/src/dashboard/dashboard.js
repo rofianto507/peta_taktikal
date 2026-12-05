@@ -104,7 +104,8 @@ export class TaktikalDashboard extends Component {
     }
 
     ubahFilter(nama, nilai) {
-        this.state[nama] = nilai;
+        // Nilai dari <select> berupa teks; id satwil dan giat diubah ke angka (0 = semua)
+        this.state[nama] = nama === "periode" ? nilai : parseInt(nilai, 10) || 0;
         if (nama !== "giat_id") {
             this.state.giat_id = 0;
         }

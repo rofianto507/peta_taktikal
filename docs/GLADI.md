@@ -4,7 +4,7 @@ Checklist untuk mencoba alur lengkap, dari penyusunan giat sampai pemantauan, pa
 
 ## Persiapan
 
-1. Upgrade modul (`-u peta_taktikal`). Cerita demo dibuat ulang dengan waktu terbaru.
+1. Upgrade modul (`-u peta_taktikal`). Cerita demo dibuat bila belum ada. Data yang sudah ada tidak dihapus.
 2. Atur kata sandi akun demo di **Pengaturan > Pengguna**. Akun demo dibuat tanpa kata sandi.
 3. Untuk mencoba beberapa peran sekaligus, buka tiap peran di jendela penyamaran atau profil browser yang berbeda.
 

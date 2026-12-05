@@ -94,6 +94,12 @@ class TestDashboard(TransactionCase):
     def test_cakupan_dan_filter_satwil(self):
         pilihan = {s['id'] for s in self.env['taktikal.dashboard'].with_user(self.pimpinan_a).pilihan()['satwil']}
         self.assertEqual(pilihan, {self.polres_a.id, self.polsek_a1.id})
+        # Label cakupan akun pada pilihan satwil teratas
+        def cakupan(user):
+            return self.env['taktikal.dashboard'].with_user(user).pilihan()['cakupan']
+        self.assertEqual(cakupan(self.pimpinan_a), 'Polres Uji A dan jajaran')
+        self.assertEqual(cakupan(self.admin_a1), 'Polsek Uji A1')
+        self.assertEqual(cakupan(self.admin), 'Semua satwil')
         d = self.data(self.pimpinan_a, satwil_id=self.polsek_a1.id)
         self.assertEqual([g['id'] for g in d['giat']], [self.giat_a1.id])
         with self.assertRaises(AccessError):

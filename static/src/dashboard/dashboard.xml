@@ -12,14 +12,14 @@
                         </t>
                     </select>
                     <select class="form-select" aria-label="Satwil"
-                            t-on-change="(ev) => this.ubahFilter('satwil_id', Number(ev.target.value))">
-                        <option value="0" t-att-selected="!state.satwil_id">Semua satwil</option>
+                            t-on-change="(ev) => this.ubahFilter('satwil_id', ev.target.value)">
+                        <option value="0" t-att-selected="!state.satwil_id" t-esc="state.pilihan.cakupan or 'Semua satwil'"/>
                         <t t-foreach="state.pilihan.satwil" t-as="s" t-key="s.id">
                             <option t-att-value="s.id" t-att-selected="s.id === state.satwil_id" t-esc="s.nama"/>
                         </t>
                     </select>
                     <select class="form-select" aria-label="Giat"
-                            t-on-change="(ev) => this.ubahFilter('giat_id', Number(ev.target.value))">
+                            t-on-change="(ev) => this.ubahFilter('giat_id', ev.target.value)">
                         <option value="0" t-att-selected="!state.giat_id">Semua giat</option>
                         <t t-if="state.data">
                             <t t-foreach="state.data.pilihan_giat" t-as="g" t-key="g.id">

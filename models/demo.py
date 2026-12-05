@@ -1,7 +1,7 @@
 """Cerita demo: beberapa giat dengan tahap berbeda, dibuat relatif terhadap waktu pemasangan.
 
 Dipanggil dari demo/02_cerita.xml setiap modul dipasang atau di-upgrade (hanya pada database dengan data
-demo). Giat cerita sebelumnya dihapus lalu dibuat ulang, sehingga giat "berlangsung" selalu sedang berlangsung.
+demo). Cerita hanya dibuat bila belum ada; data yang sudah ada (termasuk check-in hasil uji) tidak dihapus.
 """
 import base64
 import io
@@ -44,12 +44,10 @@ class Demo(models.AbstractModel):
         return hasil
 
     @api.model
-    def _hapus_cerita_lama(self):
+    def _cerita_sudah_ada(self):
         Param = self.env['ir.config_parameter'].sudo()
         ids = [int(i) for i in (Param.get_param(PARAM_GIAT) or '').split(',') if i.isdigit()]
-        giat = self.env['taktikal.giat'].sudo().with_context(active_test=False).browse(ids).exists()
-        giat.checkin_ids.unlink()
-        giat.unlink()
+        return bool(self.env['taktikal.giat'].sudo().with_context(active_test=False).browse(ids).exists())
 
     @api.model
     def _giat(self, satwil, nama, jenis, lokasi, mulai, jam, pos, state='siap'):
@@ -86,7 +84,9 @@ class Demo(models.AbstractModel):
         user = {k: self._ref('demo_user_' + k) for k in ('petugas_sleman', 'petugas_depok', 'admin_polda')}
         if not all(satwil.values()) or not all(user.values()):
             return
-        self._hapus_cerita_lama()
+        # Cerita dibuat sekali saja; upgrade tidak menghapus atau mengubah data yang sudah ada
+        if self._cerita_sudah_ada():
+            return
 
         now = fields.Datetime.now().replace(second=0, microsecond=0)
         now -= timedelta(minutes=now.minute % 15)

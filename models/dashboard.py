@@ -44,10 +44,20 @@ class Dashboard(models.AbstractModel):
         return Satwil
 
     @api.model
+    def _label_cakupan(self, cakupan):
+        """Nama cakupan akun untuk pilihan satwil teratas, mis. "Polresta Sleman dan jajaran"."""
+        satwil = self.env.user.taktikal_satwil_id
+        if not satwil:
+            return 'Semua satwil' if cakupan else 'Tanpa satwil'
+        return '%s dan jajaran' % satwil.name if len(cakupan) > 1 else satwil.name
+
+    @api.model
     def pilihan(self):
+        cakupan = self._satwil_cakupan()
         return {
             'periode': [[k, v] for k, v in PERIODE.items()],
-            'satwil': [{'id': s.id, 'nama': s.complete_name, 'tingkat': s.tingkat} for s in self._satwil_cakupan()],
+            'cakupan': self._label_cakupan(cakupan),
+            'satwil': [{'id': s.id, 'nama': s.complete_name, 'tingkat': s.tingkat} for s in cakupan],
         }
 
     @api.model
