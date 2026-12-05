@@ -164,6 +164,140 @@
                             <p t-else="" class="taktikal-lap-kosong">Belum ada personel di pos ini.</p>
                         </div>
                     </t>
+
+                    <!-- Pelaksanaan: hanya untuk giat yang sudah selesai -->
+                    <t t-if="isi['pelaksanaan']">
+                        <t t-set="lak" t-value="isi['pelaksanaan']"/>
+                        <div class="taktikal-lap-bab">
+                            <h3>Hasil Pelaksanaan</h3>
+
+                            <!-- Komposisi status pos -->
+                            <h4>Status Pos</h4>
+                            <table class="taktikal-lap-komposisi">
+                                <tr>
+                                    <t t-foreach="lak['komposisi']" t-as="k">
+                                        <td t-if="k['jumlah']" t-attf-class="taktikal-lap-st-{{ k['kode'] }}"
+                                            t-attf-style="width: {{ k['persen'] }}%" t-esc="k['jumlah']"/>
+                                    </t>
+                                </tr>
+                            </table>
+                            <div class="taktikal-lap-legenda">
+                                <span t-foreach="lak['komposisi']" t-as="k">
+                                    <i t-attf-class="taktikal-lap-titik taktikal-lap-st-{{ k['kode'] }}"/>
+                                    <t t-esc="k['label']"/>: <b t-esc="k['jumlah']"/> pos
+                                </span>
+                            </div>
+
+                            <!-- Kehadiran per pos -->
+                            <h4>Kehadiran per Pos</h4>
+                            <table class="taktikal-lap-batang">
+                                <tr t-foreach="lak['kehadiran']" t-as="k">
+                                    <td class="taktikal-lap-batang-nama">
+                                        <i class="taktikal-lap-tanda taktikal-lap-tanda-pos" t-esc="k['label']"/>
+                                        <span t-esc="k['nama']"/>
+                                    </td>
+                                    <td class="taktikal-lap-batang-isi">
+                                        <div class="taktikal-lap-batang-jalur">
+                                            <div t-attf-class="taktikal-lap-batang-nilai taktikal-lap-st-{{ k['status'] }}"
+                                                 t-attf-style="width: {{ k['persen'] }}%"/>
+                                        </div>
+                                    </td>
+                                    <td class="taktikal-lap-angka">
+                                        <b t-esc="k['hadir']"/>/<t t-esc="k['anggota']"/> · <t t-esc="k['persen']"/>%
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Tren check-in -->
+                            <h4>
+                                Tren Check-in dan Kehadiran per <t t-esc="lak['tren']['satuan']"/>
+                                <small><t t-esc="lak['tren']['total_checkin']"/> check-in · <t t-esc="lak['tren']['total_hadir']"/> personel hadir</small>
+                            </h4>
+                            <table class="taktikal-lap-tren">
+                                <tr class="taktikal-lap-tren-batang">
+                                    <td t-foreach="lak['tren']['kolom']" t-as="k">
+                                        <span t-if="k['checkin']" class="taktikal-lap-tren-angka" t-esc="k['checkin']"/>
+                                        <div class="taktikal-lap-tren-checkin" t-attf-style="height: {{ k['tinggi_checkin'] }}px"/>
+                                        <div class="taktikal-lap-tren-hadir" t-attf-style="height: {{ k['tinggi_hadir'] }}px"/>
+                                    </td>
+                                </tr>
+                                <tr class="taktikal-lap-tren-label">
+                                    <td t-foreach="lak['tren']['kolom']" t-as="k" t-esc="k['label']"/>
+                                </tr>
+                            </table>
+                            <div class="taktikal-lap-legenda">
+                                <span><i class="taktikal-lap-titik taktikal-lap-warna-checkin"/>Check-in</span>
+                                <span><i class="taktikal-lap-titik taktikal-lap-warna-hadir"/>Personel hadir</span>
+                            </div>
+                        </div>
+
+                        <!-- Riwayat check-in -->
+                        <h3>Riwayat Check-in</h3>
+                        <table t-if="lak['checkin']" class="taktikal-lap-tabel">
+                            <thead>
+                                <tr>
+                                    <th class="taktikal-lap-no">No</th><th>Waktu</th><th>Pos</th><th>Dicatat oleh</th>
+                                    <th class="taktikal-lap-angka">Hadir</th><th class="taktikal-lap-angka">Jarak</th>
+                                    <th>Catatan</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="lak['checkin']" t-as="c">
+                                    <td class="taktikal-lap-no" t-esc="c_index + 1"/>
+                                    <td t-esc="c['tanggal']"/>
+                                    <td t-esc="c['pos']"/>
+                                    <td t-esc="c['oleh']"/>
+                                    <td class="taktikal-lap-angka">
+                                        <t t-esc="c['hadir']"/>
+                                        <span t-if="c['tambahan']" class="taktikal-lap-lencana">+<t t-esc="c['tambahan']"/> tambahan</span>
+                                    </td>
+                                    <td class="taktikal-lap-angka"><t t-esc="c['jarak']"/> <small class="taktikal-lap-kecil" t-esc="c['akurasi']"/></td>
+                                    <td t-esc="c['catatan'] or '–'"/>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p t-else="" class="taktikal-lap-kosong">Tidak ada check-in tercatat.</p>
+
+                        <!-- Dokumentasi -->
+                        <h3>Dokumentasi</h3>
+                        <t t-if="lak['foto']">
+                            <table class="taktikal-lap-galeri">
+                                <t t-foreach="range(0, len(lak['foto']), 3)" t-as="mulai">
+                                    <tr>
+                                        <td t-foreach="lak['foto'][mulai:mulai + 3]" t-as="f">
+                                            <div class="taktikal-lap-foto">
+                                                <img t-att-src="f['gambar']" alt=""/>
+                                            </div>
+                                            <div class="taktikal-lap-foto-ket">
+                                                <b t-esc="f['pos'] or 'Tanpa pos'"/>
+                                                <span><t t-esc="f['waktu']"/> · <t t-esc="f['oleh']"/></span>
+                                                <span t-if="f['catatan']" class="taktikal-lap-foto-catatan" t-esc="f['catatan']"/>
+                                            </div>
+                                        </td>
+                                        <t t-foreach="range(3 - len(lak['foto'][mulai:mulai + 3]))" t-as="_kosong"><td/></t>
+                                    </tr>
+                                </t>
+                            </table>
+                        </t>
+                        <t t-if="lak['video']">
+                            <h4>Video <small><t t-esc="len(lak['video'])"/> berkas</small></h4>
+                            <table class="taktikal-lap-tabel">
+                                <thead>
+                                    <tr><th class="taktikal-lap-no">No</th><th>Waktu</th><th>Pos</th><th>Diunggah oleh</th><th>Catatan</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="lak['video']" t-as="v">
+                                        <td class="taktikal-lap-no" t-esc="v_index + 1"/>
+                                        <td t-esc="v['waktu']"/>
+                                        <td t-esc="v['pos'] or '–'"/>
+                                        <td t-esc="v['oleh']"/>
+                                        <td t-esc="v['catatan'] or '–'"/>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+                        <p t-if="not lak['foto'] and not lak['video']" class="taktikal-lap-kosong">Belum ada dokumentasi.</p>
+                    </t>
                 </div>
 
                 <div class="footer taktikal-lap-kaki">

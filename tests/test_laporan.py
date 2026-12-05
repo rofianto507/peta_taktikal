@@ -2,6 +2,7 @@
 
 Tes tidak bergantung pada data demo dan tidak mengakses internet: pengambilan ubin peta diganti tiruan.
 """
+import base64
 import io
 from datetime import timedelta
 from unittest.mock import patch
@@ -73,6 +74,44 @@ class TestLaporan(TransactionCase):
         self.assertIn(('Pos', 2), isi['rekap'])
         self.assertTrue(isi['peta'].startswith('data:image/jpeg;base64,'))
         self.assertEqual(isi['tahap_kode'], 'draf')
+
+    def test_pelaksanaan_giat_selesai(self):
+        # Giat yang belum selesai tidak memuat grafik dan dokumentasi
+        self.assertFalse(self.isi()['pelaksanaan'])
+        mulai = fields.Datetime.now() - timedelta(hours=6)
+        self.giat.write({'waktu_mulai': mulai, 'waktu_selesai': mulai + timedelta(hours=3)})
+        self.giat.sudo().write({'state': 'siap'})
+        pos_utara, pos_selatan = self.giat.pos_ids
+        anggota = pos_utara.anggota_ids[0]
+        anggota.sudo().write({'hadir': True, 'waktu_hadir': mulai + timedelta(minutes=10)})
+        self.env['taktikal.checkin'].create({'pos_id': pos_utara.id, 'user_id': self.env.uid,
+                                             'waktu': mulai + timedelta(minutes=10), 'jumlah_hadir': 1,
+                                             'jumlah_anggota': 2, 'jarak_m': 12.4, 'akurasi_m': 8,
+                                             'catatan': 'Aman'})
+        foto = io.BytesIO()
+        Image.new('RGB', (800, 600), (40, 80, 120)).save(foto, 'WEBP')
+        Dok = self.env['taktikal.dokumentasi']
+        Dok.create({'giat_id': self.giat.id, 'pos_id': pos_utara.id, 'berkas': base64.b64encode(foto.getvalue()),
+                    'catatan': 'Situasi pintu utara'})
+        Dok.create({'giat_id': self.giat.id, 'berkas': base64.b64encode(b'\x00\x00\x00\x18ftypmp42' + b'\x00' * 64)})
+
+        lak = self.isi(self.admin_a)['pelaksanaan']
+        self.assertEqual({k['kode']: k['jumlah'] for k in lak['komposisi']},
+                         {'lengkap': 0, 'sebagian': 1, 'belum': 1})
+        self.assertEqual([(k['nama'], k['hadir'], k['anggota'], k['persen']) for k in lak['kehadiran']],
+                         [('Pos Utara', 1, 2, 50), ('Pos Selatan', 0, 0, 0)])
+        self.assertEqual((lak['tren']['satuan'], lak['tren']['total_checkin'], lak['tren']['total_hadir']),
+                         ('jam', 1, 1))
+        self.assertEqual([(c['pos'], c['hadir'], c['jarak']) for c in lak['checkin']], [('Pos Utara', '1/2', '12 m')])
+        # Foto WebP diubah ke JPEG agar bisa dicetak; video dicantumkan sebagai daftar
+        self.assertEqual(len(lak['foto']), 1)
+        self.assertTrue(lak['foto'][0]['gambar'].startswith('data:image/jpeg;base64,'))
+        self.assertEqual(len(lak['video']), 1)
+        with patch.object(peta_statis, 'ambil_ubin', ubin_tiruan):
+            html = self.env['ir.actions.report']._render_qweb_html(
+                'peta_taktikal.laporan_giat', self.giat.ids)[0].decode()
+        for teks in ('Hasil Pelaksanaan', 'Kehadiran per Pos', 'Riwayat Check-in', 'Situasi pintu utara'):
+            self.assertIn(teks, html)
 
     def test_html_laporan(self):
         with patch.object(peta_statis, 'ambil_ubin', ubin_tiruan):

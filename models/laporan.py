@@ -1,23 +1,29 @@
 """Laporan PDF detail giat: identitas, peta (pos, rute, area), rute & area, pos, dan personel per pos.
+Untuk giat yang sudah selesai ditambah grafik kehadiran, tren check-in, riwayat check-in, dan dokumentasi.
 
 Isi laporan disusun di sini agar template QWeb tetap sederhana. Hak baca giat diperiksa dengan akun
 yang mencetak; nama personel BKO dari satwil lain dibaca dengan sudo seperti di dashboard.
 """
 import base64
+import io
 import logging
 import re
 import string
+from datetime import timedelta
 
 import pytz
+from PIL import Image
 
 from odoo import api, fields, models
 
 from . import peta_statis
 from .bentuk import WARNA_BAWAAN
+from .giat import BUKA_SEBELUM
 
 _logger = logging.getLogger(__name__)
 
-ZONA_INDONESIA = ('Asia/Jakarta', 'Asia/Pontianak', 'Asia/Makassar', 'Asia/Jayapura')
+LABEL_STATUS = {'lengkap': 'Lengkap', 'sebagian': 'Sebagian', 'belum': 'Belum check-in'}
+ZONA_INDONESIA =('Asia/Jakarta', 'Asia/Pontianak', 'Asia/Makassar', 'Asia/Jayapura')
 BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober',
          'November', 'Desember']
 
@@ -114,6 +120,112 @@ class LaporanGiat(models.AbstractModel):
             'bentuk': bentuk,
             'pos': pos,
             'peta': self._peta(pos, bentuk),
+            # Grafik, riwayat check-in, dan dokumentasi hanya untuk giat yang sudah selesai
+            'pelaksanaan': self._pelaksanaan(giat, pos) if giat.tahap == 'selesai' else False,
+        }
+
+    # ── Pelaksanaan (giat selesai) ───────────────────────────────────────
+    @api.model
+    def _pelaksanaan(self, giat, pos):
+        # Hak baca giat sudah diperiksa; riwayat dan dokumentasi giat ini dibaca lengkap
+        giat_su = giat.sudo()
+        checkin = giat_su.checkin_ids.sorted(lambda c: (c.waktu, c.id))
+        ada_checkin = set(checkin.pos_id.ids)
+        status = {'lengkap': 0, 'sebagian': 0, 'belum': 0}
+        kehadiran = []
+        for p, rec in zip(pos, giat_su.pos_ids):
+            if rec.id not in ada_checkin:
+                kode = 'belum'
+            elif p['jumlah_anggota'] and p['jumlah_hadir'] == p['jumlah_anggota']:
+                kode = 'lengkap'
+            else:
+                kode = 'sebagian'
+            status[kode] += 1
+            kehadiran.append({'label': p['label'], 'nama': p['nama'], 'hadir': p['jumlah_hadir'],
+                              'anggota': p['jumlah_anggota'], 'status': kode,
+                              'persen': round(100 * p['jumlah_hadir'] / p['jumlah_anggota'])
+                              if p['jumlah_anggota'] else 0})
+        jumlah_pos = len(pos) or 1
+        komposisi = [{'kode': k, 'label': LABEL_STATUS[k], 'jumlah': status[k],
+                      'persen': round(100 * status[k] / jumlah_pos, 1)} for k in ('lengkap', 'sebagian', 'belum')]
+
+        dok = giat_su.dokumentasi_ids.sorted(lambda d: (d.waktu, d.id))
+        return {
+            'kehadiran': kehadiran,
+            'komposisi': komposisi,
+            'tren': self._tren(giat_su, checkin),
+            'checkin': [{
+                'waktu': self._waktu(c.waktu, jam_saja=True), 'tanggal': self._waktu(c.waktu),
+                'pos': c.pos_id.name, 'oleh': c.user_id.name,
+                'hadir': '%d/%d' % (c.jumlah_hadir, c.jumlah_anggota), 'tambahan': c.jumlah_tambahan,
+                'jarak': '%d m' % round(c.jarak_m), 'akurasi': '±%d m' % round(c.akurasi_m),
+                'catatan': c.catatan or '',
+            } for c in checkin],
+            'foto': [f for f in (self._data_dok(d) for d in dok if d.jenis == 'foto') if f['gambar']],
+            'video': [self._data_dok(d) for d in dok if d.jenis == 'video'],
+        }
+
+    @api.model
+    def _data_dok(self, d):
+        return {
+            'gambar': self._jpeg(d.pratinjau) if d.jenis == 'foto' else '',
+            'pos': d.pos_id.name or '', 'waktu': self._waktu(d.waktu), 'oleh': d.diunggah_oleh_id.name,
+            'catatan': d.catatan or '', 'nama': d.nama_berkas or '',
+        }
+
+    @api.model
+    def _jpeg(self, b64):
+        """Data URI JPEG dari gambar base64 (pembuat PDF tidak mengenal WebP), atau '' bila gagal."""
+        if not b64:
+            return ''
+        try:
+            gambar = Image.open(io.BytesIO(base64.b64decode(b64))).convert('RGB')
+            keluaran = io.BytesIO()
+            gambar.save(keluaran, format='JPEG', quality=82)
+        except Exception:  # noqa: BLE001 - satu foto rusak tidak boleh menggagalkan laporan
+            _logger.info('Foto dokumentasi tidak dapat dimasukkan ke laporan.', exc_info=True)
+            return ''
+        return 'data:image/jpeg;base64,' + base64.b64encode(keluaran.getvalue()).decode()
+
+    @api.model
+    def _tren(self, giat, checkin):
+        """Jumlah check-in dan personel hadir per jam (atau per hari bila giat lebih dari 36 jam),
+        sejak check-in dibuka sampai giat selesai."""
+        zona = self._zona()
+        awal = pytz.utc.localize(giat.waktu_mulai - BUKA_SEBELUM).astimezone(zona)
+        akhir = pytz.utc.localize(giat.waktu_selesai).astimezone(zona)
+        per_jam = akhir - awal <= timedelta(hours=36)
+
+        def ember(waktu):
+            lokal = pytz.utc.localize(waktu).astimezone(zona)
+            return lokal.replace(minute=0, second=0, microsecond=0) if per_jam else lokal.date()
+
+        daftar, ini = [], ember(giat.waktu_mulai - BUKA_SEBELUM)
+        while ini <= ember(giat.waktu_selesai) and len(daftar) < 60:
+            daftar.append(ini)
+            ini = zona.normalize(ini + timedelta(hours=1)) if per_jam else ini + timedelta(days=1)
+        urutan = {e: i for i, e in enumerate(daftar)}
+        jumlah_checkin, jumlah_hadir = [0] * len(daftar), [0] * len(daftar)
+        for c in checkin:
+            i = urutan.get(ember(c.waktu))
+            if i is not None:
+                jumlah_checkin[i] += 1
+        for a in giat.pos_ids.anggota_ids.filtered('waktu_hadir'):
+            i = urutan.get(ember(a.waktu_hadir))
+            if i is not None:
+                jumlah_hadir[i] += 1
+        tertinggi = max(jumlah_checkin + jumlah_hadir + [1])
+        return {
+            'satuan': 'jam' if per_jam else 'hari',
+            'tertinggi': tertinggi,
+            'kolom': [{
+                'label': '%02d.00' % e.hour if per_jam else '%d %s' % (e.day, BULAN[e.month - 1][:3]),
+                'checkin': jumlah_checkin[i], 'hadir': jumlah_hadir[i],
+                # Tinggi batang dalam piksel (grafik setinggi 120 px)
+                'tinggi_checkin': round(120 * jumlah_checkin[i] / tertinggi),
+                'tinggi_hadir': round(120 * jumlah_hadir[i] / tertinggi),
+            } for i, e in enumerate(daftar)],
+            'total_checkin': sum(jumlah_checkin), 'total_hadir': sum(jumlah_hadir),
         }
 
     @api.model

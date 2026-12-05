@@ -300,3 +300,169 @@
 .taktikal-lap-halaman {
     float: right;
 }
+
+/* ── Hasil pelaksanaan (giat selesai) ── */
+.taktikal-lap-bab {
+    page-break-before: always;
+}
+
+.taktikal-lap-st-lengkap { background: #2b8a3e; }
+.taktikal-lap-st-sebagian { background: #f08c00; }
+.taktikal-lap-st-belum { background: #c92a2a; }
+.taktikal-lap-warna-checkin { background: #1c3f6e; }
+.taktikal-lap-warna-hadir { background: #4dabf7; }
+
+.taktikal-lap-titik {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 4px;
+    border-radius: 2px;
+    vertical-align: middle;
+}
+
+/* Komposisi status pos: satu batang bertumpuk */
+.taktikal-lap-komposisi {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.taktikal-lap-komposisi td {
+    height: 24px;
+    padding: 0;
+    border: 0 !important;
+    color: #fff;
+    font-size: 9pt;
+    font-weight: 700;
+    text-align: center;
+}
+
+/* Kehadiran per pos: batang mendatar */
+.taktikal-lap-batang {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 9.5pt;
+}
+
+.taktikal-lap-batang td {
+    padding: 4px 6px;
+    border: 0 !important;
+    border-bottom: 1px solid #eef2f6 !important;
+    vertical-align: middle;
+}
+
+.taktikal-lap-batang-nama {
+    width: 32%;
+}
+
+.taktikal-lap-batang-nama .taktikal-lap-tanda {
+    margin-right: 6px;
+}
+
+.taktikal-lap-batang-isi {
+    width: 50%;
+}
+
+.taktikal-lap-batang-jalur {
+    height: 12px;
+    border-radius: 6px;
+    background: #e9eef3;
+}
+
+.taktikal-lap-batang-nilai {
+    height: 12px;
+    border-radius: 6px;
+}
+
+/* Tren: batang tegak per jam/hari, check-in dan hadir berdampingan */
+.taktikal-lap-tren {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.taktikal-lap-tren td {
+    padding: 0 1px;
+    border: 0 !important;
+    text-align: center;
+}
+
+.taktikal-lap-tren-batang td {
+    height: 140px;
+    border-bottom: 1.5px solid #8a97a5 !important;
+    vertical-align: bottom;
+}
+
+.taktikal-lap-tren-checkin,
+.taktikal-lap-tren-hadir {
+    display: inline-block;
+    width: 38%;
+    max-width: 14px;
+    vertical-align: bottom;
+}
+
+.taktikal-lap-tren-checkin { background: #1c3f6e; }
+.taktikal-lap-tren-hadir { background: #4dabf7; }
+
+.taktikal-lap-tren-angka {
+    display: block;
+    font-size: 7pt;
+    color: #1c3f6e;
+}
+
+.taktikal-lap-tren-label td {
+    padding-top: 3px;
+    font-size: 7pt;
+    color: #5d6b7a;
+}
+
+/* Foto dokumentasi: tiga per baris */
+.taktikal-lap-galeri {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 8px;
+    margin: 0 -8px;
+    table-layout: fixed;
+}
+
+.taktikal-lap-galeri td {
+    width: 33.33%;
+    padding: 0;
+    border: 0 !important;
+    vertical-align: top;
+    page-break-inside: avoid;
+}
+
+.taktikal-lap-foto {
+    height: 150px;
+    overflow: hidden;
+    border-radius: 4px;
+    background: #e9eef3;
+    text-align: center;
+}
+
+.taktikal-lap-foto img {
+    max-width: 100%;
+    max-height: 150px;
+}
+
+.taktikal-lap-foto-ket {
+    padding-top: 4px;
+    font-size: 8pt;
+    color: #5d6b7a;
+}
+
+.taktikal-lap-foto-ket b,
+.taktikal-lap-foto-ket span {
+    display: block;
+}
+
+.taktikal-lap-foto-ket b {
+    font-size: 8.5pt;
+    color: #1d2733;
+}
+
+.taktikal-lap-foto-catatan {
+    margin-top: 2px;
+    color: #1d2733;
+}
