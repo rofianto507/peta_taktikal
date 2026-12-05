@@ -147,6 +147,48 @@
         <field name="perm_unlink" eval="True"/>
     </record>
 
+    <!-- Rute dan area pengamanan: cakupan sama dengan pos -->
+    <record id="rule_bentuk_petugas" model="ir.rule">
+        <field name="name">taktikal rute/area: petugas lihat satwilnya sendiri</field>
+        <field name="model_id" ref="model_taktikal_bentuk"/>
+        <field name="groups" eval="[(4, ref('group_petugas'))]"/>
+        <field name="domain_force">[('giat_id.satwil_id', '=', user.taktikal_satwil_id.id)] if user.taktikal_satwil_id else [(0, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_bentuk_lihat" model="ir.rule">
+        <field name="name">taktikal rute/area: pimpinan lihat satwilnya</field>
+        <field name="model_id" ref="model_taktikal_bentuk"/>
+        <field name="groups" eval="[(6, 0, [ref('group_pimpinan')])]"/>
+        <field name="domain_force">[('giat_id.satwil_id', 'child_of', user.taktikal_satwil_id.id)] if user.taktikal_satwil_id else [(0, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_bentuk_admin_satwil" model="ir.rule">
+        <field name="name">taktikal rute/area: admin satwil kelola satwilnya</field>
+        <field name="model_id" ref="model_taktikal_bentuk"/>
+        <field name="groups" eval="[(4, ref('group_admin_satwil'))]"/>
+        <field name="domain_force">[('giat_id.satwil_id', 'child_of', user.taktikal_satwil_id.id)] if user.taktikal_satwil_id else [(0, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+    <record id="rule_bentuk_admin" model="ir.rule">
+        <field name="name">taktikal rute/area: administrator semua</field>
+        <field name="model_id" ref="model_taktikal_bentuk"/>
+        <field name="groups" eval="[(4, ref('group_admin'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
     <!-- Petugas hanya satwilnya sendiri, tanpa jajaran: fokus pada giat satuannya -->
     <record id="rule_anggota_petugas" model="ir.rule">
         <field name="name">taktikal anggota: petugas lihat satwilnya sendiri</field>

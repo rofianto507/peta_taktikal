@@ -178,6 +178,18 @@
                                 </list>
                             </field>
                         </page>
+                        <page string="Rute &amp; Area" name="bentuk">
+                            <field name="bentuk_ids" readonly="state != 'draft'">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name"/>
+                                    <field name="jenis"/>
+                                    <field name="warna" widget="color"/>
+                                    <field name="keterangan"/>
+                                    <field name="koordinat" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
                         <page string="Riwayat Check-in" name="checkin" invisible="state == 'draft'">
                             <field name="checkin_ids" readonly="1">
                                 <list>

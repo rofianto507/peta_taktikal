@@ -66,12 +66,7 @@ class Pos(models.Model):
 
     def write(self, vals):
         # Menggeser titik saja boleh selama giat belum berlangsung, walaupun giat sudah Siap
-        hanya_titik = bool(vals) and vals.keys() <= KOLOM_TITIK
-        geser_saat_siap = self.env['taktikal.giat']
-        if hanya_titik and all(g._titik_bisa_digeser() for g in self.giat_id.sudo()):
-            geser_saat_siap = self.giat_id.filtered(lambda g: g.state == 'siap')
-        else:
-            self.giat_id._cek_rencana_bisa_diubah()
+        geser_saat_siap = self.giat_id._cek_ubah_letak(vals, KOLOM_TITIK)
         if 'giat_id' in vals and any(rec.giat_id.id != vals['giat_id'] for rec in self):
             raise UserError('Pos tidak bisa dipindah ke giat lain.')
         result = super().write(vals)

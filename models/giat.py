@@ -19,7 +19,8 @@ TAHAP = [('draf', 'Draf'), ('terjadwal', 'Terjadwal'), ('berlangsung', 'Berlangs
 # Check-in dibuka sebelum giat mulai dan ditutup saat giat selesai
 BUKA_SEBELUM = timedelta(minutes=30)
 # Field rencana hanya bisa diubah saat giat berstatus Draf
-KOLOM_RENCANA = {'name', 'jenis', 'lokasi', 'waktu_mulai', 'waktu_selesai', 'keterangan', 'satwil_id', 'pos_ids'}
+KOLOM_RENCANA = {'name', 'jenis', 'lokasi', 'waktu_mulai', 'waktu_selesai', 'keterangan', 'satwil_id', 'pos_ids',
+                 'bentuk_ids'}
 
 
 class Giat(models.Model):
@@ -45,6 +46,7 @@ class Giat(models.Model):
     active = fields.Boolean('Aktif', default=True, copy=False, tracking=True)
 
     pos_ids = fields.One2many('taktikal.pos', 'giat_id', string='Pos')
+    bentuk_ids = fields.One2many('taktikal.bentuk', 'giat_id', string='Rute & Area')
     jumlah_pos = fields.Integer('Jumlah Pos', compute='_compute_rekap')
     jumlah_personel = fields.Integer('Personel Ditugaskan', compute='_compute_rekap')
     jumlah_hadir = fields.Integer('Personel Hadir', compute='_compute_rekap')
@@ -127,6 +129,15 @@ class Giat(models.Model):
             raise UserError('Giat %s berstatus %s. Kembalikan ke Draf untuk mengubah rencana.'
                             % (terkunci[0].name, dict(STATUS)[terkunci[0].state]))
 
+    def _cek_ubah_letak(self, vals, kolom_letak):
+        """Dipakai write pos dan rute/area: semuanya hanya bisa diubah saat Draf, kecuali letaknya
+        (kolom_letak) yang boleh diubah selama titik bisa digeser.
+        Mengembalikan giat Siap yang letak isinya berubah, untuk dicatat di riwayat giat."""
+        if vals and vals.keys() <= kolom_letak and all(g._titik_bisa_digeser() for g in self.sudo()):
+            return self.filtered(lambda g: g.state == 'siap')
+        self._cek_rencana_bisa_diubah()
+        return self.browse()
+
     # ── Create / write ───────────────────────────────────────────────────
     @api.model_create_multi
     def create(self, vals_list):
@@ -166,6 +177,10 @@ class Giat(models.Model):
             tanpa_titik = rec.pos_ids.filtered(lambda p: not (p.latitude and p.longitude))
             if tanpa_titik:
                 raise UserError('Pos berikut belum punya titik lokasi: %s' % ', '.join(tanpa_titik.mapped('name')))
+            tanpa_garis = rec.bentuk_ids.filtered(lambda b: not b.koordinat)
+            if tanpa_garis:
+                raise UserError('Rute/area berikut belum digambar di peta: %s'
+                                % ', '.join(tanpa_garis.mapped('name')))
         self._ubah_status(('draft',), 'siap')
 
     def action_draft(self):

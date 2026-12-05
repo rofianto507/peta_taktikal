@@ -3,6 +3,7 @@ from . import satker
 from . import personel
 from . import giat
 from . import pos
+from . import bentuk
 from . import anggota
 from . import checkin
 from . import ponsel
