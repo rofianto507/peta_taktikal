@@ -494,8 +494,12 @@
                     ? { color: b.warna, weight: 2, fillColor: b.warna, fillOpacity: 0.12 }
                     : { color: b.warna, weight: 4, opacity: 0.85 };
                 var layer = b.jenis === 'area' ? L.polygon(b.titik, gaya) : L.polyline(b.titik, gaya);
-                var label = document.createElement('span');
-                label.textContent = (b.jenis === 'area' ? 'Area: ' : 'Rute: ') + b.nama;
+                // Nama di baris pertama; panjang rute, atau luas dan keliling area, di baris kedua
+                var ukuran = b.jenis === 'area' ? b.luas + ' · keliling ' + b.panjang : b.panjang;
+                var label = el('span', { class: 'taktikal-label-bentuk' }, [
+                    el('b', {}, (b.jenis === 'area' ? 'Area: ' : 'Rute: ') + b.nama),
+                    el('small', {}, ukuran),
+                ]);
                 layer.bindTooltip(label, { sticky: true }).addTo(peta);
             });
             L.circle(pusat, {

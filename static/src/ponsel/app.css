@@ -287,6 +287,16 @@ html, body {
     background-size: 24px 24px;
 }
 
+/* Label rute/area saat diketuk: nama, lalu panjang atau luas */
+.taktikal-label-bentuk b,
+.taktikal-label-bentuk small {
+    display: block;
+}
+
+.taktikal-label-bentuk small {
+    color: #5d6b7a;
+}
+
 .taktikal-status {
     display: flex;
     flex-direction: column;
