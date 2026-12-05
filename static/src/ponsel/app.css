@@ -17,6 +17,11 @@
     box-sizing: border-box;
 }
 
+/* Elemen bertanda hidden tetap tersembunyi walaupun class-nya mengatur display */
+[hidden] {
+    display: none !important;
+}
+
 html, body {
     margin: 0;
     background: var(--taktikal-latar);

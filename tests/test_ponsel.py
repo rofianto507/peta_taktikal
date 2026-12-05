@@ -4,6 +4,7 @@ Tes tidak bergantung pada data demo.
 """
 import io
 import json
+import re
 from datetime import timedelta
 
 from PIL import Image
@@ -231,6 +232,29 @@ class TestPonselHttp(DasarPonsel, HttpCase):
         for aset in ('/peta_taktikal/static/src/ponsel/app.js', '/peta_taktikal/static/src/ponsel/app.css',
                      '/peta_taktikal/static/lib/leaflet/leaflet.js'):
             self.assertEqual(self.url_open(aset).status_code, 200, aset)
+
+    def test_pwa(self):
+        # Manifest dan service worker diambil browser tanpa cookie login
+        manifest = self.url_open('/taktikal/manifest.webmanifest')
+        self.assertEqual(manifest.status_code, 200)
+        self.assertIn('application/manifest+json', manifest.headers['Content-Type'])
+        isi = manifest.json()
+        self.assertEqual((isi['start_url'], isi['scope'], isi['display']), ('/taktikal', '/taktikal', 'standalone'))
+        for ikon in isi['icons']:
+            self.assertEqual(self.url_open(ikon['src']).status_code, 200, ikon['src'])
+
+        sw = self.url_open('/taktikal/sw.js')
+        self.assertEqual(sw.status_code, 200)
+        self.assertEqual(sw.headers['Service-Worker-Allowed'], '/taktikal')
+        self.assertIn('javascript', sw.headers['Content-Type'])
+        self.assertNotIn('__VERSI__', sw.text)
+        self.assertIn("var AWALAN = 'taktikal-';", sw.text)
+        # Aset kerangka yang disimpan service worker memang tersedia
+        for jalur in re.findall(r"'(/peta_taktikal/[^']+)'", sw.text):
+            self.assertEqual(self.url_open(jalur).status_code, 200, jalur)
+
+        self.authenticate(self.petugas_a.login, self.petugas_a.login)
+        self.assertIn('href="/taktikal/manifest.webmanifest"', self.url_open('/taktikal').text)
 
     def test_alur_lewat_rute(self):
         self.authenticate(self.petugas_a.login, self.petugas_a.login)

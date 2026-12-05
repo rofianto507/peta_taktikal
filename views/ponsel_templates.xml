@@ -9,7 +9,11 @@
                 <meta name="theme-color" content="#1c3f6e"/>
                 <meta name="robots" content="noindex, nofollow"/>
                 <title>Peta Taktikal</title>
-                <link rel="icon" type="image/png" href="/peta_taktikal/static/description/icon.png"/>
+                <link rel="icon" type="image/png" href="/peta_taktikal/static/src/ponsel/ikon/ikon-192.png"/>
+                <link rel="apple-touch-icon" href="/peta_taktikal/static/src/ponsel/ikon/ikon-apple-180.png"/>
+                <link rel="manifest" href="/taktikal/manifest.webmanifest"/>
+                <meta name="apple-mobile-web-app-capable" content="yes"/>
+                <meta name="apple-mobile-web-app-title" content="Taktikal"/>
                 <link rel="stylesheet" t-att-href="'/peta_taktikal/static/lib/leaflet/leaflet.css?v=%s' % versi"/>
                 <link rel="stylesheet" t-att-href="'/peta_taktikal/static/src/ponsel/app.css?v=%s' % versi"/>
             </head>

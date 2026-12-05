@@ -38,10 +38,14 @@ def jalankan(fungsi):
         return jawab(status=400, galat=str(galat))
 
 
+FOLDER_PONSEL = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'static', 'src', 'ponsel')
+IKON = '/peta_taktikal/static/src/ponsel/ikon/'
+
+
 def versi_aset():
     """Penanda versi berkas aplikasi agar ponsel tidak memakai salinan lama dari cache."""
-    folder = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'static', 'src', 'ponsel')
-    return str(max(int(os.path.getmtime(os.path.join(folder, nama))) for nama in ('app.js', 'app.css')))
+    return str(max(int(os.path.getmtime(os.path.join(FOLDER_PONSEL, nama)))
+                   for nama in ('app.js', 'app.css', 'sw.js')))
 
 
 class Ponsel(http.Controller):
@@ -50,6 +54,33 @@ class Ponsel(http.Controller):
     def halaman(self):
         return request.render('peta_taktikal.ponsel_halaman', {'versi': versi_aset()},
                               headers=[('Cache-Control', 'no-store')])
+
+    # ── PWA: manifest dan service worker (tanpa data; boleh diambil tanpa login) ──
+    @http.route('/taktikal/manifest.webmanifest', type='http', auth='public', methods=['GET'])
+    def manifest(self):
+        isi = {
+            'name': 'Peta Taktikal', 'short_name': 'Taktikal',
+            'description': 'Check-in kehadiran personel di pos pengamanan',
+            'id': '/taktikal', 'start_url': '/taktikal', 'scope': '/taktikal',
+            'display': 'standalone', 'orientation': 'portrait',
+            'background_color': '#f2f4f7', 'theme_color': '#1c3f6e', 'lang': 'id',
+            'icons': [
+                {'src': IKON + 'ikon-192.png', 'sizes': '192x192', 'type': 'image/png'},
+                {'src': IKON + 'ikon-512.png', 'sizes': '512x512', 'type': 'image/png'},
+            ],
+        }
+        return request.make_response(json.dumps(isi), headers=[
+            ('Content-Type', 'application/manifest+json'), ('Cache-Control', 'no-cache')])
+
+    @http.route('/taktikal/sw.js', type='http', auth='public', methods=['GET'])
+    def service_worker(self):
+        with open(os.path.join(FOLDER_PONSEL, 'sw.js'), encoding='utf-8') as berkas:
+            isi = berkas.read().replace('__VERSI__', json.dumps(versi_aset()))
+        return request.make_response(isi, headers=[
+            ('Content-Type', 'text/javascript; charset=utf-8'),
+            # Berkas ada di /taktikal/ tetapi halamannya /taktikal (tanpa garis miring)
+            ('Service-Worker-Allowed', '/taktikal'),
+            ('Cache-Control', 'no-cache')])
 
     @http.route('/taktikal/api/awal', type='http', auth='user', methods=['GET'])
     def awal(self):

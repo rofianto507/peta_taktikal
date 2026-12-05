@@ -20,6 +20,20 @@
     var keadaan = { awal: null, csrf: '', posisi: null, galatGps: '', pengamatGps: null, pendengarGps: [] };
     var urutanLayar = 0;
     var bersihkanLayar = null;
+    // Muncul bila browser menawarkan pemasangan ke layar utama
+    var tombolPasang = el('button', {
+        class: 'taktikal-tombol taktikal-tombol-garis', type: 'button', hidden: true,
+        onclick: function () {
+            if (!keadaan.pasang) {
+                return;
+            }
+            keadaan.pasang.prompt();
+            keadaan.pasang.userChoice.then(function () {
+                keadaan.pasang = null;
+                tombolPasang.hidden = true;
+            });
+        },
+    }, 'Pasang aplikasi di layar utama');
 
     // ── Alat bantu ─────────────────────────────────────────────────────
     function el(tag, atribut, anak) {
@@ -236,6 +250,7 @@
                         el('p', {}, 'Tidak ada giat pengamanan satwil Anda yang aktif saat ini.'),
                     ]),
                     el('button', { class: 'taktikal-tombol taktikal-tombol-garis', type: 'button', onclick: layarGiat }, 'Muat ulang'),
+                    tombolPasang,
                     el('a', { class: 'taktikal-keluar', href: '/web/session/logout?redirect=/taktikal' }, 'Keluar'),
                 ]),
             ]));
@@ -700,6 +715,22 @@
             layarGiat();
         }
     }
+
+    // ── PWA ────────────────────────────────────────────────────────────
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/taktikal/sw.js', { scope: '/taktikal' }).catch(function () {
+            // Tanpa service worker aplikasi tetap berjalan; hanya tidak bisa dipasang
+        });
+    }
+    window.addEventListener('beforeinstallprompt', function (ev) {
+        ev.preventDefault();
+        keadaan.pasang = ev;
+        tombolPasang.hidden = false;
+    });
+    window.addEventListener('appinstalled', function () {
+        keadaan.pasang = null;
+        tombolPasang.hidden = true;
+    });
 
     window.addEventListener('hashchange', rute);
     rute();
