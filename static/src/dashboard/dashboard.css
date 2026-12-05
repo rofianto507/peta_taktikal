@@ -846,3 +846,119 @@
 .taktikal-popup-kaki button:hover {
     text-decoration: underline;
 }
+
+/* ── Dokumentasi: jumlah di kartu giat, foto kecil di popup pos, galeri giat aktif ── */
+.taktikal-dasbor .taktikal-giat-status .taktikal-giat-dok {
+    margin-left: auto;
+}
+
+.taktikal-dasbor .taktikal-giat-status .taktikal-giat-dok i {
+    width: auto;
+    height: auto;
+    border-radius: 0;
+    color: #6b8bab;
+}
+
+.taktikal-popup-dok {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+}
+
+.taktikal-popup-dok button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 1;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 6px;
+    background: #e6ecf2;
+    color: #12355b;
+    font-size: 22px;
+    cursor: pointer;
+}
+
+.taktikal-popup-dok img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.taktikal-popup-dok button:hover {
+    outline: 2px solid #1f6fb2;
+}
+
+.taktikal-dasbor .taktikal-galeri {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 10px;
+    max-height: 520px;
+    overflow-y: auto;
+}
+
+.taktikal-dasbor .taktikal-galeri-item {
+    position: relative;
+    display: block;
+    aspect-ratio: 4 / 3;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 8px;
+    background: #e6ecf2;
+    cursor: pointer;
+}
+
+.taktikal-dasbor .taktikal-galeri-item img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.2s;
+}
+
+.taktikal-dasbor .taktikal-galeri-item:hover img {
+    transform: scale(1.04);
+}
+
+.taktikal-dasbor .taktikal-galeri-video {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    background: #1d2b39;
+    color: #fff;
+    font-size: 40px;
+    opacity: 0.9;
+}
+
+.taktikal-dasbor .taktikal-galeri-ket {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 18px 8px 6px;
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.7));
+    color: #fff;
+    text-align: left;
+    line-height: 1.25;
+}
+
+.taktikal-dasbor .taktikal-galeri-ket b,
+.taktikal-dasbor .taktikal-galeri-ket small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.taktikal-dasbor .taktikal-galeri-ket b {
+    font-size: 12px;
+}
+
+.taktikal-dasbor .taktikal-galeri-ket small {
+    font-size: 11px;
+    opacity: 0.85;
+}

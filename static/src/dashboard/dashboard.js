@@ -6,6 +6,7 @@
 
 import { Component, onMounted, onWillStart, onWillUnmount, useRef, useState } from "@odoo/owl";
 import { loadCSS, loadJS } from "@web/core/assets";
+import { useFileViewer } from "@web/core/file_viewer/file_viewer_hook";
 import { deserializeDateTime, formatDateTime } from "@web/core/l10n/dates";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
@@ -42,6 +43,7 @@ export class TaktikalDashboard extends Component {
     setup() {
         this.orm = useService("orm");
         this.action = useService("action");
+        this.penampil = useFileViewer();
         this.petaRef = useRef("peta");
         this.akarRef = useRef("akar");
         this.peta = null;
@@ -116,6 +118,42 @@ export class TaktikalDashboard extends Component {
 
     get bentukAktif() {
         return this.state.data ? (this.state.data.bentuk || []).filter((b) => b.giat_id === this.state.giat_aktif) : [];
+    }
+
+    // ── Dokumentasi giat aktif ───────────────────────────────────────────
+    get dokumentasiAktif() {
+        return this.state.data ? (this.state.data.dokumentasi || []).filter((d) => d.giat_id === this.state.giat_aktif) : [];
+    }
+
+    dokumentasiPos(posId) {
+        return this.state.data ? (this.state.data.dokumentasi || []).filter((d) => d.pos_id === posId) : [];
+    }
+
+    jadwalDok(d) {
+        return d.waktu ? deserializeDateTime(d.waktu).setLocale("id").toFormat("d LLL HH.mm") : "";
+    }
+
+    // Keterangan satu dokumentasi untuk judul penampil: pos, waktu, pengunggah, catatan
+    keteranganDok(d) {
+        return [d.pos, this.jadwalDok(d), d.pengunggah, d.catatan].filter(Boolean).join(" · ");
+    }
+
+    // Penampil foto/video bawaan Odoo, bisa digeser ke dokumentasi lain dari giat yang sama
+    bukaDokumentasi(dokId, daftar = this.dokumentasiAktif) {
+        const berkas = daftar.map((d) => ({
+            id: d.id,
+            name: this.keteranganDok(d) || (d.jenis === "video" ? "Video" : "Foto"),
+            isImage: d.jenis === "foto",
+            isVideo: d.jenis === "video",
+            isViewable: true,
+            mimetype: d.mimetype,
+            defaultSource: d.url,
+            downloadUrl: d.unduh,
+        }));
+        const pilihan = berkas.find((b) => b.id === dokId);
+        if (pilihan) {
+            this.penampil.open(pilihan, berkas);
+        }
     }
 
     get statusGiatAktif() {
@@ -400,6 +438,18 @@ export class TaktikalDashboard extends Component {
         }
         baris.push('<div class="taktikal-popup-baris"><i class="fa fa-bullseye"></i>Radius check-in <b>'
             + p.radius_m + " m</b></div>");
+        if (p.dokumentasi) {
+            // Beberapa dokumentasi terbaru pos ini; diklik untuk dibuka di penampil
+            const dok = this.dokumentasiPos(p.id).slice(0, 4);
+            baris.push('<div class="taktikal-popup-label">Dokumentasi <span>' + p.dokumentasi + "</span></div>",
+                '<div class="taktikal-popup-dok">');
+            for (const d of dok) {
+                baris.push('<button type="button" data-dok="' + d.id + '" title="' + escape(this.keteranganDok(d)) + '">'
+                    + (d.jenis === "foto" ? '<img src="' + escape(d.pratinjau) + '" alt="" loading="lazy"/>'
+                        : '<i class="fa fa-play-circle"></i>') + "</button>");
+            }
+            baris.push("</div>");
+        }
         if (p.belum_hadir.length) {
             baris.push('<div class="taktikal-popup-label">Belum hadir <span>' + p.belum_hadir.length + "</span></div>",
                 '<ul class="taktikal-popup-personel">');
@@ -495,9 +545,13 @@ export class TaktikalDashboard extends Component {
                 .bindPopup(this.isiPopup(p), { className: "taktikal-popup-bungkus", minWidth: 290, maxWidth: 290 })
                 .on("popupopen", (ev) => {
                     this.popupPos = p.id;
-                    const tombol = ev.popup.getElement()?.querySelector("[data-buka-giat]");
+                    const elemen = ev.popup.getElement();
+                    const tombol = elemen?.querySelector("[data-buka-giat]");
                     if (tombol) {
                         tombol.onclick = () => this.bukaGiat(p.giat_id);
+                    }
+                    for (const dok of elemen?.querySelectorAll("[data-dok]") || []) {
+                        dok.onclick = () => this.bukaDokumentasi(Number(dok.dataset.dok), this.dokumentasiPos(p.id));
                     }
                 })
                 .on("popupclose", () => { if (this.popupPos === p.id) { this.popupPos = null; } })

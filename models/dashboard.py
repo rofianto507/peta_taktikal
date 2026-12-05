@@ -14,6 +14,8 @@ PERIODE = {'berlangsung': 'Sedang berlangsung', 'hari_ini': 'Hari ini', 'minggu_
            'bulan_ini': 'Bulan ini', 'rentang': 'Rentang tanggal'}
 BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
 RENTANG_MAKS_HARI = 92
+# Galeri dashboard: dokumentasi terbaru per giat (jumlah totalnya tetap dihitung semua)
+DOK_PER_GIAT = 60
 PERAN_DASHBOARD = ('group_pimpinan', 'group_admin_satwil', 'group_admin')
 
 
@@ -182,6 +184,9 @@ class Dashboard(models.AbstractModel):
         pos = giat.pos_ids
         terakhir = dict(self.env['taktikal.checkin']._read_group(
             [('pos_id', 'in', pos.ids)], ['pos_id'], ['waktu:max']))
+        Dok = self.env['taktikal.dokumentasi']
+        dok_per_pos = dict(Dok._read_group([('pos_id', 'in', pos.ids)], ['pos_id'], ['__count']))
+        dok_per_giat = dict(Dok._read_group([('giat_id', 'in', giat.ids)], ['giat_id'], ['__count']))
         data_pos = []
         for p in pos:
             anggota = p.anggota_ids
@@ -198,6 +203,7 @@ class Dashboard(models.AbstractModel):
                 'latitude': p.latitude, 'longitude': p.longitude, 'radius_m': p.radius_m,
                 'anggota': len(anggota), 'hadir': len(hadir), 'status': status,
                 'checkin_terakhir': utc(waktu),
+                'dokumentasi': dok_per_pos.get(p, 0),
                 # Anggota pos ini memang boleh dilihat akun; personel BKO dari satwil lain dibaca dengan
                 # sudo hanya untuk nama dan NRP-nya
                 'belum_hadir': [{'nama': ' '.join(filter(None, [a.personel_id.pangkat, a.personel_id.name])),
@@ -222,6 +228,7 @@ class Dashboard(models.AbstractModel):
             'pilihan_giat': [{'id': g.id, 'nama': '%s · %s' % (g.code, g.name)} for g in semua_giat],
             'pos': data_pos,
             'bentuk': giat.bentuk_ids._data_peta(),
+            'dokumentasi': self._data_dokumentasi(giat),
             'rekap': sorted(({'satwil_id': s.id, 'satwil': s.complete_name, 'nama': s.name,
                               'induk': s.parent_id.complete_name or '', **b,
                               'persen': persen(b['hadir'], b['personel'])} for s, b in rekap.items()),
@@ -229,5 +236,28 @@ class Dashboard(models.AbstractModel):
             'giat': [{'id': g.id, 'kode': g.code, 'nama': g.name, 'satwil': g.satwil_id.name,
                       'tahap': tahap.get(g.tahap, ''), 'tahap_kode': g.tahap, 'mulai': utc(g.waktu_mulai), 'selesai': utc(g.waktu_selesai),
                       'pos': g.jumlah_pos, 'personel': g.jumlah_personel, 'hadir': g.jumlah_hadir,
-                      'persen': persen(g.jumlah_hadir, g.jumlah_personel)} for g in giat],
+                      'persen': persen(g.jumlah_hadir, g.jumlah_personel),
+                      'dokumentasi': dok_per_giat.get(g, 0)} for g in giat],
         }
+
+    @api.model
+    def _data_dokumentasi(self, giat):
+        """Dokumentasi terbaru tiap giat untuk galeri dan popup pos. Berkasnya diambil browser lewat
+        /web/content, sehingga hak baca record tetap diperiksa server."""
+        hasil, jumlah = [], {}
+        for d in self.env['taktikal.dokumentasi'].search([('giat_id', 'in', giat.ids)]):
+            jumlah[d.giat_id.id] = jumlah.get(d.giat_id.id, 0) + 1
+            if jumlah[d.giat_id.id] > DOK_PER_GIAT:
+                continue
+            unik = 'unique=%s' % d.ukuran_byte
+            hasil.append({
+                'id': d.id, 'giat_id': d.giat_id.id, 'pos_id': d.pos_id.id or False, 'pos': d.pos_id.name or '',
+                'jenis': d.jenis, 'mimetype': d.mimetype or '', 'nama': d.nama_berkas or '',
+                'catatan': d.catatan or '', 'waktu': utc(d.waktu), 'pengunggah': d.diunggah_oleh_id.name,
+                'url': '/web/content/taktikal.dokumentasi/%d/berkas?%s' % (d.id, unik),
+                'unduh': '/web/content/taktikal.dokumentasi/%d/berkas?download=true&filename_field=nama_berkas&%s'
+                         % (d.id, unik),
+                'pratinjau': ('/web/image/taktikal.dokumentasi/%d/pratinjau?%s' % (d.id, unik)
+                              if d.jenis == 'foto' else ''),
+            })
+        return hasil

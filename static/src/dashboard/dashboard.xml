@@ -101,6 +101,9 @@
                                                 <i t-attf-style="background: {{ warna[st] }}"/><t t-esc="g.status[st]"/>
                                             </span>
                                         </t>
+                                        <span t-if="g.dokumentasi" class="taktikal-giat-dok" title="Dokumentasi">
+                                            <i class="fa fa-camera" aria-hidden="true"/><t t-esc="g.dokumentasi"/>
+                                        </span>
                                     </span>
                                 </button>
                                 <div t-if="!kartuGiat.length" class="taktikal-giat-kosong">
@@ -209,6 +212,31 @@
                         <p t-else="" class="taktikal-kosong taktikal-kosong-blok">Tidak ada giat pada filter ini</p>
                     </section>
                 </div>
+
+                <!-- Galeri dokumentasi giat aktif; diklik untuk dibuka di penampil foto/video -->
+                <section class="taktikal-panel" t-if="state.data"
+                         t-att-class="{ 'taktikal-redup': state.memuat }">
+                    <h3>
+                        Dokumentasi
+                        <span class="taktikal-lencana-jumlah" t-esc="giatAktif ? giatAktif.dokumentasi : 0"/>
+                        <button t-if="giatAktif and giatAktif.dokumentasi > dokumentasiAktif.length" type="button"
+                                class="taktikal-tautan" t-on-click="() => this.bukaGiat(giatAktif.id)">Lihat semua</button>
+                    </h3>
+                    <div class="taktikal-galeri" t-if="dokumentasiAktif.length">
+                        <button t-foreach="dokumentasiAktif" t-as="d" t-key="d.id" type="button"
+                                class="taktikal-galeri-item" t-att-title="keteranganDok(d)"
+                                t-on-click="() => this.bukaDokumentasi(d.id)">
+                            <img t-if="d.jenis === 'foto'" t-att-src="d.pratinjau" alt="" loading="lazy"/>
+                            <span t-else="" class="taktikal-galeri-video"><i class="fa fa-play-circle" aria-hidden="true"/></span>
+                            <span class="taktikal-galeri-ket">
+                                <b t-esc="d.pos or 'Tanpa pos'"/>
+                                <small><t t-esc="jadwalDok(d)"/> · <t t-esc="d.pengunggah"/></small>
+                            </span>
+                        </button>
+                    </div>
+                    <p t-elif="giatAktif" class="taktikal-kosong taktikal-kosong-blok">Belum ada dokumentasi</p>
+                    <p t-else="" class="taktikal-kosong taktikal-kosong-blok">Tidak ada giat pada filter ini</p>
+                </section>
             </div>
         </div>
     </t>

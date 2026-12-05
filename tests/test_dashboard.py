@@ -2,7 +2,11 @@
 
 Tes tidak bergantung pada data demo.
 """
+import base64
+import io
 from datetime import date, datetime, timedelta
+
+from PIL import Image
 
 from odoo import fields
 from odoo.exceptions import AccessError, UserError
@@ -103,6 +107,27 @@ class TestDashboard(TransactionCase):
             'id': rute.id, 'giat_id': self.giat_a.id, 'nama': 'Rute A', 'jenis': 'rute', 'warna': '#e8590c',
             'keterangan': '', 'titik': [[-7.78, 110.37], [-7.79, 110.38]], 'panjang': '1,57 km', 'luas': ''}])
         self.assertEqual(self.data(self.pimpinan_a, giat_id=self.giat_a1.id)['bentuk'], [])
+
+    def test_dokumentasi(self):
+        Dok = self.env['taktikal.dokumentasi']
+        video = b'\x00\x00\x00\x18ftypmp42' + b'\x00' * 64
+        berkas = io.BytesIO()
+        Image.new('RGB', (4, 4), 'navy').save(berkas, 'PNG')
+        foto = berkas.getvalue()
+        dok_pos = Dok.create({'giat_id': self.giat_a.id, 'pos_id': self.pos_lengkap.id,
+                              'berkas': base64.b64encode(foto), 'catatan': 'Pintu utama'})
+        dok_giat = Dok.create({'giat_id': self.giat_a.id, 'berkas': base64.b64encode(video)})
+        Dok.create({'giat_id': self.giat_b.id, 'berkas': base64.b64encode(video)})
+        d = self.data(self.pimpinan_a)
+        # Hanya giat dalam cakupan
+        self.assertEqual({x['id'] for x in d['dokumentasi']}, {dok_pos.id, dok_giat.id})
+        self.assertEqual({g['id']: g['dokumentasi'] for g in d['giat']}, {self.giat_a.id: 2, self.giat_a1.id: 0})
+        pos = {p['nama']: p['dokumentasi'] for p in d['pos']}
+        self.assertEqual((pos['Pos Lengkap'], pos['Pos Belum']), (1, 0))
+        satu = next(x for x in d['dokumentasi'] if x['id'] == dok_pos.id)
+        self.assertEqual((satu['jenis'], satu['pos'], satu['catatan']), ('foto', 'Pos Lengkap', 'Pintu utama'))
+        self.assertIn('/web/image/taktikal.dokumentasi/%d/pratinjau' % dok_pos.id, satu['pratinjau'])
+        self.assertFalse(next(x for x in d['dokumentasi'] if x['id'] == dok_giat.id)['pratinjau'])
 
     def test_tren_checkin(self):
         tren = self.data(self.pimpinan_a)['tren']
