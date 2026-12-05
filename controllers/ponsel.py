@@ -14,7 +14,22 @@ from odoo.exceptions import AccessError, MissingError, UserError
 from odoo.http import request
 from odoo.tools import mute_logger
 
+from odoo.addons.peta_taktikal.models.dokumentasi import VIDEO_MAKS_BYTE
+
 ISIAN_MAKS = 64 * 1024
+
+
+def baca_isian(data):
+    """Isian JSON (objek) dari formulir kiriman ponsel."""
+    if not isinstance(data, str) or len(data) > ISIAN_MAKS:
+        raise UserError('Isian tidak terbaca.')
+    try:
+        nilai = json.loads(data)
+    except ValueError:
+        raise UserError('Isian tidak terbaca.') from None
+    if not isinstance(nilai, dict):
+        raise UserError('Isian tidak terbaca.')
+    return nilai
 
 
 def jawab(data=None, status=200, galat=None):
@@ -105,14 +120,7 @@ class Ponsel(http.Controller):
         berkas = request.httprequest.files.get('foto')
 
         def isi(api):
-            if not isinstance(data, str) or len(data) > ISIAN_MAKS:
-                raise UserError('Isian tidak terbaca.')
-            try:
-                nilai = json.loads(data)
-            except ValueError:
-                raise UserError('Isian tidak terbaca.') from None
-            if not isinstance(nilai, dict):
-                raise UserError('Isian tidak terbaca.')
+            nilai = baca_isian(data)
             # Dibaca sedikit melebihi batas agar foto yang terlalu besar tetap terdeteksi
             foto = berkas.read(5 * 1024 * 1024 + 1) if berkas else None
             return api.checkin(
@@ -121,3 +129,26 @@ class Ponsel(http.Controller):
                 akurasi=nilai.get('akurasi'), hadir_ids=nilai.get('hadir_ids'),
                 tambahan_ids=nilai.get('tambahan_ids'), foto=foto, catatan=nilai.get('catatan'))
         return jalankan(isi)
+
+    # ── Dokumentasi giat ──────────────────────────────────────────────────
+    @http.route('/taktikal/api/giat/<int:giat_id>/dokumentasi', type='http', auth='user', methods=['GET'])
+    def daftar_dokumentasi(self, giat_id):
+        return jalankan(lambda api: api.daftar_dokumentasi(giat_id))
+
+    @http.route('/taktikal/api/giat/<int:giat_id>/dokumentasi', type='http', auth='user', methods=['POST'])
+    def unggah_dokumentasi(self, giat_id, data=None, kunci=None, **_lain):
+        berkas = request.httprequest.files.get('berkas')
+
+        def isi(api):
+            nilai = baca_isian(data)
+            # Dibaca sedikit melebihi batas video agar berkas yang terlalu besar tetap terdeteksi
+            isi_berkas = berkas.read(VIDEO_MAKS_BYTE + 1) if berkas else None
+            return api.unggah_dokumentasi(
+                giat_id, kunci, berkas=isi_berkas, nama_berkas=berkas.filename if berkas else None,
+                pos_id=nilai.get('pos_id'), catatan=nilai.get('catatan'),
+                latitude=nilai.get('latitude'), longitude=nilai.get('longitude'))
+        return jalankan(isi)
+
+    @http.route('/taktikal/api/dokumentasi/<int:dok_id>/hapus', type='http', auth='user', methods=['POST'])
+    def hapus_dokumentasi(self, dok_id, **_lain):
+        return jalankan(lambda api: api.hapus_dokumentasi(dok_id))

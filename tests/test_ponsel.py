@@ -2,6 +2,7 @@
 
 Tes tidak bergantung pada data demo.
 """
+import base64
 import io
 import json
 import re
@@ -220,6 +221,93 @@ class TestPonsel(DasarPonsel, TransactionCase):
 
 
 @tagged('post_install', '-at_install', 'peta_taktikal')
+class TestPonselDokumentasi(DasarPonsel, TransactionCase):
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.siapkan(cls.env)
+        cls.petugas_a_lain = new_test_user(cls.env, login='uji.p.petugas.a.lain',
+                                           groups='base.group_user,peta_taktikal.group_petugas',
+                                           taktikal_satwil_id=cls.polres_a.id)
+
+    def api(self, user=None):
+        return self.env['taktikal.ponsel'].with_user(user or self.petugas_a)
+
+    def unggah(self, user=None, giat=None, kunci='kunci-dok-0001', berkas=None, **lain):
+        return self.api(user).unggah_dokumentasi((giat or self.giat_a).id, kunci,
+                                                 berkas=foto_png() if berkas is None else berkas, **lain)
+
+    def test_unggah_dan_kirim_ulang(self):
+        hasil = self.unggah(pos_id=self.pos_a.id, catatan='  Situasi aman  ', latitude=DEKAT[0],
+                            longitude=DEKAT[1], nama_berkas='pintu.png')
+        dok = self.env['taktikal.dokumentasi'].browse(hasil['id'])
+        self.assertEqual((dok.sumber, dok.diunggah_oleh_id, dok.pos_id, dok.jenis, dok.catatan),
+                         ('ponsel', self.petugas_a, self.pos_a, 'foto', 'Situasi aman'))
+        self.assertAlmostEqual(dok.latitude, DEKAT[0], places=5)
+        self.assertTrue(hasil['milik_saya'] and hasil['bisa_hapus'])
+        self.assertIn('/web/image/taktikal.dokumentasi/%d/pratinjau' % dok.id, hasil['pratinjau'])
+        # Kirim ulang dengan kunci yang sama tidak membuat dokumentasi ganda
+        self.assertEqual(self.unggah()['id'], dok.id)
+        video = self.unggah(kunci='kunci-dok-0002', berkas=b'\x00\x00\x00\x18ftypmp42' + b'\x00' * 64)
+        self.assertEqual((video['jenis'], video['pratinjau']), ('video', ''))
+        self.assertEqual(self.giat_a.jumlah_dokumentasi, 2)
+
+        # Rekan satu satwil melihat semuanya, tetapi tidak bisa menghapus unggahan orang lain
+        daftar = self.api(self.petugas_a_lain).daftar_dokumentasi(self.giat_a.id)
+        self.assertEqual({d['id'] for d in daftar['dokumentasi']}, {dok.id, video['id']})
+        self.assertFalse(any(d['bisa_hapus'] for d in daftar['dokumentasi']))
+        self.assertEqual([p['id'] for p in daftar['pos']], [self.pos_a.id])
+        with self.assertRaisesRegex(UserError, 'unggahan Anda sendiri'):
+            self.api(self.petugas_a_lain).hapus_dokumentasi(dok.id)
+        self.api().hapus_dokumentasi(dok.id)
+        self.assertFalse(dok.exists())
+
+    def test_unggah_ditolak(self):
+        kasus = [
+            (dict(berkas=b''), 'Pilih foto atau video'),
+            (dict(berkas=b'bukan gambar sama sekali'), 'harus berupa foto'),
+            (dict(kunci='pendek'), 'Kunci kiriman'),
+            (dict(pos_id=999999), 'Pos tidak termasuk'),
+        ]
+        for nilai, pesan in kasus:
+            with self.subTest(pesan=pesan), self.assertRaisesRegex(UserError, pesan):
+                self.unggah(**nilai)
+        # Satwil lain dan akun selain petugas
+        with self.assertRaises(AccessError):
+            self.unggah(user=self.petugas_a1)
+        with self.assertRaises(AccessError):
+            self.unggah(user=self.admin_a)
+        self.assertFalse(self.giat_a.dokumentasi_ids)
+
+    def test_jendela_unggah(self):
+        # Selesai 2 jam lalu: masih tampil untuk dokumentasi, check-in sudah ditutup
+        baru_selesai = self._giat(self.env, 'Giat Baru Selesai', self.polres_a, mulai_jam=-6)
+        lama_selesai = self._giat(self.env, 'Giat Lama Selesai', self.polres_a, mulai_jam=-30)
+        daftar = {g['id']: g for g in self.api().awal()['giat']}
+        self.assertEqual(set(daftar), {self.giat_a.id, baru_selesai.id})
+        g = daftar[baru_selesai.id]
+        self.assertEqual((g['sudah_selesai'], g['bisa_checkin'], g['bisa_unggah']), (True, False, True))
+        self.unggah(giat=baru_selesai)
+        with self.assertRaisesRegex(UserError, 'Giat sudah selesai'):
+            self.api().checkin(baru_selesai.pos_ids.id, 'kunci-uji-0009', latitude=DEKAT[0], longitude=DEKAT[1],
+                               akurasi=10, foto=foto_png())
+        # Lewat 24 jam setelah selesai: tidak bisa unggah maupun menghapus
+        lama = self.env['taktikal.dokumentasi'].create({
+            'giat_id': lama_selesai.id, 'berkas': base64.b64encode(foto_png()), 'sumber': 'ponsel',
+            'diunggah_oleh_id': self.petugas_a.id})
+        with self.assertRaises(AccessError):
+            self.unggah(giat=lama_selesai, kunci='kunci-dok-0003')
+        with self.assertRaises(AccessError):
+            self.api().hapus_dokumentasi(lama.id)
+        self.assertTrue(lama.exists())
+        # Giat yang belum dibuka (lebih dari 30 menit lagi)
+        nanti = self._giat(self.env, 'Giat Dua Jam Lagi', self.polres_a, mulai_jam=2)
+        with self.assertRaisesRegex(UserError, '30 menit sebelum'):
+            self.unggah(giat=nanti, kunci='kunci-dok-0004')
+
+
+@tagged('post_install', '-at_install', 'peta_taktikal')
 class TestPonselHttp(DasarPonsel, HttpCase):
 
     @classmethod
@@ -290,6 +378,20 @@ class TestPonselHttp(DasarPonsel, HttpCase):
         gagal = self.url_open(rute, data=isian)
         self.assertEqual(gagal.status_code, 400)
         self.assertIn('Tunggu', gagal.json()['galat'])
+
+        # Dokumentasi: unggah, lihat berkasnya, lalu hapus
+        rute_dok = '/taktikal/api/giat/%d/dokumentasi' % self.giat_a.id
+        dok = self.url_open(rute_dok, data={'csrf_token': awal['data']['csrf'], 'kunci': 'kunci-http-dok1',
+                                            'data': json.dumps({'catatan': 'Pintu utama'})},
+                            files={'berkas': ('pintu.png', foto_png(), 'image/png')}).json()
+        self.assertTrue(dok['ok'], dok)
+        self.assertEqual(self.url_open(dok['data']['url']).status_code, 200)
+        daftar = self.url_open(rute_dok).json()['data']['dokumentasi']
+        self.assertEqual([d['id'] for d in daftar], [dok['data']['id']])
+        hapus = self.url_open('/taktikal/api/dokumentasi/%d/hapus' % dok['data']['id'],
+                              data={'csrf_token': awal['data']['csrf']}).json()
+        self.assertTrue(hapus['ok'], hapus)
+        self.assertFalse(self.giat_a.dokumentasi_ids)
 
         # Akun yang bukan petugas ditolak
         self.authenticate(self.pimpinan_a.login, self.pimpinan_a.login)

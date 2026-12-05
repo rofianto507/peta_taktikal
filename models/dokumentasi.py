@@ -67,6 +67,10 @@ class Dokumentasi(models.Model):
     sumber = fields.Selection(SUMBER, string='Sumber', required=True, default='admin', readonly=True)
     latitude = fields.Float('Latitude', digits=(10, 6), readonly=True)
     longitude = fields.Float('Longitude', digits=(10, 6), readonly=True)
+    # Kunci kiriman dari ponsel: kirim ulang setelah sinyal putus tidak membuat dokumentasi ganda
+    kunci = fields.Char('Kunci Kiriman', readonly=True, copy=False)
+
+    _kunci_unik = models.Constraint('unique(diunggah_oleh_id, kunci)', 'Kiriman ini sudah tercatat.')
 
     @api.constrains('pos_id', 'giat_id')
     def _check_pos(self):
@@ -94,6 +98,22 @@ class Dokumentasi(models.Model):
         if jenis == 'foto':
             pratinjau = base64.b64encode(image_process(data, size=(512, 512)))
         return dict(vals, jenis=jenis, mimetype=mimetype, ukuran_byte=len(data), pratinjau=pratinjau)
+
+    @api.onchange('berkas')
+    def _onchange_berkas(self):
+        """Jenis dan pratinjau langsung tampil sebelum disimpan (galeri tab Dokumentasi di form giat).
+        Nilai ini hanya untuk tampilan; saat disimpan semuanya dihitung ulang di create/write."""
+        for rec in self:
+            if not rec.berkas:
+                rec.update({'jenis': False, 'mimetype': False, 'ukuran_byte': 0, 'pratinjau': False})
+                continue
+            try:
+                hasil = self._olah_berkas({'berkas': rec.berkas})
+            except UserError as galat:
+                rec.update({'berkas': False, 'nama_berkas': False, 'jenis': False, 'mimetype': False,
+                            'ukuran_byte': 0, 'pratinjau': False})
+                return {'warning': {'title': 'Berkas ditolak', 'message': str(galat)}}
+            rec.update({k: hasil[k] for k in ('jenis', 'mimetype', 'ukuran_byte', 'pratinjau')})
 
     @api.model_create_multi
     def create(self, vals_list):

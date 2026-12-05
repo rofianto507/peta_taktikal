@@ -11,7 +11,7 @@ from PIL import Image
 
 from odoo import fields
 from odoo.exceptions import AccessError, UserError, ValidationError
-from odoo.tests import TransactionCase, new_test_user, tagged
+from odoo.tests import Form, TransactionCase, new_test_user, tagged
 
 from odoo.addons.peta_taktikal.models import dokumentasi as modul_dokumentasi
 
@@ -84,6 +84,23 @@ class TestDokumentasi(TransactionCase):
         foto.berkas = b64(VIDEO_MP4)
         self.assertEqual((foto.jenis, foto.pratinjau), ('video', False))
         self.assertEqual(self.giat_a.jumlah_dokumentasi, 4)
+
+    def test_pratinjau_sebelum_disimpan(self):
+        # Jenis dan pratinjau sudah terisi begitu berkas dipilih, sebelum record disimpan
+        with Form(self.env['taktikal.dokumentasi']) as isian:
+            isian.giat_id = self.giat_a
+            isian.berkas = b64(foto_jpeg()).decode()
+            self.assertEqual((isian.jenis, isian.mimetype), ('foto', 'image/jpeg'))
+            self.assertTrue(isian.pratinjau)
+            isian.berkas = b64(VIDEO_MP4).decode()
+            self.assertEqual((isian.jenis, isian.pratinjau), ('video', False))
+        # Berkas yang tidak didukung langsung dikosongkan
+        with Form(self.env['taktikal.dokumentasi']) as isian:
+            isian.giat_id = self.giat_a
+            isian.berkas = b64(FOTO_HEIC).decode()
+            self.assertFalse(isian.berkas)
+            self.assertFalse(isian.jenis)
+            isian.berkas = b64(foto_jpeg()).decode()
 
     def test_berkas_ditolak(self):
         for data in (b'%PDF-1.7 bukan foto', b'teks biasa', FOTO_HEIC):

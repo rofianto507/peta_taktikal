@@ -35,7 +35,9 @@ self.addEventListener('activate', function (ev) {
 self.addEventListener('fetch', function (ev) {
     var req = ev.request;
     var url = new URL(req.url);
-    if (req.method !== 'GET' || url.origin !== self.location.origin || url.pathname.indexOf('/taktikal/api/') === 0) {
+    // Foto dan video dokumentasi (/web/) langsung dari server, tidak lewat cache
+    if (req.method !== 'GET' || url.origin !== self.location.origin || url.pathname.indexOf('/taktikal/api/') === 0
+            || url.pathname.indexOf('/web/') === 0) {
         return;
     }
     // Halaman: utamakan jaringan (sesi login diperiksa server); cache hanya bila tidak ada sinyal

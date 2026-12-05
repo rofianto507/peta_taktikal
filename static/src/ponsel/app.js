@@ -11,6 +11,9 @@
     var ZONA = 'Asia/Jakarta';
     var CARI_MIN = 3;
     var FOTO_SISI_MAKS = 1600;
+    // Sama dengan batas di server (models/dokumentasi.py)
+    var VIDEO_MAKS_BYTE = 50 * 1024 * 1024;
+    var DOK_PER_KIRIM = 10;
     var OSM = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
     // Cadangan bila server tidak mengirim daftar peta dasar
     var PETA_CADANGAN = [{ nama: 'Jalan', url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
@@ -251,17 +254,21 @@
             keadaan.awal = data;
             keadaan.csrf = data.csrf;
             var daftar = data.giat.map(function (g) {
-                return el('a', { class: 'taktikal-kartu', href: '#/giat/' + g.id }, [
+                // Giat yang sudah selesai langsung ke dokumentasi (check-in sudah ditutup)
+                var tujuan = g.sudah_selesai ? '#/giat/' + g.id + '/dokumentasi' : '#/giat/' + g.id;
+                var status = g.bisa_checkin ? lencana('Check-in dibuka', 'hijau')
+                    : (g.sudah_selesai ? lencana('Selesai', 'abu') : lencana('Dibuka ' + waktu(g.buka), 'abu'));
+                return el('a', { class: 'taktikal-kartu', href: tujuan }, [
                     el('div', { class: 'taktikal-kartu-atas' }, [
                         el('span', { class: 'taktikal-kode' }, g.kode),
-                        g.bisa_checkin ? lencana('Check-in dibuka', 'hijau')
-                            : lencana('Dibuka ' + waktu(g.buka), 'abu'),
+                        status,
                     ]),
                     el('div', { class: 'taktikal-kartu-judul' }, g.nama),
                     el('div', { class: 'taktikal-kartu-sub' }, [g.jenis, g.lokasi].filter(Boolean).join(' · ')),
                     el('div', { class: 'taktikal-kartu-sub' }, waktu(g.mulai) + ' – ' + waktu(g.selesai, 'jam')),
                     el('div', { class: 'taktikal-kartu-angka' },
-                        g.jumlah_pos + ' pos · ' + g.jumlah_hadir + '/' + g.jumlah_personel + ' hadir'),
+                        g.jumlah_pos + ' pos · ' + g.jumlah_hadir + '/' + g.jumlah_personel + ' hadir · '
+                        + g.jumlah_dokumentasi + ' dokumentasi'),
                 ]);
             });
             tampilkan(el('div', { class: 'taktikal-layar' }, [
@@ -337,6 +344,8 @@
                         el('div', { class: 'taktikal-kartu-sub' }, waktu(g.mulai) + ' – ' + waktu(g.selesai, 'jam')),
                         g.bisa_checkin ? null : el('div', { class: 'taktikal-peringatan' }, g.pesan),
                     ]),
+                    el('a', { class: 'taktikal-tombol taktikal-tombol-garis', href: '#/giat/' + g.id + '/dokumentasi' },
+                        'Dokumentasi giat (' + g.jumlah_dokumentasi + ')'),
                     statusGps,
                     wadah,
                 ]),
@@ -737,6 +746,296 @@
         };
     }
 
+    // ── Layar 4: dokumentasi giat ──────────────────────────────────────
+    function ukuranTeks(byte) {
+        return byte >= 1024 * 1024 ? (byte / 1024 / 1024).toFixed(1).replace('.', ',') + ' MB'
+            : Math.max(1, Math.round(byte / 1024)) + ' KB';
+    }
+
+    function layarDokumentasi(giatId) {
+        var nomor = ++urutanLayar;
+        var kembaliKe = '#/';
+        var kembali = function () { window.location.hash = kembaliKe; };
+        mulaiGps();
+        layarMemuat('Dokumentasi', kembali);
+        var awal = keadaan.awal ? Promise.resolve(keadaan.awal) : ambil('/taktikal/api/awal').then(function (d) {
+            keadaan.awal = d;
+            keadaan.csrf = d.csrf;
+            return d;
+        });
+        awal.then(function () {
+            return ambil('/taktikal/api/giat/' + giatId + '/dokumentasi');
+        }).then(function (data) {
+            if (nomor !== urutanLayar) {
+                return;
+            }
+            if (!data.giat.sudah_selesai) {
+                kembaliKe = '#/giat/' + giatId;
+            }
+            bangunDokumentasi(data, kembali, nomor);
+        }).catch(function (galat) {
+            if (nomor === urutanLayar) {
+                tampilkanGalat(galat, function () { layarDokumentasi(giatId); });
+            }
+        });
+    }
+
+    function bangunDokumentasi(data, kembali, nomor) {
+        var g = data.giat;
+        // Antrean berkas yang dipilih tetapi belum terkirim
+        var antrean = [];
+        var mengirim = false;
+        var urlSementara = [];
+
+        var wadahAntrean = el('div', { class: 'taktikal-dok-antrean' });
+        var wadahDaftar = el('div', { class: 'taktikal-dok-daftar' });
+        var jumlahDok = el('span', { class: 'taktikal-jumlah' });
+        var pesanPilih = el('div', { class: 'taktikal-pesan-kirim', role: 'status' });
+        var pesanKirim = el('div', { class: 'taktikal-pesan-kirim', role: 'status' });
+        var pilihPos = el('select', { class: 'taktikal-masukan' }, [el('option', { value: '' }, 'Tanpa pos')].concat(
+            data.pos.map(function (p) { return el('option', { value: p.id }, p.nama); })));
+        var catatan = el('textarea', { class: 'taktikal-masukan', rows: 3, maxlength: 1000,
+            placeholder: 'Keterangan atau catatan (opsional)' });
+        var tombolKirim = el('button', { class: 'taktikal-tombol taktikal-tombol-utama', type: 'button' });
+
+        function masukan(accept, capture, banyak) {
+            var m = el('input', { type: 'file', accept: accept, capture: capture, multiple: banyak, class: 'taktikal-sembunyi' });
+            m.addEventListener('change', function () {
+                var berkas = Array.prototype.slice.call(m.files || []);
+                m.value = '';
+                tambahBerkas(berkas);
+            });
+            return m;
+        }
+        var masukanFoto = masukan('image/*', 'environment', false);
+        var masukanVideo = masukan('video/*', 'environment', false);
+        var masukanGaleri = masukan('image/*,video/*', null, true);
+
+        function urlBaru(blob) {
+            var url = URL.createObjectURL(blob);
+            urlSementara.push(url);
+            return url;
+        }
+
+        // Foto diperkecil di ponsel (hemat kuota); video dikirim apa adanya
+        function tambahBerkas(daftar) {
+            pesanPilih.className = 'taktikal-pesan-kirim';
+            pesanPilih.textContent = '';
+            var ditolak = [];
+            var sisa = DOK_PER_KIRIM - antrean.length;
+            if (daftar.length > sisa) {
+                ditolak.push('Maksimal ' + DOK_PER_KIRIM + ' berkas sekali unggah.');
+                daftar = daftar.slice(0, Math.max(0, sisa));
+            }
+            var tugas = daftar.map(function (b) {
+                var jenis = (b.type || '').split('/')[0];
+                if (jenis === 'video') {
+                    if (b.size > VIDEO_MAKS_BYTE) {
+                        ditolak.push(b.name + ': ukuran video maksimal 50 MB (' + ukuranTeks(b.size) + ').');
+                        return null;
+                    }
+                    return Promise.resolve({ blob: b, nama: b.name || 'video', jenis: 'video' });
+                }
+                if (jenis === 'image') {
+                    return kecilkanFoto(b).then(function (blob) {
+                        return { blob: blob, nama: (b.name || 'foto').replace(/\.[^.]*$/, '') + '.jpg', jenis: 'foto' };
+                    }).catch(function () {
+                        ditolak.push((b.name || 'Foto') + ': foto tidak terbaca.');
+                        return null;
+                    });
+                }
+                ditolak.push((b.name || 'Berkas') + ': hanya foto atau video.');
+                return null;
+            });
+            if (tugas.length) {
+                pesanPilih.textContent = 'Menyiapkan berkas...';
+            }
+            Promise.all(tugas).then(function (hasil) {
+                hasil.forEach(function (h) {
+                    if (h) {
+                        h.kunci = kunciBaru();
+                        h.url = urlBaru(h.blob);
+                        h.galat = '';
+                        antrean.push(h);
+                    }
+                });
+                pesanPilih.className = 'taktikal-pesan-kirim' + (ditolak.length ? ' taktikal-peringatan' : '');
+                pesanPilih.textContent = ditolak.join(' ');
+                gambarAntrean();
+            });
+        }
+
+        function gambarAntrean() {
+            wadahAntrean.replaceChildren.apply(wadahAntrean, antrean.map(function (h) {
+                var media = h.jenis === 'foto'
+                    ? el('img', { src: h.url, alt: h.nama })
+                    : el('video', { src: h.url, muted: true, preload: 'metadata', playsinline: true });
+                return el('div', { class: 'taktikal-dok-antre' + (h.galat ? ' taktikal-dok-antre-galat' : '') }, [
+                    media,
+                    h.jenis === 'video' ? el('span', { class: 'taktikal-dok-tanda' }, '▶') : null,
+                    el('span', { class: 'taktikal-dok-ukuran' }, ukuranTeks(h.blob.size)),
+                    h.status ? el('span', { class: 'taktikal-dok-status' }, h.status) : null,
+                    mengirim ? null : el('button', {
+                        class: 'taktikal-dok-buang', type: 'button', 'aria-label': 'Batalkan berkas ini',
+                        onclick: function () {
+                            antrean = antrean.filter(function (x) { return x !== h; });
+                            gambarAntrean();
+                        },
+                    }, '×'),
+                ]);
+            }));
+            perbaruiTombol();
+        }
+
+        function perbaruiTombol() {
+            tombolKirim.disabled = mengirim || !antrean.length || !g.bisa_unggah;
+            tombolKirim.textContent = mengirim ? 'Mengunggah...'
+                : (antrean.length ? 'Unggah ' + antrean.length + ' berkas' : 'Pilih foto atau video dulu');
+        }
+
+        // Berkas dikirim satu per satu; yang gagal tetap di antrean dengan kuncinya untuk dikirim ulang
+        function kirimSemua() {
+            if (tombolKirim.disabled) {
+                return;
+            }
+            mengirim = true;
+            pesanKirim.className = 'taktikal-pesan-kirim';
+            pesanKirim.textContent = '';
+            var gagal = [];
+            var urutan = antrean.slice();
+            var i = 0;
+            function berikutnya() {
+                if (nomor !== urutanLayar) {
+                    return Promise.resolve();
+                }
+                if (i >= urutan.length) {
+                    return Promise.resolve();
+                }
+                var h = urutan[i++];
+                h.status = 'Mengunggah ' + i + '/' + urutan.length;
+                h.galat = '';
+                gambarAntrean();
+                var saya = keadaan.posisi;
+                var isian = new FormData();
+                isian.append('csrf_token', keadaan.csrf);
+                isian.append('kunci', h.kunci);
+                isian.append('data', JSON.stringify({
+                    pos_id: pilihPos.value ? Number(pilihPos.value) : null,
+                    catatan: catatan.value,
+                    latitude: saya ? saya.lat : null, longitude: saya ? saya.lng : null,
+                }));
+                isian.append('berkas', h.blob, h.nama);
+                return ambil('/taktikal/api/giat/' + g.id + '/dokumentasi', { method: 'POST', body: isian }).then(function (dok) {
+                    antrean = antrean.filter(function (x) { return x !== h; });
+                    data.dokumentasi.unshift(dok);
+                    gambarDaftar();
+                }).catch(function (galat) {
+                    h.status = 'Gagal';
+                    h.galat = galat.message;
+                    gagal.push(h.nama + ': ' + galat.message);
+                }).then(berikutnya);
+            }
+            gambarAntrean();
+            berikutnya().then(function () {
+                if (nomor !== urutanLayar) {
+                    return;
+                }
+                mengirim = false;
+                antrean.forEach(function (h) { h.status = h.galat ? 'Gagal' : ''; });
+                if (gagal.length) {
+                    pesanKirim.className = 'taktikal-pesan-kirim taktikal-peringatan';
+                    pesanKirim.textContent = gagal.join(' ');
+                } else {
+                    pesanKirim.className = 'taktikal-pesan-kirim taktikal-baik';
+                    pesanKirim.textContent = '✓ Dokumentasi terunggah.';
+                    catatan.value = '';
+                }
+                gambarAntrean();
+            });
+        }
+        tombolKirim.addEventListener('click', kirimSemua);
+
+        function hapus(d, tombol) {
+            if (!window.confirm('Hapus dokumentasi ini?')) {
+                return;
+            }
+            tombol.disabled = true;
+            var isian = new FormData();
+            isian.append('csrf_token', keadaan.csrf);
+            ambil('/taktikal/api/dokumentasi/' + d.id + '/hapus', { method: 'POST', body: isian }).then(function () {
+                data.dokumentasi = data.dokumentasi.filter(function (x) { return x.id !== d.id; });
+                gambarDaftar();
+            }).catch(function (galat) {
+                tombol.disabled = false;
+                window.alert(galat.message);
+            });
+        }
+
+        function gambarDaftar() {
+            jumlahDok.textContent = data.dokumentasi.length + ' berkas';
+            var isi = data.dokumentasi.map(function (d) {
+                var media = d.jenis === 'foto'
+                    ? el('a', { href: d.url, target: '_blank', rel: 'noopener' },
+                        el('img', { src: d.pratinjau, alt: d.catatan || 'Foto dokumentasi', loading: 'lazy' }))
+                    : el('video', { src: d.url, controls: true, preload: 'metadata', playsinline: true });
+                var tombolHapus = null;
+                if (d.bisa_hapus) {
+                    tombolHapus = el('button', { class: 'taktikal-tombol-kecil', type: 'button' }, 'Hapus');
+                    tombolHapus.addEventListener('click', function () { hapus(d, tombolHapus); });
+                }
+                return el('div', { class: 'taktikal-dok-kartu' }, [
+                    el('div', { class: 'taktikal-dok-media' }, media),
+                    el('div', { class: 'taktikal-dok-teks' }, [
+                        d.catatan ? el('div', { class: 'taktikal-dok-catatan' }, d.catatan) : null,
+                        el('div', { class: 'taktikal-anggota-sub' },
+                            [waktu(d.waktu), d.pengunggah, d.pos].filter(Boolean).join(' · ')),
+                        tombolHapus,
+                    ]),
+                ]);
+            });
+            wadahDaftar.replaceChildren.apply(wadahDaftar, isi.length ? isi
+                : [el('div', { class: 'taktikal-kartu-sub' }, 'Belum ada dokumentasi untuk giat ini.')]);
+        }
+
+        var bagianUnggah = g.bisa_unggah ? el('section', { class: 'taktikal-bagian' }, [
+            el('h2', {}, 'Unggah dokumentasi'),
+            el('div', { class: 'taktikal-dok-pilih' }, [
+                el('button', { class: 'taktikal-tombol taktikal-tombol-garis', type: 'button', onclick: function () { masukanFoto.click(); } }, 'Ambil foto'),
+                el('button', { class: 'taktikal-tombol taktikal-tombol-garis', type: 'button', onclick: function () { masukanVideo.click(); } }, 'Rekam video'),
+                el('button', { class: 'taktikal-tombol taktikal-tombol-garis', type: 'button', onclick: function () { masukanGaleri.click(); } }, 'Galeri'),
+            ]),
+            masukanFoto, masukanVideo, masukanGaleri,
+            pesanPilih,
+            wadahAntrean,
+            el('label', { class: 'taktikal-label' }, 'Pos'),
+            pilihPos,
+            el('label', { class: 'taktikal-label' }, 'Catatan'),
+            catatan,
+            pesanKirim,
+            tombolKirim,
+        ]) : el('div', { class: 'taktikal-peringatan' }, g.pesan_unggah);
+
+        tampilkan(el('div', { class: 'taktikal-layar' }, [
+            kepala('Dokumentasi', kembali),
+            el('main', { class: 'taktikal-isi' }, [
+                el('div', { class: 'taktikal-ringkas' }, [
+                    el('div', { class: 'taktikal-kartu-judul' }, g.nama),
+                    el('div', { class: 'taktikal-kartu-sub' }, waktu(g.mulai) + ' – ' + waktu(g.selesai, 'jam')),
+                ]),
+                bagianUnggah,
+                el('section', { class: 'taktikal-bagian' }, [
+                    el('div', { class: 'taktikal-bagian-kepala' }, [el('h2', {}, 'Dokumentasi giat'), jumlahDok]),
+                    wadahDaftar,
+                ]),
+            ]),
+        ]));
+        gambarAntrean();
+        gambarDaftar();
+        bersihkanLayar = function () {
+            urlSementara.forEach(function (u) { URL.revokeObjectURL(u); });
+        };
+    }
+
     // ── Rute ───────────────────────────────────────────────────────────
     function rute() {
         if (bersihkanLayar) {
@@ -746,6 +1045,8 @@
         var h = window.location.hash, m;
         if ((m = h.match(/^#\/pos\/(\d+)$/))) {
             layarCheckin(Number(m[1]));
+        } else if ((m = h.match(/^#\/giat\/(\d+)\/dokumentasi$/))) {
+            layarDokumentasi(Number(m[1]));
         } else if ((m = h.match(/^#\/giat\/(\d+)$/))) {
             layarPos(Number(m[1]));
         } else {

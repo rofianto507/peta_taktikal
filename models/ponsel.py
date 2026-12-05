@@ -14,6 +14,7 @@ from datetime import timedelta
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError
 
+from .dokumentasi import CATATAN_MAKS as CATATAN_DOK_MAKS, UNGGAH_SESUDAH
 from .giat import BUKA_SEBELUM
 
 AKURASI_MAKS_M = 100                     # akurasi GPS terburuk yang masih diterima
@@ -84,11 +85,12 @@ class Ponsel(models.AbstractModel):
 
     @api.model
     def _domain_giat(self, now=None):
-        """Giat Siap milik satwil akun (tepat, tanpa jajaran) yang belum selesai dan sudah dekat waktunya."""
+        """Giat Siap milik satwil akun (tepat, tanpa jajaran) yang sudah dekat waktunya. Giat yang sudah
+        selesai tetap tampil selama dokumentasinya masih bisa diunggah."""
         now = now or fields.Datetime.now()
         return [('satwil_id', '=', self._petugas().taktikal_satwil_id.id),
                 ('state', '=', 'siap'), ('active', '=', True),
-                ('waktu_mulai', '<=', now + TAMPIL_SEBELUM), ('waktu_selesai', '>=', now)]
+                ('waktu_mulai', '<=', now + TAMPIL_SEBELUM), ('waktu_selesai', '>=', now - UNGGAH_SESUDAH)]
 
     @api.model
     def _giat(self, giat_id):
@@ -109,6 +111,7 @@ class Ponsel(models.AbstractModel):
     @api.model
     def _data_giat(self, giat):
         boleh, pesan = giat._jendela_checkin()
+        bisa_unggah, pesan_unggah = self.env['taktikal.dokumentasi']._jendela_unggah(giat)
         return {
             'id': giat.id, 'kode': giat.code, 'nama': giat.name,
             'jenis': dict(giat._fields['jenis']._description_selection(self.env)).get(giat.jenis, ''),
@@ -116,6 +119,9 @@ class Ponsel(models.AbstractModel):
             'mulai': utc(giat.waktu_mulai), 'selesai': utc(giat.waktu_selesai),
             'buka': utc(giat.waktu_mulai - BUKA_SEBELUM),
             'bisa_checkin': boleh, 'pesan': pesan,
+            'sudah_selesai': giat.waktu_selesai < fields.Datetime.now(),
+            'bisa_unggah': bisa_unggah, 'pesan_unggah': pesan_unggah,
+            'jumlah_dokumentasi': giat.jumlah_dokumentasi,
             'jumlah_pos': giat.jumlah_pos, 'jumlah_personel': giat.jumlah_personel,
             'jumlah_hadir': giat.jumlah_hadir,
         }
@@ -183,6 +189,84 @@ class Ponsel(models.AbstractModel):
         return [{'id': p.id, 'nama': p.name, 'nrp': p.nrp, 'pangkat': p.pangkat or '',
                  'jabatan': p.jabatan or '', 'satwil': p.satwil_id.name, 'sudah_ditugaskan': p.id in sudah}
                 for p in hasil]
+
+    # ── Dokumentasi ──────────────────────────────────────────────────────
+    @api.model
+    def _data_dokumentasi(self, dok, bisa_unggah):
+        user = self.env.user
+        unik = '?unique=%s' % dok.ukuran_byte
+        milik_saya = dok.diunggah_oleh_id == user and dok.sumber == 'ponsel'
+        return {
+            'id': dok.id, 'jenis': dok.jenis, 'catatan': dok.catatan or '', 'waktu': utc(dok.waktu),
+            'pengunggah': dok.diunggah_oleh_id.name, 'pos': dok.pos_id.name or '',
+            'url': '/web/content/taktikal.dokumentasi/%d/berkas%s' % (dok.id, unik),
+            'pratinjau': ('/web/image/taktikal.dokumentasi/%d/pratinjau%s' % (dok.id, unik)
+                          if dok.jenis == 'foto' else ''),
+            'milik_saya': milik_saya, 'bisa_hapus': milik_saya and bisa_unggah,
+        }
+
+    @api.model
+    def daftar_dokumentasi(self, giat_id):
+        giat = self._giat(giat_id)
+        bisa_unggah = self.env['taktikal.dokumentasi']._jendela_unggah(giat)[0]
+        return {
+            'giat': self._data_giat(giat),
+            'pos': [{'id': p.id, 'nama': p.name} for p in giat.pos_ids],
+            'dokumentasi': [self._data_dokumentasi(d, bisa_unggah) for d in giat.dokumentasi_ids],
+        }
+
+    @api.model
+    def unggah_dokumentasi(self, giat_id, kunci, berkas=None, nama_berkas=None, pos_id=None, catatan=None,
+                           latitude=None, longitude=None):
+        """Satu berkas (bytes) per kiriman; beberapa berkas dikirim berurutan dengan kunci masing-masing.
+        Jenis dan ukuran berkas diperiksa model dokumentasi."""
+        user = self._petugas()
+        kunci = kunci if isinstance(kunci, str) else ''
+        if not POLA_KUNCI.fullmatch(kunci):
+            raise UserError('Kunci kiriman tidak sah. Muat ulang aplikasi.')
+        Dok = self.env['taktikal.dokumentasi'].sudo()
+        giat = self._giat(giat_id)
+        lama = Dok.search([('diunggah_oleh_id', '=', user.id), ('kunci', '=', kunci)])
+        if lama:
+            if lama.giat_id != giat:
+                raise UserError('Kunci kiriman sudah dipakai.')
+            return self._data_dokumentasi(lama, True)
+        boleh, pesan = Dok._jendela_unggah(giat)
+        if not boleh:
+            raise UserError(pesan)
+        if not berkas:
+            raise UserError('Pilih foto atau video yang akan diunggah.')
+        pos = self.env['taktikal.pos']
+        if pos_id:
+            pos = giat.pos_ids.filtered(lambda p: p.id == angka(pos_id))
+            if not pos:
+                raise UserError('Pos tidak termasuk giat ini.')
+        lat, lng = angka(latitude), angka(longitude)
+        ada_posisi = lat is not None and lng is not None and -90 <= lat <= 90 and -180 <= lng <= 180
+        dok = Dok.create({
+            'giat_id': giat.id, 'pos_id': pos.id, 'berkas': base64.b64encode(berkas),
+            'nama_berkas': (nama_berkas if isinstance(nama_berkas, str) else '')[:200] or False,
+            'catatan': (catatan if isinstance(catatan, str) else '').strip()[:CATATAN_DOK_MAKS],
+            'diunggah_oleh_id': user.id, 'sumber': 'ponsel', 'kunci': kunci,
+            'latitude': lat if ada_posisi else False, 'longitude': lng if ada_posisi else False,
+        })
+        return self._data_dokumentasi(dok.with_env(self.env), True)
+
+    @api.model
+    def hapus_dokumentasi(self, dok_id):
+        """Petugas hanya menghapus unggahannya sendiri dari ponsel, selama jendela unggah masih terbuka."""
+        user = self._petugas()
+        dok = self.env['taktikal.dokumentasi'].search([('id', '=', int(dok_id or 0))])
+        if not dok:
+            raise AccessError('Dokumentasi tidak ditemukan.')
+        giat = self._giat(dok.giat_id.id)
+        if dok.diunggah_oleh_id != user or dok.sumber != 'ponsel':
+            raise UserError('Hanya dokumentasi unggahan Anda sendiri yang bisa dihapus.')
+        boleh, pesan = dok._jendela_unggah(giat)
+        if not boleh:
+            raise UserError(pesan)
+        dok.sudo().unlink()
+        return {'id': int(dok_id)}
 
     # ── Check-in ─────────────────────────────────────────────────────────
     @api.model
