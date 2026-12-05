@@ -1,0 +1,32 @@
+/* Widget peta giat di form giat. Semua selektor diawali taktikal- agar tidak mengenai modul lain. */
+
+.o_widget_taktikal_peta_giat {
+    display: block;
+    width: 100%;
+}
+
+.taktikal-peta-giat-bingkai {
+    position: relative;
+    width: 100%;
+    margin-bottom: 12px;
+    /* Mengurung z-index Leaflet agar tidak menutupi menu dan dialog Odoo */
+    isolation: isolate;
+}
+
+.taktikal-peta-giat-bingkai .taktikal-peta-giat.leaflet-container {
+    width: 100% !important;
+    height: 360px !important;
+    border-radius: 6px;
+    z-index: 0;
+}
+
+.taktikal-peta-giat-bingkai .taktikal-pin {
+    background: #1c3f6e;
+    border: 3px solid #fff;
+    border-radius: 50%;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+
+.taktikal-peta-giat-bingkai .leaflet-marker-draggable.taktikal-pin {
+    cursor: move;
+}

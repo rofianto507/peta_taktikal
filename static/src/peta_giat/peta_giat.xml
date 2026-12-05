@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="peta_taktikal.PetaGiat">
+        <div class="taktikal-peta-giat-bingkai" t-att-data-versi="versi">
+            <div class="taktikal-peta-giat" t-ref="peta"/>
+        </div>
+    </t>
+</templates>

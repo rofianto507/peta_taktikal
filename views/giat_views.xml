@@ -164,6 +164,7 @@
                     </group>
                     <notebook>
                         <page string="Pos" name="pos">
+                            <widget name="taktikal_peta_giat"/>
                             <field name="pos_ids" readonly="state != 'draft'">
                                 <list>
                                     <field name="sequence" widget="handle"/>

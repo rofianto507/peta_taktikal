@@ -183,6 +183,34 @@ class TestGiat(TransactionCase):
         with self.assertRaises(UserError):
             giat.action_siapkan()
 
+    def test_geser_titik_pos(self):
+        """Titik pos boleh digeser saat Draf dan saat Siap sebelum check-in dibuka; rencana lain tetap terkunci."""
+        pos = self._pos(self.giat_a, user=self.admin_a)
+        giat = self.giat_a.with_user(self.admin_a)
+        self.assertTrue(giat.titik_bisa_digeser)
+        pos.write({'latitude': -7.79, 'longitude': 110.38})
+        giat.action_siapkan()
+        self.assertTrue(giat.titik_bisa_digeser)
+        pos.write({'latitude': -7.80, 'longitude': 110.39})
+        self.assertEqual((pos.latitude, pos.longitude), (-7.80, 110.39))
+        self.assertTrue(any('Titik pos digeser' in (body or '') for body in self.giat_a.message_ids.mapped('body')))
+        with self.assertRaisesRegex(UserError, 'Kembalikan ke Draf'):
+            pos.write({'latitude': -7.81, 'radius_m': 200})
+
+        # Tidak bisa digeser lagi sejak check-in dibuka (30 menit sebelum mulai)
+        giat.sudo().write({'waktu_mulai': fields.Datetime.now() + timedelta(minutes=20)})
+        self.assertFalse(giat._titik_bisa_digeser())
+        with self.assertRaisesRegex(UserError, 'Kembalikan ke Draf'):
+            pos.latitude = -7.82
+        # Giat berlangsung dan giat diarsipkan juga terkunci
+        giat.sudo().write({'waktu_mulai': fields.Datetime.now() - timedelta(hours=1)})
+        self.assertEqual(giat.tahap, 'berlangsung')
+        self.assertFalse(giat.titik_bisa_digeser)
+        giat.sudo().write({'waktu_mulai': fields.Datetime.now() + timedelta(days=1), 'active': False})
+        self.assertFalse(giat.titik_bisa_digeser)
+        with self.assertRaisesRegex(UserError, 'Kembalikan ke Draf'):
+            pos.latitude = -7.82
+
     def test_tahap_dari_waktu(self):
         lalu = self._giat('Lalu', self.polres_a, mulai_jam=-10)
         kini = self._giat('Kini', self.polres_a, mulai_jam=-1)

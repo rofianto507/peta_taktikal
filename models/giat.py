@@ -49,6 +49,7 @@ class Giat(models.Model):
     jumlah_personel = fields.Integer('Personel Ditugaskan', compute='_compute_rekap')
     jumlah_hadir = fields.Integer('Personel Hadir', compute='_compute_rekap')
     checkin_ids = fields.One2many('taktikal.checkin', 'giat_id', string='Riwayat Check-in')
+    titik_bisa_digeser = fields.Boolean('Titik Pos Bisa Digeser', compute='_compute_titik_bisa_digeser')
 
     # ── Tahap dan rekap ──────────────────────────────────────────────────
     @api.depends('state', 'waktu_mulai', 'waktu_selesai')
@@ -78,6 +79,21 @@ class Giat(models.Model):
             'terjadwal': [('state', '=', 'siap'), ('waktu_mulai', '>', now)],
         }
         return Domain.OR(domain[tahap] for tahap in value if tahap in domain)
+
+    def _titik_bisa_digeser(self, now=None):
+        """Titik pos boleh digeser saat Draf, atau saat Siap selama check-in belum dibuka
+        (sebelum giat berlangsung). Rencana lain tetap terkunci di luar Draf."""
+        self.ensure_one()
+        now = now or fields.Datetime.now()
+        if self.state == 'draft':
+            return True
+        return self.state == 'siap' and self.active and now < self.waktu_mulai - BUKA_SEBELUM
+
+    @api.depends('state', 'active', 'waktu_mulai')
+    def _compute_titik_bisa_digeser(self):
+        now = fields.Datetime.now()
+        for rec in self:
+            rec.titik_bisa_digeser = bool(rec.waktu_mulai) and rec._titik_bisa_digeser(now)
 
     @api.depends('pos_ids.anggota_ids.hadir')
     def _compute_rekap(self):
