@@ -1,0 +1,302 @@
+/* Laporan PDF giat (dicetak wkhtmltopdf: WebKit lama, jadi tata letak memakai tabel dan inline-block,
+   bukan flex/grid). Semua class diawali taktikal-lap-. */
+
+.taktikal-lap {
+    font-size: 10.5pt;
+    color: #1d2733;
+}
+
+.taktikal-lap h3 {
+    margin: 18px 0 8px;
+    padding-bottom: 4px;
+    border-bottom: 2px solid #1c3f6e;
+    font-size: 12.5pt;
+    font-weight: 700;
+    color: #1c3f6e;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.taktikal-lap h4 {
+    margin: 12px 0 6px;
+    font-size: 11pt;
+    font-weight: 700;
+    color: #1c3f6e;
+}
+
+.taktikal-lap h4 small {
+    margin-left: 6px;
+    font-weight: 400;
+    color: #5d6b7a;
+}
+
+/* Kop */
+.taktikal-lap-kop {
+    padding-bottom: 10px;
+    border-bottom: 3px double #1c3f6e;
+    text-align: center;
+}
+
+.taktikal-lap-kop-satwil {
+    font-size: 10pt;
+    font-weight: 600;
+    color: #5d6b7a;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.taktikal-lap-kop h1 {
+    margin: 4px 0;
+    font-size: 17pt;
+    font-weight: 800;
+    color: #1c3f6e;
+    letter-spacing: 0.05em;
+}
+
+.taktikal-lap-kop-kode {
+    font-size: 10pt;
+    color: #5d6b7a;
+}
+
+.taktikal-lap-tahap {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 9px;
+    border-radius: 10px;
+    background: #e6ecf2;
+    color: #1c3f6e;
+    font-size: 9pt;
+    font-weight: 700;
+}
+
+.taktikal-lap-tahap-selesai { background: #e3f1e6; color: #2b7a3d; }
+.taktikal-lap-tahap-berlangsung { background: #fff3d6; color: #9a6700; }
+.taktikal-lap-tahap-batal { background: #fde2e2; color: #b42318; }
+
+.taktikal-lap-nama {
+    margin: 14px 0 8px;
+    font-size: 15pt;
+    font-weight: 700;
+}
+
+/* Identitas */
+.taktikal-lap-identitas {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.taktikal-lap-identitas th,
+.taktikal-lap-identitas td {
+    padding: 3px 6px 3px 0;
+    border: 0 !important;
+    vertical-align: top;
+    text-align: left;
+}
+
+.taktikal-lap-identitas th {
+    width: 17%;
+    font-weight: 400;
+    color: #5d6b7a;
+}
+
+.taktikal-lap-identitas td {
+    width: 33%;
+    font-weight: 600;
+}
+
+.taktikal-lap-keterangan {
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-left: 3px solid #c4d2e0;
+    background: #f6f8fa;
+    white-space: pre-line;
+}
+
+/* Rekap angka */
+.taktikal-lap-rekap {
+    width: 100%;
+    margin-top: 12px;
+    border-collapse: separate;
+    border-spacing: 6px 0;
+}
+
+.taktikal-lap-rekap td {
+    padding: 8px 4px;
+    border: 1px solid #dde3ea;
+    border-radius: 6px;
+    background: #f6f8fa;
+    text-align: center;
+}
+
+.taktikal-lap-rekap b {
+    display: block;
+    font-size: 15pt;
+    color: #1c3f6e;
+}
+
+.taktikal-lap-rekap small {
+    font-size: 8.5pt;
+    color: #5d6b7a;
+    text-transform: uppercase;
+}
+
+/* Peta */
+.taktikal-lap-peta {
+    display: block;
+    width: 100%;
+    border: 1px solid #c4d2e0;
+    border-radius: 4px;
+}
+
+.taktikal-lap-legenda {
+    margin-top: 5px;
+    font-size: 8.5pt;
+    color: #5d6b7a;
+}
+
+.taktikal-lap-legenda span {
+    display: inline-block;
+    margin-right: 16px;
+}
+
+.taktikal-lap-legenda .taktikal-lap-tanda {
+    width: 14px;
+    height: 14px;
+    margin-right: 4px;
+    font-size: 7pt;
+    line-height: 14px;
+}
+
+.taktikal-lap-garis,
+.taktikal-lap-kotak {
+    display: inline-block;
+    margin-right: 4px;
+    vertical-align: middle;
+}
+
+.taktikal-lap-garis {
+    width: 18px;
+    height: 0;
+    border-top: 3px solid #e8590c;
+}
+
+.taktikal-lap-kotak {
+    width: 14px;
+    height: 10px;
+    border: 2px solid #c92a2a;
+    background: rgba(201, 42, 42, 0.18);
+}
+
+/* Tanda nomor/huruf yang sama dengan di peta */
+.taktikal-lap-tanda {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #1c3f6e;
+    color: #fff;
+    font-size: 8.5pt;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 20px;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.taktikal-lap h4 .taktikal-lap-tanda {
+    margin-right: 6px;
+}
+
+/* Tabel */
+.taktikal-lap-tabel {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 9.5pt;
+}
+
+.taktikal-lap-tabel thead {
+    display: table-header-group;
+}
+
+.taktikal-lap-tabel tr {
+    page-break-inside: avoid;
+}
+
+.taktikal-lap-tabel th {
+    padding: 5px 6px;
+    border-bottom: 1.5px solid #1c3f6e;
+    background: #eef2f6;
+    font-size: 8.5pt;
+    font-weight: 700;
+    color: #1c3f6e;
+    text-align: left;
+    text-transform: uppercase;
+}
+
+.taktikal-lap-tabel td {
+    padding: 5px 6px;
+    border-bottom: 1px solid #e3e8ee;
+    vertical-align: top;
+}
+
+.taktikal-lap-no {
+    width: 38px;
+    text-align: center !important;
+}
+
+.taktikal-lap-angka {
+    text-align: right !important;
+    white-space: nowrap;
+}
+
+.taktikal-lap-kecil {
+    font-size: 8.5pt;
+    color: #5d6b7a;
+}
+
+.taktikal-lap-blok-pos {
+    page-break-inside: avoid;
+}
+
+.taktikal-lap-lencana {
+    margin-left: 4px;
+    padding: 0 6px;
+    border-radius: 8px;
+    background: #eef2f6;
+    color: #5d6b7a;
+    font-size: 7.5pt;
+}
+
+.taktikal-lap-hadir {
+    font-weight: 600;
+    color: #2b7a3d;
+}
+
+.taktikal-lap-belum {
+    color: #b54708;
+}
+
+.taktikal-lap-kosong {
+    padding: 8px 10px;
+    background: #f6f8fa;
+    color: #5d6b7a;
+    font-style: italic;
+}
+
+/* Kepala dan kaki halaman */
+.taktikal-lap-kepala-hal {
+    font-size: 8pt;
+    color: #8a97a5;
+    text-align: right;
+}
+
+.taktikal-lap-kaki {
+    padding-top: 4px;
+    border-top: 1px solid #dde3ea;
+    font-size: 8pt;
+    color: #8a97a5;
+}
+
+.taktikal-lap-halaman {
+    float: right;
+}

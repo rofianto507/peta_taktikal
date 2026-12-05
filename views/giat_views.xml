@@ -130,6 +130,8 @@
                     <button name="action_batal" type="object" string="Batalkan"
                             invisible="state == 'batal'" confirm="Batalkan giat ini? Giat yang dibatalkan tidak bisa diaktifkan lagi."
                             groups="peta_taktikal.group_admin_satwil,peta_taktikal.group_admin"/>
+                    <button name="%(action_laporan_giat)d" type="action" string="Cetak Laporan" icon="fa-print"
+                            invisible="not id"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,siap"/>
                 </header>
                 <sheet>

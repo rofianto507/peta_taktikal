@@ -6,4 +6,5 @@ from . import test_dokumentasi
 from . import test_ponsel
 from . import test_dashboard
 from . import test_pengaturan
+from . import test_laporan
 from . import test_tampilan

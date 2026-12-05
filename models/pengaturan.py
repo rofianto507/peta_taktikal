@@ -12,6 +12,20 @@ PARAM_ESRI = 'peta_taktikal.kunci_esri'
 PARAM_THUNDERFOREST = 'peta_taktikal.kunci_thunderforest'
 # Sejak September 2026 ubin raster CARTO hanya dilayani dengan kunci
 PARAM_CARTO = 'peta_taktikal.kunci_carto'
+PARAM_PETA_LAPORAN = 'peta_taktikal.peta_laporan'
+
+# Nilai = nama peta dasar di _daftar_peta_dasar(). Penyedia berkunci hanya terpakai bila kuncinya diisi;
+# bila tidak, laporan memakai peta Jalan (OpenStreetMap).
+PILIHAN_PETA_LAPORAN = [
+    ('Jalan', 'Jalan (OpenStreetMap)'),
+    ('Satelit', 'Satelit (Esri)'),
+    ('Topografi', 'Topografi (OpenTopoMap)'),
+    ('CARTO Terang', 'CARTO Terang'),
+    ('CARTO Voyager', 'CARTO Voyager'),
+    ('MapTiler Jalan', 'MapTiler Jalan'),
+    ('MapTiler Satelit + Label', 'MapTiler Satelit + Label'),
+    ('Thunderforest Transportasi', 'Thunderforest Transportasi'),
+]
 
 OSM = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
 CARTO = OSM + ' &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>'
@@ -33,6 +47,8 @@ class ResConfigSettings(models.TransientModel):
     taktikal_kunci_esri = fields.Char('Kunci API ArcGIS', config_parameter=PARAM_ESRI)
     taktikal_kunci_thunderforest = fields.Char('Kunci API Thunderforest', config_parameter=PARAM_THUNDERFOREST)
     taktikal_kunci_carto = fields.Char('Kunci API CARTO', config_parameter=PARAM_CARTO)
+    taktikal_peta_laporan = fields.Selection(PILIHAN_PETA_LAPORAN, string='Peta Dasar Laporan PDF',
+                                             config_parameter=PARAM_PETA_LAPORAN, default='Jalan')
 
 
 class PetaDasar(models.AbstractModel):
@@ -45,6 +61,14 @@ class PetaDasar(models.AbstractModel):
         if not self.env.user.has_group('peta_taktikal.group_user'):
             raise AccessError('Peta dasar hanya untuk pengguna Peta Taktikal.')
         return self._daftar_peta_dasar()
+
+    @api.model
+    def _peta_dasar_laporan(self):
+        """Peta dasar untuk gambar peta laporan PDF: pilihan di Pengaturan, atau Jalan bila penyedianya
+        tidak tersedia (kunci API belum diisi)."""
+        daftar = self._daftar_peta_dasar()
+        nama = self.env['ir.config_parameter'].sudo().get_param(PARAM_PETA_LAPORAN) or 'Jalan'
+        return next((d for d in daftar if d['nama'] == nama), daftar[0])
 
     @api.model
     def _daftar_peta_dasar(self):

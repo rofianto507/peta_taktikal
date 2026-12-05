@@ -1,0 +1,130 @@
+"""Laporan PDF detail giat: identitas, peta (pos, rute, area), rute & area, pos, dan personel per pos.
+
+Isi laporan disusun di sini agar template QWeb tetap sederhana. Hak baca giat diperiksa dengan akun
+yang mencetak; nama personel BKO dari satwil lain dibaca dengan sudo seperti di dashboard.
+"""
+import base64
+import logging
+import re
+import string
+
+import pytz
+
+from odoo import api, fields, models
+
+from . import peta_statis
+from .bentuk import WARNA_BAWAAN
+
+_logger = logging.getLogger(__name__)
+
+ZONA_INDONESIA = ('Asia/Jakarta', 'Asia/Pontianak', 'Asia/Makassar', 'Asia/Jayapura')
+BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober',
+         'November', 'Desember']
+
+
+def label_bentuk(i):
+    """A, B, ..., Z, AA, AB, ... untuk rute/area di peta dan tabel."""
+    huruf = string.ascii_uppercase
+    return huruf[i] if i < 26 else huruf[i // 26 - 1] + huruf[i % 26]
+
+
+class LaporanGiat(models.AbstractModel):
+    _name = 'report.peta_taktikal.laporan_giat'
+    _description = 'Laporan Giat Pengamanan'
+
+    @api.model
+    def _get_report_values(self, docids, data=None):
+        giat = self.env['taktikal.giat'].browse(docids)
+        giat.check_access('read')
+        return {'doc_ids': docids, 'doc_model': 'taktikal.giat', 'docs': giat,
+                'laporan': {g.id: self._isi_laporan(g) for g in giat}}
+
+    # ── Format ───────────────────────────────────────────────────────────
+    @api.model
+    def _zona(self):
+        """Zona waktu Indonesia akun (WIB/WITA/WIT); akun dengan zona lain memakai WIB."""
+        tz = self.env.user.tz
+        return pytz.timezone(tz if tz in ZONA_INDONESIA else 'Asia/Jakarta')
+
+    @api.model
+    def _waktu(self, nilai, jam_saja=False):
+        """'6 Desember 2026 07.00' atau '07.00' di zona waktu akun."""
+        if not nilai:
+            return ''
+        lokal = pytz.utc.localize(nilai).astimezone(self._zona())
+        jam = '%02d.%02d' % (lokal.hour, lokal.minute)
+        return jam if jam_saja else '%d %s %d %s' % (lokal.day, BULAN[lokal.month - 1], lokal.year, jam)
+
+    @api.model
+    def _jadwal(self, giat):
+        mulai = pytz.utc.localize(giat.waktu_mulai).astimezone(self._zona())
+        selesai = pytz.utc.localize(giat.waktu_selesai).astimezone(self._zona())
+        akhir = self._waktu(giat.waktu_selesai, jam_saja=mulai.date() == selesai.date())
+        return '%s – %s %s' % (self._waktu(giat.waktu_mulai), akhir, mulai.tzname())
+
+    @api.model
+    def _label_pilihan(self, rec, kolom):
+        return dict(rec._fields[kolom]._description_selection(self.env)).get(rec[kolom], '')
+
+    # ── Isi ──────────────────────────────────────────────────────────────
+    @api.model
+    def _isi_laporan(self, giat):
+        bentuk = giat.bentuk_ids._data_peta()
+        for i, b in enumerate(bentuk):
+            b['label'] = label_bentuk(i)
+            # Warna dari isian pengguna dipakai di atribut style: hanya kode heksa yang diterima
+            if not re.fullmatch(r'#[0-9a-fA-F]{6}', b['warna'] or ''):
+                b['warna'] = WARNA_BAWAAN.get(b['jenis'], '#c92a2a')
+            b['jenis_label'] = 'Area Pengamanan' if b['jenis'] == 'area' else 'Rute'
+            b['ukuran'] = ('%s · keliling %s' % (b['luas'], b['panjang'])) if b['jenis'] == 'area' else b['panjang']
+
+        pos = []
+        for i, p in enumerate(giat.pos_ids, start=1):
+            anggota = []
+            for a in p.anggota_ids.sudo():
+                personel = a.personel_id
+                anggota.append({
+                    'nama': ' '.join(filter(None, [personel.pangkat, personel.name])),
+                    'nrp': personel.nrp, 'jabatan': personel.jabatan or '', 'satwil': personel.satwil_id.name,
+                    'tambahan': a.sumber == 'tambahan', 'hadir': a.hadir,
+                    'waktu_hadir': self._waktu(a.waktu_hadir, jam_saja=True),
+                })
+            pos.append({
+                'label': str(i), 'nama': p.name, 'tugas': p.tugas or '', 'keterangan': p.keterangan or '',
+                'lat': p.latitude, 'lng': p.longitude, 'radius_m': p.radius_m,
+                'koordinat': '%.6f, %.6f' % (p.latitude, p.longitude),
+                'jumlah_anggota': len(anggota), 'jumlah_hadir': sum(1 for a in anggota if a['hadir']),
+                'anggota': anggota,
+            })
+
+        personel, hadir = giat.jumlah_personel, giat.jumlah_hadir
+        return {
+            'jenis': self._label_pilihan(giat, 'jenis'),
+            'tahap': self._label_pilihan(giat, 'tahap'),
+            'tahap_kode': giat.tahap,
+            'jadwal': self._jadwal(giat),
+            'dicetak': self._waktu(fields.Datetime.now()),
+            'dicetak_oleh': self.env.user.name,
+            'rekap': [
+                ('Pos', giat.jumlah_pos), ('Personel', personel), ('Hadir', hadir),
+                ('Kehadiran', '%s%%' % (round(100 * hadir / personel) if personel else 0)),
+                ('Rute', sum(1 for b in bentuk if b['jenis'] == 'rute')),
+                ('Area', sum(1 for b in bentuk if b['jenis'] == 'area')),
+            ],
+            'bentuk': bentuk,
+            'pos': pos,
+            'peta': self._peta(pos, bentuk),
+        }
+
+    @api.model
+    def _peta(self, pos, bentuk):
+        """Gambar peta (data URI JPEG), atau '' bila tidak ada titik atau gambar gagal dibuat."""
+        titik_pos = [p for p in pos if p['lat'] or p['lng']]
+        if not titik_pos and not bentuk:
+            return ''
+        try:
+            gambar = peta_statis.gambar_peta(titik_pos, bentuk, self.env['taktikal.pengaturan']._peta_dasar_laporan())
+        except Exception:  # noqa: BLE001 - laporan tetap tercetak tanpa peta
+            _logger.exception('Gambar peta laporan gagal dibuat.')
+            return ''
+        return 'data:image/jpeg;base64,' + base64.b64encode(gambar).decode() if gambar else ''

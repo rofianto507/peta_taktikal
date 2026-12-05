@@ -37,6 +37,12 @@
                             </div>
                         </setting>
                     </block>
+                    <block title="Laporan" name="taktikal_laporan">
+                        <setting string="Peta dasar laporan PDF"
+                                 help="Peta dasar pada gambar peta di laporan giat. Penyedia berkunci hanya dipakai bila kuncinya sudah diisi; bila belum, laporan memakai peta Jalan (OpenStreetMap). Server perlu akses internet saat mencetak.">
+                            <field name="taktikal_peta_laporan"/>
+                        </setting>
+                    </block>
                 </app>
             </xpath>
         </field>

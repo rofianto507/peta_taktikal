@@ -25,6 +25,7 @@ Tahap A: satwil, satker, master personel, peran, dan hak akses.
         'views/satker_views.xml',
         'views/personel_views.xml',
         'views/res_users_views.xml',
+        'views/laporan_giat.xml',
         'views/giat_views.xml',
         'views/dokumentasi_views.xml',
         'views/ponsel_templates.xml',
@@ -49,6 +50,9 @@ Tahap A: satwil, satker, master personel, peran, dan hak akses.
             'peta_taktikal/static/src/dashboard/dashboard.xml',
             'peta_taktikal/static/src/dashboard/dashboard_grafik.js',
             'peta_taktikal/static/src/dashboard/dashboard.js',
+        ],
+        'web.report_assets_common': [
+            'peta_taktikal/static/src/laporan/laporan.css',
         ],
     },
     'demo': [
