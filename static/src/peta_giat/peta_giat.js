@@ -1,9 +1,10 @@
 /** @odoo-module **/
-// Widget peta giat di form giat: semua pos giat beserta lingkaran radius check-in.
-// Titik pos bisa digeser selama giat belum berlangsung (field titik_bisa_digeser):
-// - Draf: posisi diubah di form, tersimpan bersama giat saat Simpan;
-// - Siap/terjadwal: daftar pos terkunci, jadi posisi langsung disimpan ke pos.
-// Leaflet hanya dimuat bila belum ada: global L milik modul lain tidak boleh tertimpa.
+// Widget peta giat di form giat: pos (titik dan lingkaran radius) serta rute dan area pengamanan.
+// Aturan ubah mengikuti server (field titik_bisa_digeser):
+// - Draf: titik pos digeser di form dan tersimpan saat Simpan; rute/area bisa digambar, diubah, dihapus.
+// - Siap, sebelum check-in dibuka: titik pos dan garis rute/area masih bisa diubah, langsung disimpan.
+// Rute/area selalu langsung disimpan ke server; form disimpan dulu agar perubahan lain tidak hilang.
+// Leaflet dan Geoman hanya dimuat bila belum ada: global L milik modul lain tidak boleh tertimpa.
 
 import { Component, onMounted, onWillStart, onWillUnmount, useEffect, useRef } from "@odoo/owl";
 import { loadCSS, loadJS } from "@web/core/assets";
@@ -14,10 +15,35 @@ import { standardWidgetProps } from "@web/views/widgets/standard_widget_props";
 
 const LEAFLET_JS = "/peta_taktikal/static/lib/leaflet/leaflet.js";
 const LEAFLET_CSS = "/peta_taktikal/static/lib/leaflet/leaflet.css";
+const GEOMAN_JS = "/peta_taktikal/static/lib/geoman/leaflet-geoman.min.js";
+const GEOMAN_CSS = "/peta_taktikal/static/lib/geoman/leaflet-geoman.css";
 const UBIN = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
 const ATRIBUSI = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
 const BATAS_DIY = [[-8.21, 110.0], [-7.54, 110.85]];
 const WARNA = "#1c3f6e";
+export const WARNA_BENTUK = { rute: "#e8590c", area: "#c92a2a" };
+export const LABEL_BENTUK = { rute: "Rute", area: "Area" };
+
+/** Daftar titik [[lat, lng], ...] dari teks JSON koordinat; daftar kosong bila tidak valid. */
+export function bacaKoordinat(teks) {
+    try {
+        const titik = JSON.parse(teks || "[]");
+        return Array.isArray(titik) ? titik : [];
+    } catch {
+        return [];
+    }
+}
+
+/** Layer Leaflet untuk satu rute (garis) atau area (poligon). */
+export function buatLayerBentuk(L, bentuk, opsi = {}) {
+    const warna = bentuk.warna || WARNA_BENTUK[bentuk.jenis] || WARNA_BENTUK.rute;
+    const titik = bacaKoordinat(bentuk.koordinat);
+    const layer = bentuk.jenis === "area"
+        ? L.polygon(titik, { color: warna, weight: 2, fillColor: warna, fillOpacity: 0.15, ...opsi })
+        : L.polyline(titik, { color: warna, weight: 4, opacity: 0.85, ...opsi });
+    layer.bindTooltip(escape((LABEL_BENTUK[bentuk.jenis] || "") + ": " + (bentuk.nama || "")), { sticky: true });
+    return layer;
+}
 
 export class TaktikalPetaGiat extends Component {
     static template = "peta_taktikal.PetaGiat";
@@ -28,17 +54,23 @@ export class TaktikalPetaGiat extends Component {
         this.orm = useService("orm");
         this.notification = useService("notification");
         this.peta = null;
-        this.lapisan = new Map(); // id record pos -> { pin, lingkaran }
+        this.lapisanPos = new Map(); // kunci pos -> { pin, lingkaran }
+        this.lapisanBentuk = new Map(); // id rute/area -> { layer, gambar }
         this.kunciPaskan = null;
+        this.kunciKontrol = null;
 
         onWillStart(async () => {
             if (!window.L) {
                 await loadCSS(LEAFLET_CSS);
                 await loadJS(LEAFLET_JS);
             }
+            if (!window.L.PM) {
+                await loadCSS(GEOMAN_CSS);
+                await loadJS(GEOMAN_JS);
+            }
         });
         onMounted(() => this.buatPeta());
-        useEffect(() => this.perbarui(), () => [this.versi, this.bisaDigeser]);
+        useEffect(() => this.perbarui(), () => [this.versi, this.bisaDigeser, this.draf]);
         onWillUnmount(() => {
             this.pengamat?.disconnect();
             if (this.peta) {
@@ -48,15 +80,25 @@ export class TaktikalPetaGiat extends Component {
         });
     }
 
+    // ── Data dari form ────────────────────────────────────────────────────
+    // Kunci pakai id database agar layer tidak dibuat ulang saat form dimuat ulang
+    kunci(record) {
+        return record.resId || record.id;
+    }
+
     get posRecords() {
         return this.props.record.data.pos_ids?.records || [];
+    }
+
+    get bentukRecords() {
+        return this.props.record.data.bentuk_ids?.records || [];
     }
 
     get daftarPos() {
         return this.posRecords
             .filter((r) => r.data.latitude && r.data.longitude)
             .map((r) => ({
-                id: r.id,
+                id: this.kunci(r),
                 record: r,
                 nama: r.data.name || "",
                 titik: [r.data.latitude, r.data.longitude],
@@ -64,15 +106,35 @@ export class TaktikalPetaGiat extends Component {
             }));
     }
 
+    get daftarBentuk() {
+        return this.bentukRecords
+            .filter((r) => r.resId && bacaKoordinat(r.data.koordinat).length)
+            .map((r) => ({
+                id: r.resId,
+                nama: r.data.name || "",
+                jenis: r.data.jenis,
+                warna: r.data.warna || "",
+                koordinat: r.data.koordinat,
+            }));
+    }
+
     get bisaDigeser() {
         return Boolean(this.props.record.data.titik_bisa_digeser) && !this.props.readonly;
     }
 
-    // Dibaca template agar komponen digambar ulang saat data pos berubah
-    get versi() {
-        return this.daftarPos.map((p) => [p.id, p.nama, p.titik, p.radius].join(":")).join("|");
+    // Rute/area hanya bisa ditambah dan dihapus saat Draf
+    get draf() {
+        return this.props.record.data.state === "draft" && !this.props.readonly;
     }
 
+    // Dibaca template agar komponen digambar ulang saat data pos atau rute/area berubah
+    get versi() {
+        const pos = this.daftarPos.map((p) => [p.id, p.nama, p.titik, p.radius].join(":"));
+        const bentuk = this.daftarBentuk.map((b) => [b.id, b.nama, b.jenis, b.warna, b.koordinat].join(":"));
+        return pos.concat(bentuk).join("|");
+    }
+
+    // ── Peta ──────────────────────────────────────────────────────────────
     buatPeta() {
         const L = window.L;
         this.peta = L.map(this.petaRef.el, {
@@ -81,6 +143,9 @@ export class TaktikalPetaGiat extends Component {
         L.control.attribution({ prefix: false }).addAttribution(ATRIBUSI).addTo(this.peta);
         L.tileLayer(UBIN, { maxZoom: 19 }).addTo(this.peta);
         L.control.scale({ imperial: false }).addTo(this.peta);
+        this.peta.pm.setLang("id");
+        this.peta.on("pm:create", (ev) => this.tambahBentuk(ev));
+        this.peta.on("pm:remove", (ev) => this.hapusBentuk(ev.layer));
         // Tab notebook bisa tersembunyi saat dipasang: ukur ulang dan paskan saat tampil
         this.pengamat = new ResizeObserver(() => {
             if (!this.peta || !this.petaRef.el.clientHeight) {
@@ -99,32 +164,46 @@ export class TaktikalPetaGiat extends Component {
         if (!this.peta || !this.petaRef.el.clientHeight) {
             return;
         }
+        this.perbaruiPos();
+        this.perbaruiBentuk();
+        this.aturKontrol();
+        // Paskan saat pertama tampil atau saat pos ditambah/dihapus, bukan saat sesuatu digeser
+        const kunci = this.daftarPos.map((p) => p.id).join(",");
+        if (kunci !== this.kunciPaskan) {
+            this.kunciPaskan = kunci;
+            this.paskan();
+        }
+    }
+
+    perbaruiPos() {
         const L = window.L;
         const daftar = this.daftarPos;
-        const adaId = new Set(daftar.map((p) => p.id));
-        for (const [id, lapis] of this.lapisan) {
-            if (!adaId.has(id)) {
+        const ada = new Set(daftar.map((p) => p.id));
+        for (const [id, lapis] of this.lapisanPos) {
+            if (!ada.has(id)) {
                 lapis.pin.remove();
                 lapis.lingkaran.remove();
-                this.lapisan.delete(id);
+                this.lapisanPos.delete(id);
             }
         }
         for (const pos of daftar) {
-            let lapis = this.lapisan.get(pos.id);
+            let lapis = this.lapisanPos.get(pos.id);
             if (!lapis) {
+                // pmIgnore: pos tidak ikut alat gambar Geoman; titiknya digeser lewat pin sendiri
                 lapis = {
                     lingkaran: L.circle(pos.titik, {
                         radius: pos.radius, color: WARNA, weight: 2, fillColor: WARNA, fillOpacity: 0.12,
-                        interactive: false,
+                        interactive: false, pmIgnore: true,
                     }).addTo(this.peta),
                     pin: L.marker(pos.titik, {
                         icon: L.divIcon({ className: "taktikal-pin", iconSize: [18, 18], iconAnchor: [9, 9] }),
-                        keyboard: false,
+                        keyboard: false, pmIgnore: true,
                     }).addTo(this.peta),
                 };
+                const id = pos.id;
                 lapis.pin.on("drag", () => lapis.lingkaran.setLatLng(lapis.pin.getLatLng()));
-                lapis.pin.on("dragend", () => this.geser(pos.id, lapis.pin.getLatLng()));
-                this.lapisan.set(pos.id, lapis);
+                lapis.pin.on("dragend", () => this.geserPos(id, lapis.pin.getLatLng()));
+                this.lapisanPos.set(id, lapis);
             } else {
                 lapis.pin.setLatLng(pos.titik);
                 lapis.lingkaran.setLatLng(pos.titik);
@@ -133,54 +212,173 @@ export class TaktikalPetaGiat extends Component {
             lapis.pin.unbindTooltip().bindTooltip(escape(pos.nama), { direction: "top", offset: [0, -10] });
             lapis.pin.dragging[this.bisaDigeser ? "enable" : "disable"]();
         }
-        // Paskan saat pertama tampil atau saat pos ditambah/dihapus, bukan saat titik digeser
-        const kunci = daftar.map((p) => p.id).join(",");
-        if (kunci !== this.kunciPaskan) {
-            this.kunciPaskan = kunci;
-            this.paskan();
+    }
+
+    perbaruiBentuk() {
+        const L = window.L;
+        const daftar = this.daftarBentuk;
+        const ada = new Set(daftar.map((b) => b.id));
+        for (const [id, lapis] of this.lapisanBentuk) {
+            if (!ada.has(id)) {
+                lapis.layer.remove();
+                this.lapisanBentuk.delete(id);
+            }
         }
+        for (const bentuk of daftar) {
+            const gambar = [bentuk.nama, bentuk.jenis, bentuk.warna, bentuk.koordinat].join("|");
+            const lama = this.lapisanBentuk.get(bentuk.id);
+            if (lama && lama.gambar === gambar) {
+                continue;
+            }
+            lama?.layer.remove();
+            const layer = buatLayerBentuk(L, bentuk);
+            layer.taktikalBentukId = bentuk.id;
+            layer.on("pm:edit", () => this.ubahBentuk(bentuk.id, layer));
+            layer.addTo(this.peta);
+            this.lapisanBentuk.set(bentuk.id, { layer, gambar });
+        }
+    }
+
+    // Toolbar Geoman: gambar dan hapus hanya saat Draf; ubah garis selama titik bisa digeser
+    aturKontrol() {
+        const kunci = [this.draf, this.bisaDigeser].join();
+        if (kunci === this.kunciKontrol) {
+            return;
+        }
+        this.kunciKontrol = kunci;
+        const pm = this.peta.pm;
+        if (pm.globalEditModeEnabled()) {
+            pm.disableGlobalEditMode();
+        }
+        if (pm.globalRemovalModeEnabled()) {
+            pm.disableGlobalRemovalMode();
+        }
+        pm.disableDraw();
+        if (pm.controlsVisible()) {
+            pm.removeControls();
+        }
+        if (!this.bisaDigeser) {
+            return;
+        }
+        pm.addControls({
+            position: "topleft",
+            drawMarker: false, drawCircleMarker: false, drawCircle: false, drawRectangle: false, drawText: false,
+            cutPolygon: false, rotateMode: false, dragMode: false,
+            drawPolyline: this.draf, drawPolygon: this.draf, removalMode: this.draf, editMode: true,
+        });
     }
 
     paskan() {
         const L = window.L;
-        const lingkaran = [...this.lapisan.values()].map((l) => l.lingkaran);
-        if (!lingkaran.length) {
-            this.peta.fitBounds(BATAS_DIY);
-            return;
-        }
         const batas = L.latLngBounds([]);
-        lingkaran.forEach((l) => batas.extend(l.getBounds()));
-        this.peta.fitBounds(batas, { padding: [30, 30], maxZoom: 17 });
+        this.lapisanPos.forEach((l) => batas.extend(l.lingkaran.getBounds()));
+        this.lapisanBentuk.forEach((l) => batas.extend(l.layer.getBounds()));
+        if (batas.isValid()) {
+            this.peta.fitBounds(batas, { padding: [30, 30], maxZoom: 17 });
+        } else {
+            this.peta.fitBounds(BATAS_DIY);
+        }
     }
 
-    async geser(id, latlng) {
+    // Semua layer digambar ulang dari data form, mis. setelah penyimpanan gagal
+    gambarUlang() {
+        this.lapisanPos.forEach((l) => {
+            l.pin.remove();
+            l.lingkaran.remove();
+        });
+        this.lapisanBentuk.forEach((l) => l.layer.remove());
+        this.lapisanPos.clear();
+        this.lapisanBentuk.clear();
+        this.perbarui();
+    }
+
+    // ── Simpan ────────────────────────────────────────────────────────────
+    /** Simpan form, jalankan perubahan ke server, lalu muat ulang form. */
+    async jalankan(aksi, pesanBerhasil) {
+        const record = this.props.record;
+        try {
+            if (!(await record.save())) {
+                throw new Error("Lengkapi dan simpan data giat terlebih dahulu.");
+            }
+            await aksi();
+            await record.load();
+            if (pesanBerhasil) {
+                this.notification.add(pesanBerhasil, { type: "success" });
+            }
+        } catch (galat) {
+            const pesan = galat?.data?.message || galat?.message || "Perubahan peta gagal disimpan.";
+            this.notification.add(pesan, { type: "danger" });
+            this.gambarUlang();
+        }
+    }
+
+    titikLayer(layer) {
+        let titik = layer.getLatLngs();
+        // Poligon berisi cincin; yang dipakai cincin luar
+        while (Array.isArray(titik[0])) {
+            titik = titik[0];
+        }
+        return titik.map((p) => [Number(p.lat.toFixed(6)), Number(p.lng.toFixed(6))]);
+    }
+
+    async geserPos(id, latlng) {
         const pos = this.daftarPos.find((p) => p.id === id);
         if (!pos || !this.bisaDigeser) {
-            this.perbarui();
+            this.gambarUlang();
             return;
         }
         const titik = latlng.wrap();
         const nilai = { latitude: Number(titik.lat.toFixed(6)), longitude: Number(titik.lng.toFixed(6)) };
-        const record = this.props.record;
-        if (record.data.state === "draft") {
+        if (this.props.record.data.state === "draft") {
             await pos.record.update(nilai);
             return;
         }
-        try {
-            // Perubahan lain di form disimpan dulu agar tidak hilang saat data dimuat ulang
-            if (!(await record.save())) {
-                throw new Error("Simpan perubahan giat terlebih dahulu.");
+        await this.jalankan(
+            () => this.orm.write("taktikal.pos", [pos.record.resId], nilai),
+            "Titik " + pos.nama + " disimpan."
+        );
+    }
+
+    async tambahBentuk(ev) {
+        const jenis = ev.shape === "Polygon" ? "area" : "rute";
+        const koordinat = JSON.stringify(this.titikLayer(ev.layer));
+        ev.layer.remove();
+        await this.jalankan(async () => {
+            // Rute/area yang sudah ditambahkan di tab tetapi belum digambar diisi lebih dulu
+            const kosong = this.bentukRecords.find((r) => r.resId && r.data.jenis === jenis && !r.data.koordinat);
+            if (kosong) {
+                await this.orm.write("taktikal.bentuk", [kosong.resId], { koordinat });
+                return;
             }
-            await this.orm.write("taktikal.pos", [pos.record.resId], nilai);
-            await record.load();
-            this.notification.add("Titik " + pos.nama + " disimpan.", { type: "success" });
-        } catch (galat) {
-            const pesan = galat?.data?.message || galat?.message || "Titik pos gagal disimpan.";
-            this.notification.add(pesan, { type: "danger" });
-            const lapis = this.lapisan.get(id);
-            lapis?.pin.setLatLng(pos.titik);
-            lapis?.lingkaran.setLatLng(pos.titik);
+            const nomor = this.bentukRecords.filter((r) => r.data.jenis === jenis).length + 1;
+            await this.orm.create("taktikal.bentuk", [{
+                giat_id: this.props.record.resId, jenis, koordinat, name: LABEL_BENTUK[jenis] + " " + nomor,
+            }]);
+        }, LABEL_BENTUK[jenis] + " ditambahkan.");
+    }
+
+    async ubahBentuk(id, layer) {
+        const lapis = this.lapisanBentuk.get(id);
+        if (!lapis || !this.bisaDigeser) {
+            this.gambarUlang();
+            return;
         }
+        const koordinat = JSON.stringify(this.titikLayer(layer));
+        // Layer sudah berada di posisi baru: jangan dibuat ulang saat form dimuat ulang
+        const bentuk = this.daftarBentuk.find((b) => b.id === id);
+        if (bentuk) {
+            lapis.gambar = [bentuk.nama, bentuk.jenis, bentuk.warna, koordinat].join("|");
+        }
+        await this.jalankan(() => this.orm.write("taktikal.bentuk", [id], { koordinat }), "Rute/area disimpan.");
+    }
+
+    async hapusBentuk(layer) {
+        const id = layer.taktikalBentukId;
+        if (!id) {
+            return;
+        }
+        this.lapisanBentuk.delete(id);
+        await this.jalankan(() => this.orm.unlink("taktikal.bentuk", [id]), "Rute/area dihapus.");
     }
 }
 

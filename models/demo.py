@@ -18,6 +18,41 @@ PARAM_GIAT = 'peta_taktikal.cerita_giat_ids'
 WIB = pytz.timezone('Asia/Jakarta')
 # Urutan cerita; empat pertama tercatat dengan format lama (daftar id) pada database yang sudah ada
 CERITA = ('laga', 'vip', 'kampus', 'draf', 'unras', 'babarsari')
+# Contoh rute/area per cerita: (nama, jenis, keterangan, titik). Ditambahkan sekali per cerita;
+# cerita yang sudah mendapat contoh dicatat agar contoh yang dihapus tidak muncul lagi.
+PARAM_BENTUK = 'peta_taktikal.cerita_bentuk'
+BENTUK = {
+    'laga': [
+        ('Ring 1 Stadion', 'area', 'Area steril di sekeliling stadion.',
+         [[-7.7480, 110.4165], [-7.7480, 110.4210], [-7.7530, 110.4210], [-7.7530, 110.4165]]),
+        ('Jalur Keluar Suporter', 'rute', 'Arah keluar suporter tamu menuju Jalan Raya Tajem.',
+         [[-7.7497, 110.4183], [-7.7485, 110.4170], [-7.7470, 110.4150], [-7.7460, 110.4120]]),
+    ],
+    'vip': [
+        ('Rute Kunjungan VIP', 'rute', 'Malioboro sampai Titik Nol Kilometer.',
+         [[-7.7925, 110.3660], [-7.7960, 110.3659], [-7.7988, 110.3656], [-7.8013, 110.3647]]),
+        ('Area Steril Titik Nol', 'area', False,
+         [[-7.8005, 110.3638], [-7.8005, 110.3658], [-7.8022, 110.3658], [-7.8022, 110.3638]]),
+    ],
+    'kampus': [
+        ('Kawasan Kampus', 'area', 'Batas pengamanan kegiatan kampus.',
+         [[-7.7680, 110.3730], [-7.7680, 110.3850], [-7.7790, 110.3850], [-7.7790, 110.3730]]),
+    ],
+    'draf': [
+        ('Rute Patroli Gejayan–Babarsari', 'rute', 'Patroli bermotor malam tahun baru.',
+         [[-7.7745, 110.3900], [-7.7770, 110.3950], [-7.7790, 110.4050], [-7.7766, 110.4140]]),
+    ],
+    'unras': [
+        ('Area Aksi Massa', 'area', 'Batas massa aksi di depan gedung DPRD.',
+         [[-7.7895, 110.3652], [-7.7895, 110.3668], [-7.7915, 110.3668], [-7.7915, 110.3652]]),
+        ('Jalur Pengalihan Arus', 'rute', False,
+         [[-7.7878, 110.3676], [-7.7870, 110.3700], [-7.7900, 110.3720]]),
+    ],
+    'babarsari': [
+        ('Rute Patroli Seturan–Babarsari', 'rute', False,
+         [[-7.7700, 110.4090], [-7.7730, 110.4100], [-7.7766, 110.4140], [-7.7790, 110.4160]]),
+    ],
+}
 
 
 def _foto(judul):
@@ -110,6 +145,22 @@ class Demo(models.AbstractModel):
             if kunci not in tercatat:
                 tercatat[kunci] = getattr(self, '_cerita_' + kunci)(c).id
         self.env['ir.config_parameter'].sudo().set_param(PARAM_GIAT, json.dumps(tercatat))
+        self._muat_bentuk(tercatat)
+
+    @api.model
+    def _muat_bentuk(self, tercatat):
+        """Tambahkan contoh rute/area ke giat cerita yang belum pernah mendapatkannya."""
+        Param = self.env['ir.config_parameter'].sudo()
+        sudah = set(json.loads(Param.get_param(PARAM_BENTUK) or '[]'))
+        Bentuk = self.env['taktikal.bentuk'].sudo()
+        for kunci, daftar in BENTUK.items():
+            if kunci in sudah or kunci not in tercatat:
+                continue
+            Bentuk.create([{'giat_id': tercatat[kunci], 'sequence': i, 'name': nama, 'jenis': jenis,
+                            'keterangan': ket, 'koordinat': json.dumps(titik)}
+                           for i, (nama, jenis, ket, titik) in enumerate(daftar)])
+            sudah.add(kunci)
+        Param.set_param(PARAM_BENTUK, json.dumps(sorted(sudah)))
 
     # ── Cerita ───────────────────────────────────────────────────────────
     @api.model
