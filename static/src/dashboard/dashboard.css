@@ -603,29 +603,223 @@
 }
 
 /* Popup pos di peta */
+/* ── Popup pos ── */
+.taktikal-popup-bungkus .leaflet-popup-content-wrapper {
+    padding: 0;
+    overflow: hidden;
+    border-radius: 10px;
+    box-shadow: 0 6px 24px rgba(18, 53, 91, 0.22);
+}
+
+.taktikal-popup-bungkus .leaflet-popup-content {
+    width: 290px !important;
+    margin: 0;
+    line-height: 1.4;
+}
+
+.taktikal-popup-bungkus .leaflet-popup-close-button {
+    top: 6px !important;
+    right: 6px !important;
+    color: #fff !important;
+}
+
 .taktikal-popup {
-    font-size: 13px;
+    font-size: 12.5px;
+    color: #243444;
+}
+
+.taktikal-popup-kepala {
+    padding: 12px 34px 10px 14px;
+    background: var(--taktikal-warna);
+    color: #fff;
+}
+
+.taktikal-popup-status {
+    display: inline-flex;
+    gap: 5px;
+    align-items: center;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.22);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.taktikal-popup-status i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #fff;
 }
 
 .taktikal-popup-judul {
-    font-weight: 600;
-    font-size: 14px;
+    margin-top: 6px;
+    font-size: 15px;
+    font-weight: 700;
 }
 
-.taktikal-popup-sub {
-    color: #5d6b7a;
+.taktikal-popup-tugas {
+    opacity: 0.9;
+}
+
+.taktikal-popup-isi {
+    padding: 12px 14px 10px;
+}
+
+.taktikal-popup-angka {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+}
+
+.taktikal-popup-angka div {
+    padding: 6px 4px;
+    border-radius: 6px;
+    background: #f3f6f8;
+    text-align: center;
+}
+
+.taktikal-popup-angka b {
+    display: block;
+    font-size: 16px;
+    color: #12355b;
+}
+
+.taktikal-popup-angka small {
+    color: #6b7c8d;
+}
+
+.taktikal-popup-batang {
+    height: 6px;
+    margin: 10px 0 8px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: #e6ecf1;
+}
+
+.taktikal-popup-batang i {
+    display: block;
+    height: 100%;
+    background: var(--taktikal-warna);
+}
+
+.taktikal-popup-baris {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin-top: 4px;
+    color: #4a5b6c;
+}
+
+.taktikal-popup-baris .fa {
+    width: 14px;
+    color: #8496a8;
+    text-align: center;
+}
+
+.taktikal-popup-baris span {
+    margin-left: auto;
+    color: #8496a8;
+    font-size: 11.5px;
 }
 
 .taktikal-popup-label {
-    margin-top: 6px;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin: 12px 0 6px;
+    font-weight: 700;
+    color: #12355b;
+}
+
+.taktikal-popup-label span {
+    padding: 0 7px;
+    border-radius: 999px;
+    background: #fde8dc;
+    color: #b54708;
+    font-size: 11px;
+}
+
+.taktikal-popup-personel {
+    max-height: 150px;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+    scrollbar-width: thin;
+}
+
+.taktikal-popup-personel li {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 5px 0;
+    border-top: 1px solid #eef2f5;
+}
+
+.taktikal-popup-personel b {
+    display: block;
     font-weight: 600;
 }
 
-.taktikal-popup ul {
-    margin: 2px 0 0;
-    padding-left: 16px;
+.taktikal-popup-personel small {
+    color: #8496a8;
 }
 
-.taktikal-popup li span {
-    color: #5d6b7a;
+.taktikal-popup-inisial {
+    display: inline-flex;
+    flex: 0 0 28px;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #e6ecf1;
+    color: #12355b;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.taktikal-popup-lengkap {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin-top: 10px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: #e7f4ea;
+    color: #2b7a3d;
+    font-weight: 600;
+}
+
+.taktikal-popup-kaki {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 8px 14px;
+    border-top: 1px solid #eef2f5;
+    background: #f8fafb;
+}
+
+.taktikal-popup-kaki span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    color: #6b7c8d;
+    font-size: 11.5px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.taktikal-popup-kaki button {
+    flex: 0 0 auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #1f6fb2;
+    font-weight: 600;
+}
+
+.taktikal-popup-kaki button:hover {
+    text-decoration: underline;
 }
