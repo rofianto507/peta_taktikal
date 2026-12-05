@@ -79,6 +79,53 @@ class Dashboard(models.AbstractModel):
                 ('waktu_selesai', '>=', awal.astimezone(pytz.utc).replace(tzinfo=None))]
 
     @api.model
+    def _tren(self, giat, periode, now):
+        """Jumlah check-in dan personel hadir per jam (rentang hingga 48 jam) atau per hari (WIB)."""
+        if periode == 'berlangsung':
+            if not giat:
+                return {'satuan': 'jam', 'label': [], 'checkin': [], 'hadir': []}
+            awal, akhir = min(giat.mapped('waktu_mulai')) - BUKA_SEBELUM, now
+        else:
+            hari = {'hari_ini': 1, '7_hari': 7, '30_hari': 30}[periode]
+            hari_ini = pytz.utc.localize(now).astimezone(ZONA).date()
+            awal = ZONA.localize(datetime.combine(hari_ini - timedelta(days=hari - 1), time.min)) \
+                .astimezone(pytz.utc).replace(tzinfo=None)
+            akhir = now if hari == 1 else awal + timedelta(days=hari) - timedelta(seconds=1)
+        per_jam = akhir - awal <= timedelta(hours=48)
+
+        def ember(waktu):
+            lokal = pytz.utc.localize(waktu).astimezone(ZONA)
+            return lokal.replace(minute=0, second=0, microsecond=0) if per_jam else lokal.date()
+
+        # Daftar ember berurutan dari awal sampai akhir rentang
+        daftar, langkah, ini = [], timedelta(hours=1) if per_jam else timedelta(days=1), ember(awal)
+        batas = ember(akhir)
+        while ini <= batas and len(daftar) < 100:
+            daftar.append(ini)
+            ini = ZONA.normalize(ini + langkah) if per_jam else ini + langkah
+        urutan = {e: i for i, e in enumerate(daftar)}
+        checkin, hadir = [0] * len(daftar), [0] * len(daftar)
+        for c in self.env['taktikal.checkin'].search([('giat_id', 'in', giat.ids)]):
+            i = urutan.get(ember(c.waktu))
+            if i is not None:
+                checkin[i] += 1
+        # Waktu hadir dibaca dengan sudo hanya untuk dihitung (anggota BKO dari satwil lain)
+        for a in giat.pos_ids.anggota_ids.sudo().filtered('waktu_hadir'):
+            i = urutan.get(ember(a.waktu_hadir))
+            if i is not None:
+                hadir[i] += 1
+        bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
+        lintas_hari = per_jam and len({e.date() for e in daftar}) > 1
+
+        def label(e):
+            tanggal = '%d %s' % (e.day, bulan[e.month - 1])
+            if not per_jam:
+                return tanggal
+            return '%s %02d.00' % (tanggal, e.hour) if lintas_hari else '%02d.00' % e.hour
+        return {'satuan': 'jam' if per_jam else 'hari', 'label': [label(e) for e in daftar],
+                'checkin': checkin, 'hadir': hadir}
+
+    @api.model
     def data(self, periode='berlangsung', satwil_id=False, giat_id=False):
         cakupan = self._satwil_cakupan()
         domain = [('state', '=', 'siap'), ('active', '=', True)] + self._domain_periode(periode)
@@ -126,15 +173,17 @@ class Dashboard(models.AbstractModel):
         hadir = sum(g.jumlah_hadir for g in giat)
         return {
             'waktu_server': utc(fields.Datetime.now()),
+            'tren': self._tren(giat, periode, fields.Datetime.now()),
             'kartu': {'giat': len(giat), 'pos': len(pos), 'personel': personel, 'hadir': hadir,
                       'persen': persen(hadir, personel)},
             'pilihan_giat': [{'id': g.id, 'nama': '%s · %s' % (g.code, g.name)} for g in semua_giat],
             'pos': data_pos,
-            'rekap': sorted(({'satwil_id': s.id, 'satwil': s.complete_name, **b,
+            'rekap': sorted(({'satwil_id': s.id, 'satwil': s.complete_name, 'nama': s.name,
+                              'induk': s.parent_id.complete_name or '', **b,
                               'persen': persen(b['hadir'], b['personel'])} for s, b in rekap.items()),
                             key=lambda b: b['satwil']),
             'giat': [{'id': g.id, 'kode': g.code, 'nama': g.name, 'satwil': g.satwil_id.name,
-                      'tahap': tahap.get(g.tahap, ''), 'mulai': utc(g.waktu_mulai), 'selesai': utc(g.waktu_selesai),
+                      'tahap': tahap.get(g.tahap, ''), 'tahap_kode': g.tahap, 'mulai': utc(g.waktu_mulai), 'selesai': utc(g.waktu_selesai),
                       'pos': g.jumlah_pos, 'personel': g.jumlah_personel, 'hadir': g.jumlah_hadir,
                       'persen': persen(g.jumlah_hadir, g.jumlah_personel)} for g in giat],
         }

@@ -11,15 +11,15 @@ import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { escape } from "@web/core/utils/strings";
 import { standardActionServiceProps } from "@web/webclient/actions/action_service";
+import { GRAFIK, LABEL_STATUS, WARNA_STATUS } from "./dashboard_grafik";
 
 const LEAFLET_JS = "/peta_taktikal/static/lib/leaflet/leaflet.js";
 const LEAFLET_CSS = "/peta_taktikal/static/lib/leaflet/leaflet.css";
+const ECHARTS_JS = "/peta_taktikal/static/lib/echarts/echarts.min.js";
 const UBIN = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
 const ATRIBUSI = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
 const PUSAT_DIY = [-7.8754, 110.4262];
 const SEGAR_MS = 60000;
-export const WARNA_STATUS = { belum: "#868e96", sebagian: "#e8590c", lengkap: "#2b8a3e" };
-export const LABEL_STATUS = { belum: "Belum check-in", sebagian: "Sebagian hadir", lengkap: "Lengkap" };
 
 export class TaktikalDashboard extends Component {
     static template = "peta_taktikal.Dashboard";
@@ -29,10 +29,14 @@ export class TaktikalDashboard extends Component {
         this.orm = useService("orm");
         this.action = useService("action");
         this.petaRef = useRef("peta");
+        this.akarRef = useRef("akar");
         this.peta = null;
         this.lapisan = null;
         this.warna = WARNA_STATUS;
         this.labelStatus = LABEL_STATUS;
+        this.daftarGrafik = GRAFIK;
+        this.grafik = new Map();
+        this.grafikTerisi = new Set();
         this.state = useState({
             pilihan: null,
             data: null,
@@ -48,10 +52,15 @@ export class TaktikalDashboard extends Component {
                 await loadCSS(LEAFLET_CSS);
                 await loadJS(LEAFLET_JS);
             }
+            // ECharts juga dipakai modul lain: dimuat hanya bila belum ada
+            if (!window.echarts) {
+                await loadJS(ECHARTS_JS);
+            }
             this.state.pilihan = await this.orm.call("taktikal.dashboard", "pilihan", []);
         });
         onMounted(() => {
             this.buatPeta();
+            this.buatGrafik();
             this.muat(true);
             this.pewaktu = setInterval(() => {
                 // Hanya saat memantau giat yang sedang berlangsung dan tab sedang dilihat
@@ -69,6 +78,7 @@ export class TaktikalDashboard extends Component {
                 this.peta.remove();
                 this.peta = null;
             }
+            this.bongkarGrafik();
         });
     }
 
@@ -112,6 +122,7 @@ export class TaktikalDashboard extends Component {
                 this.state.giat_id = 0;
             }
             this.gambarPeta(paskan);
+            this.gambarGrafik();
         } catch (galat) {
             if (nomor === this.urutan) {
                 this.state.gagal = (galat.data && galat.data.message) || "Data dashboard gagal dimuat.";
@@ -148,6 +159,71 @@ export class TaktikalDashboard extends Component {
 
     waktu(utc) {
         return utc ? formatDateTime(deserializeDateTime(utc)) : "";
+    }
+
+    // Jadwal ringkas: "5 Des 09.30 – 14.30", atau dengan tanggal di kedua sisi bila beda hari
+    jadwal(g) {
+        const mulai = deserializeDateTime(g.mulai);
+        const selesai = deserializeDateTime(g.selesai);
+        const tanggal = (t) => t.toFormat("d LLL");
+        const jam = (t) => t.toFormat("HH.mm");
+        if (mulai.hasSame(selesai, "day")) {
+            return tanggal(mulai) + " " + jam(mulai) + " – " + jam(selesai);
+        }
+        return tanggal(mulai) + " " + jam(mulai) + " – " + tanggal(selesai) + " " + jam(selesai);
+    }
+
+    // ── Grafik ───────────────────────────────────────────────────────────
+    buatGrafik() {
+        // Grafik mengikuti ukuran wadahnya; wadah memakai contain: size agar tidak membesar sendiri
+        this.pengamatGrafik = new ResizeObserver((daftar) => {
+            for (const satu of daftar) {
+                const grafik = this.grafik.get(satu.target.dataset.grafik);
+                if (grafik) {
+                    grafik.resize();
+                }
+            }
+        });
+        for (const el of this.akarRef.el.querySelectorAll("[data-grafik]")) {
+            this.grafik.set(el.dataset.grafik, window.echarts.init(el));
+            this.pengamatGrafik.observe(el);
+        }
+    }
+
+    gambarGrafik() {
+        for (const satu of this.daftarGrafik) {
+            const grafik = this.grafik.get(satu.kode);
+            if (!grafik) {
+                continue;
+            }
+            if (satu.kosong(this.state.data)) {
+                grafik.clear();
+                this.grafikTerisi.delete(satu.kode);
+            } else {
+                grafik.setOption(satu.opsi(this.state.data), this.grafikTerisi.has(satu.kode)
+                    ? { replaceMerge: ["series"] } : { notMerge: true });
+                this.grafikTerisi.add(satu.kode);
+            }
+        }
+    }
+
+    bongkarGrafik() {
+        if (this.pengamatGrafik) {
+            this.pengamatGrafik.disconnect();
+        }
+        for (const grafik of this.grafik.values()) {
+            grafik.dispose();
+        }
+        this.grafik.clear();
+        this.grafikTerisi.clear();
+    }
+
+    grafikKosong(satu) {
+        return Boolean(this.state.data) && satu.kosong(this.state.data);
+    }
+
+    judulGrafik(satu) {
+        return this.state.data ? satu.judul(this.state.data) : "";
     }
 
     // ── Peta ─────────────────────────────────────────────────────────────

@@ -139,33 +139,190 @@
     vertical-align: -1px;
 }
 
-.taktikal-dasbor-tabel {
+/* ── Panel grafik dan tabel: 2 kolom, panel "lebar" memenuhi baris ── */
+.taktikal-dasbor-grid {
     display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    gap: 16px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    transition: opacity 0.15s;
 }
 
-@media (max-width: 991px) {
-    .taktikal-dasbor-tabel {
+@media (max-width: 1100px) {
+    .taktikal-dasbor-grid {
         grid-template-columns: minmax(0, 1fr);
     }
 }
 
-.taktikal-dasbor-tabel section {
-    padding: 12px 16px;
-    background: #fff;
-    border: 1px solid #dde3ea;
+.taktikal-dasbor .taktikal-panel {
+    min-width: 0;
+    padding: 12px;
     border-radius: 8px;
-    overflow-x: auto;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(18, 53, 91, 0.12);
 }
 
-.taktikal-dasbor-tabel h3 {
-    font-size: 1rem;
-    margin-bottom: 8px;
+.taktikal-dasbor .taktikal-lebar {
+    grid-column: 1 / -1;
 }
 
-.taktikal-dasbor .taktikal-baris-klik {
-    cursor: pointer;
+.taktikal-dasbor .taktikal-panel h3 {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin: 0 0 10px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #12355b;
+}
+
+.taktikal-dasbor .taktikal-lencana-jumlah {
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: #e6ecf2;
+    color: #12355b;
+    font-size: 11px;
+}
+
+.taktikal-dasbor .taktikal-wadah-grafik {
+    position: relative;
+}
+
+.taktikal-dasbor .taktikal-grafik {
+    width: 100%;
+    height: 260px;
+    /* Tanpa ini kanvas ikut menentukan ukuran wadahnya dan bisa membesar terus */
+    contain: size;
+}
+
+.taktikal-dasbor .taktikal-kosong {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    color: #9aa5b1;
+    font-size: 12.5px;
+}
+
+.taktikal-dasbor .taktikal-kosong-blok {
+    position: static;
+    min-height: 120px;
+}
+
+/* ── Tabel ── */
+.taktikal-dasbor .taktikal-gulir {
+    max-height: 360px;
+    overflow: auto;
+}
+
+.taktikal-dasbor .taktikal-tabel {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+}
+
+.taktikal-dasbor .taktikal-tabel th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 6px 8px;
+    border-bottom: 1px solid #cbd2d9;
+    background: #fff;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #52606d;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.taktikal-dasbor .taktikal-tabel td {
+    padding: 7px 8px;
+    border-bottom: 1px solid #eef2f4;
+    vertical-align: middle;
+}
+
+.taktikal-dasbor .taktikal-tabel .taktikal-kanan {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.taktikal-dasbor .taktikal-tabel .taktikal-klik:hover td {
+    background: #f1f6fb;
+}
+
+.taktikal-dasbor .taktikal-tabel button {
+    display: block;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #12355b;
+    text-align: left;
+}
+
+.taktikal-dasbor .taktikal-tabel button strong {
+    display: block;
+    font-weight: 600;
+}
+
+.taktikal-dasbor .taktikal-tabel button small {
+    color: #7b8794;
+}
+
+.taktikal-dasbor .taktikal-jadwal {
+    white-space: nowrap;
+    color: #52606d;
+}
+
+/* Kehadiran: batang kecil dan angka */
+.taktikal-dasbor .taktikal-kehadiran {
+    width: 150px;
+    min-width: 130px;
+}
+
+.taktikal-dasbor .taktikal-batang {
+    height: 6px;
+    margin-bottom: 3px;
+    border-radius: 3px;
+    background: #e9eef2;
+    overflow: hidden;
+}
+
+.taktikal-dasbor .taktikal-batang i {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    background: #2b8a3e;
+}
+
+.taktikal-dasbor .taktikal-kehadiran span {
+    font-size: 11.5px;
+    color: #52606d;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Lencana tahap giat */
+.taktikal-dasbor .taktikal-tahap {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    background: #e9eef2;
+    color: #52606d;
+}
+
+.taktikal-dasbor .taktikal-tahap-berlangsung {
+    background: #e3f4e8;
+    color: #1e6b31;
+}
+
+.taktikal-dasbor .taktikal-tahap-terjadwal {
+    background: #e3eefa;
+    color: #1c4f8a;
 }
 
 /* Popup pos di peta */

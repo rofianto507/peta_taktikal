@@ -60,7 +60,7 @@ class TestTampilan(HttpCase):
     pastikan(judul.textContent === %(nama)s, 'Judul popup: ' + judul.textContent);
     pastikan(!judul.querySelector('b, img') && !window.taktikalDisusupi, 'HTML di nama pos ikut dijalankan');
     pastikan(document.querySelectorAll('.taktikal-popup li').length === 2, 'Daftar belum hadir');
-    const giat = document.querySelector('.taktikal-dasbor-tabel tbody tr td div');
+    const giat = document.querySelectorAll('.taktikal-tabel')[1].querySelector('tbody button strong');
     pastikan(giat.textContent === 'Giat <i>Tampil</i>' && !giat.querySelector('i'), 'Nama giat di tabel');
     console.log('test successful');
 })().catch((e) => console.error(e.message));

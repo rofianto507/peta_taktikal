@@ -91,6 +91,16 @@ class TestDashboard(TransactionCase):
                          (3, 66.7))
         self.assertEqual(rekap['Polda Uji / Polres Uji A / Polsek Uji A1']['hadir'], 0)
 
+    def test_tren_checkin(self):
+        tren = self.data(self.pimpinan_a)['tren']
+        self.assertEqual(tren['satuan'], 'jam')
+        self.assertEqual(len(tren['label']), len(tren['checkin']))
+        # Dua check-in (Giat A dan Giat A1) dan dua personel hadir (Pos Lengkap)
+        self.assertEqual((sum(tren['checkin']), sum(tren['hadir'])), (2, 2))
+        tren_30 = self.data(self.pimpinan_a, periode='30_hari')['tren']
+        self.assertEqual((tren_30['satuan'], len(tren_30['label'])), ('hari', 30))
+        self.assertEqual(sum(tren_30['checkin']), 2)
+
     def test_cakupan_dan_filter_satwil(self):
         pilihan = {s['id'] for s in self.env['taktikal.dashboard'].with_user(self.pimpinan_a).pilihan()['satwil']}
         # Satwil akun sendiri tidak diulang: sudah diwakili pilihan teratas (seluruh cakupan)
