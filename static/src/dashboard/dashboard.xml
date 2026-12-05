@@ -46,14 +46,22 @@
                 </section>
 
                 <!-- Peta: selalu ada di DOM agar Leaflet bisa dipasang saat komponen dipasang -->
-                <div class="taktikal-dasbor-bingkai">
-                    <div class="taktikal-dasbor-peta" t-ref="peta"/>
-                    <div class="taktikal-dasbor-legenda">
-                        <t t-foreach="['belum', 'sebagian', 'lengkap']" t-as="st" t-key="st">
-                            <span><i t-attf-style="background: {{ warna[st] }}"/><t t-esc="labelStatus[st]"/></span>
-                        </t>
+                <section class="taktikal-panel">
+                    <div class="taktikal-peta-kepala">
+                        <h3>Peta Pos</h3>
+                        <ul class="taktikal-legenda">
+                            <li t-foreach="['lengkap', 'sebagian', 'belum']" t-as="st" t-key="st">
+                                <i t-attf-style="background: {{ warna[st] }}"/>
+                                <span t-esc="labelStatus[st]"/>
+                                <b t-if="state.data" t-esc="jumlahStatus[st]"/>
+                            </li>
+                        </ul>
                     </div>
-                </div>
+                    <div class="taktikal-dasbor-bingkai">
+                        <div class="taktikal-dasbor-peta" t-ref="peta"/>
+                        <div t-if="state.memuat" class="taktikal-memuat">Memuat...</div>
+                    </div>
+                </section>
 
                 <!-- Grafik: wadah selalu ada agar grafik dipasang sekali saat komponen tampil -->
                 <div class="taktikal-dasbor-grid" t-att-class="{ 'taktikal-redup': state.memuat and state.data }">

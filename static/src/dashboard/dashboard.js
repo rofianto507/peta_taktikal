@@ -19,6 +19,8 @@ const ECHARTS_JS = "/peta_taktikal/static/lib/echarts/echarts.min.js";
 const UBIN = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
 const ATRIBUSI = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
 const PUSAT_DIY = [-7.8754, 110.4262];
+// Batas wilayah DIY: tampilan awal bila tidak ada pos
+const BATAS_DIY = [[-8.21, 110.0], [-7.54, 110.85]];
 const SEGAR_MS = 60000;
 
 export class TaktikalDashboard extends Component {
@@ -83,13 +85,18 @@ export class TaktikalDashboard extends Component {
     }
 
     // ── Kartu KPI: judul, angka, rincian (struktur sama dengan dashboard Jogja Guyub) ──
+    get jumlahStatus() {
+        const status = { belum: 0, sebagian: 0, lengkap: 0 };
+        for (const p of this.state.data.pos) {
+            status[p.status] += 1;
+        }
+        return status;
+    }
+
     get kartu() {
         const d = this.state.data;
         const k = d.kartu;
-        const status = { belum: 0, sebagian: 0, lengkap: 0 };
-        for (const p of d.pos) {
-            status[p.status] += 1;
-        }
+        const status = this.jumlahStatus;
         return [
             { kode: "giat", judul: "Giat", nilai: k.giat,
               rinci: k.giat ? "di " + d.rekap.length + " satwil" : "Tidak ada giat" },
@@ -126,6 +133,7 @@ export class TaktikalDashboard extends Component {
         } catch (galat) {
             if (nomor === this.urutan) {
                 this.state.gagal = (galat.data && galat.data.message) || "Data dashboard gagal dimuat.";
+                this.petaRef.el.classList.add("taktikal-siap");
             }
         } finally {
             if (nomor === this.urutan) {
@@ -233,6 +241,7 @@ export class TaktikalDashboard extends Component {
         L.control.attribution({ prefix: false }).addAttribution(ATRIBUSI).addTo(this.peta);
         L.tileLayer(UBIN, { maxZoom: 19 }).addTo(this.peta);
         this.peta.setView(PUSAT_DIY, 10);
+        L.control.scale({ imperial: false, position: "bottomleft" }).addTo(this.peta);
         this.lapisan = L.layerGroup().addTo(this.peta);
         this.pengamat = new ResizeObserver(() => {
             if (this.peta) {
@@ -284,6 +293,7 @@ export class TaktikalDashboard extends Component {
                 .addTo(this.lapisan);
             // Titik tetap terlihat walaupun peta diperkecil sampai lingkaran radius tidak tampak
             const penanda = L.circleMarker(titik, { radius: 8, color: "#fff", weight: 2, fillColor: warna, fillOpacity: 1 })
+                .bindTooltip(escape(p.nama) + " · " + p.hadir + "/" + p.anggota, { direction: "top", offset: [0, -8] })
                 .bindPopup(this.isiPopup(p), { maxWidth: 280, maxHeight: 260 })
                 .on("popupopen", () => { this.popupPos = p.id; })
                 .on("popupclose", () => { if (this.popupPos === p.id) { this.popupPos = null; } })
@@ -300,9 +310,11 @@ export class TaktikalDashboard extends Component {
             if (batas.length) {
                 this.peta.fitBounds(L.latLngBounds(batas).pad(0.2), { maxZoom: 16 });
             } else {
-                this.peta.setView(PUSAT_DIY, 10);
+                this.peta.fitBounds(BATAS_DIY);
             }
         }
+        // Peta ditampilkan setelah posisinya tepat, agar tidak terlihat melompat
+        this.petaRef.el.classList.add("taktikal-siap");
     }
 }
 

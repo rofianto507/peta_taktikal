@@ -103,40 +103,108 @@
     }
 }
 
+/* ── Peta pos: panel yang sama dengan grafik, legenda berisi jumlah per status ── */
+.taktikal-dasbor .taktikal-peta-kepala {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+.taktikal-dasbor .taktikal-peta-kepala h3 {
+    margin: 0;
+}
+
+.taktikal-dasbor .taktikal-legenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 12px;
+    color: #52606d;
+}
+
+.taktikal-dasbor .taktikal-legenda li {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+
+.taktikal-dasbor .taktikal-legenda i {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+}
+
+.taktikal-dasbor .taktikal-legenda b {
+    color: #12355b;
+    font-variant-numeric: tabular-nums;
+}
+
 .taktikal-dasbor-bingkai {
     position: relative;
     /* Mengurung z-index Leaflet agar tidak menutupi menu dan dialog Odoo */
     isolation: isolate;
-    background: #fff;
-    border: 1px solid #dde3ea;
-    border-radius: 8px;
+    border-radius: 6px;
     overflow: hidden;
 }
 
 /* Modul lain di database yang sama bisa memaksa ukuran semua .leaflet-container dengan !important */
 .taktikal-dasbor-bingkai .taktikal-dasbor-peta.leaflet-container {
     width: 100% !important;
-    height: clamp(360px, calc(100vh - 380px), 620px) !important;
-    border-radius: 0;
+    /* Mengisi sisa layar agar kartu dan peta terlihat bersamaan */
+    height: clamp(340px, calc(100vh - 330px), 640px) !important;
+    border-radius: 6px;
+    background: #fafbfc;
     z-index: 0;
 }
 
-.taktikal-dasbor-legenda {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 16px;
-    padding: 8px 12px;
-    font-size: 0.875rem;
-    border-top: 1px solid #dde3ea;
+/* Peta tampil setelah posisinya tepat */
+.taktikal-dasbor .taktikal-dasbor-peta {
+    opacity: 0;
+    transition: opacity 0.5s ease-out;
 }
 
-.taktikal-dasbor-legenda i {
-    display: inline-block;
-    width: 12px;
-    height: 12px;
-    margin-right: 6px;
-    border-radius: 50%;
-    vertical-align: -1px;
+.taktikal-dasbor .taktikal-dasbor-peta.taktikal-siap {
+    opacity: 1;
+}
+
+.taktikal-dasbor .taktikal-memuat {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 1000;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: rgba(18, 53, 91, 0.88);
+    color: #fff;
+    font-size: 12px;
+    /* Muncul hanya bila pemuatan cukup lama, agar tidak berkedip */
+    animation: taktikal-muncul 0.2s ease-out 0.3s backwards;
+}
+
+@keyframes taktikal-muncul {
+    from {
+        opacity: 0;
+    }
+}
+
+@media (max-width: 768px) {
+    .taktikal-dasbor-bingkai .taktikal-dasbor-peta.leaflet-container {
+        height: 380px !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .taktikal-dasbor .taktikal-dasbor-peta,
+    .taktikal-dasbor .taktikal-memuat {
+        transition: none;
+        animation: none;
+    }
 }
 
 /* ── Panel grafik dan tabel: 2 kolom, panel "lebar" memenuhi baris ── */
