@@ -9,8 +9,8 @@ from odoo import api, fields, models
 PARAM_MAPTILER = 'peta_taktikal.kunci_maptiler'
 PARAM_ESRI = 'peta_taktikal.kunci_esri'
 PARAM_THUNDERFOREST = 'peta_taktikal.kunci_thunderforest'
-# '0' bila dimatikan; belum diatur berarti aktif
-PARAM_CARTO = 'peta_taktikal.carto_aktif'
+# Sejak September 2026 ubin raster CARTO hanya dilayani dengan kunci
+PARAM_CARTO = 'peta_taktikal.kunci_carto'
 
 OSM = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
 CARTO = OSM + ' &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>'
@@ -31,17 +31,7 @@ class ResConfigSettings(models.TransientModel):
     taktikal_kunci_maptiler = fields.Char('Kunci API MapTiler', config_parameter=PARAM_MAPTILER)
     taktikal_kunci_esri = fields.Char('Kunci API ArcGIS', config_parameter=PARAM_ESRI)
     taktikal_kunci_thunderforest = fields.Char('Kunci API Thunderforest', config_parameter=PARAM_THUNDERFOREST)
-    taktikal_carto_aktif = fields.Boolean('Peta CARTO')
-
-    @api.model
-    def get_values(self):
-        res = super().get_values()
-        res['taktikal_carto_aktif'] = self.env['ir.config_parameter'].sudo().get_param(PARAM_CARTO) != '0'
-        return res
-
-    def set_values(self):
-        super().set_values()
-        self.env['ir.config_parameter'].sudo().set_param(PARAM_CARTO, '1' if self.taktikal_carto_aktif else '0')
+    taktikal_kunci_carto = fields.Char('Kunci API CARTO', config_parameter=PARAM_CARTO)
 
 
 class PetaDasar(models.AbstractModel):
@@ -56,12 +46,13 @@ class PetaDasar(models.AbstractModel):
         kunci_maptiler = (Param.get_param(PARAM_MAPTILER) or '').strip()
         kunci_esri = (Param.get_param(PARAM_ESRI) or '').strip()
         kunci_thunderforest = (Param.get_param(PARAM_THUNDERFOREST) or '').strip()
+        kunci_carto = (Param.get_param(PARAM_CARTO) or '').strip()
 
         daftar = [_ubin('Jalan', 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', OSM)]
-        if Param.get_param(PARAM_CARTO) != '0':
+        if kunci_carto:
             for nama, gaya in (('Terang', 'light_all'), ('Gelap', 'dark_all'), ('Voyager', 'rastertiles/voyager')):
-                daftar.append(_ubin('CARTO ' + nama, 'https://{s}.basemaps.cartocdn.com/%s/{z}/{x}/{y}{r}.png' % gaya,
-                                    CARTO, max_zoom=20, subdomains='abcd'))
+                daftar.append(_ubin('CARTO ' + nama, 'https://basemaps.cartocdn.com/%s/{z}/{x}/{y}{r}.png?key=%s'
+                                    % (gaya, kunci_carto), CARTO, max_zoom=20))
         if kunci_esri:
             # Layanan citra berkunci ArcGIS Location Platform
             daftar.append(_ubin('Satelit', 'https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/'

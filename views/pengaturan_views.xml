@@ -29,9 +29,12 @@
                                 <a href="https://manage.thunderforest.com/" target="_blank" rel="noopener">Buat API Key di Thunderforest</a>.
                             </div>
                         </setting>
-                        <setting string="Peta CARTO"
-                                 help="Menampilkan pilihan peta CARTO Terang, Gelap, dan Voyager. Tidak memerlukan kunci; pemakaian komersial memerlukan lisensi CARTO.">
-                            <field name="taktikal_carto_aktif"/>
+                        <setting string="CARTO"
+                                 help="Menambahkan pilihan peta CARTO Terang, Gelap, dan Voyager pada peta dashboard. Gratis sampai 5 juta permintaan ubin per bulan.">
+                            <field name="taktikal_kunci_carto" password="True"/>
+                            <div class="text-muted mt4">
+                                <a href="https://carto.com/basemaps/apikey/" target="_blank" rel="noopener">Buat API Key di CARTO Basemaps</a>.
+                            </div>
                         </setting>
                     </block>
                 </app>

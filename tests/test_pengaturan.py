@@ -18,7 +18,7 @@ class TestPengaturan(TransactionCase):
         cls.pimpinan = new_test_user(cls.env, login='uji.peta.pimpinan', groups=grup % 'group_pimpinan',
                                      taktikal_satwil_id=satwil.id)
         Param = cls.env['ir.config_parameter'].sudo()
-        for param in ('kunci_maptiler', 'kunci_esri', 'kunci_thunderforest', 'carto_aktif'):
+        for param in ('kunci_maptiler', 'kunci_esri', 'kunci_thunderforest', 'kunci_carto'):
             Param.set_param('peta_taktikal.' + param, False)
 
     def simpan(self, **nilai):
@@ -33,20 +33,19 @@ class TestPengaturan(TransactionCase):
 
     def test_peta_dasar_mengikuti_kunci(self):
         tanpa_kunci = list(self.peta_dasar())
-        self.assertEqual(tanpa_kunci, ['Jalan', 'CARTO Terang', 'CARTO Gelap', 'CARTO Voyager', 'Satelit', 'Topografi'])
+        self.assertEqual(tanpa_kunci, ['Jalan', 'Satelit', 'Topografi'])
 
         self.simpan(taktikal_kunci_maptiler=' kunci-uji-mt ', taktikal_kunci_esri='kunci-uji-esri',
-                    taktikal_kunci_thunderforest='kunci-uji-tf', taktikal_carto_aktif=False)
-        self.assertFalse(self.env['res.config.settings'].create({}).taktikal_carto_aktif)
+                    taktikal_kunci_thunderforest='kunci-uji-tf', taktikal_kunci_carto='kunci-uji-carto')
         daftar = self.peta_dasar()
-        self.assertNotIn('CARTO Terang', daftar)
-        self.assertIn('MapTiler Satelit + Label', daftar)
-        self.assertIn('Thunderforest Transportasi', daftar)
+        for nama in ('CARTO Terang', 'CARTO Voyager', 'MapTiler Satelit + Label', 'Thunderforest Transportasi'):
+            self.assertIn(nama, daftar)
         # Spasi di tepi kunci dibuang
         self.assertTrue(daftar['MapTiler Jalan']['url'].endswith('?key=kunci-uji-mt'))
+        self.assertTrue(daftar['CARTO Gelap']['url'].endswith('?key=kunci-uji-carto'))
         self.assertTrue(daftar['Satelit']['url'].endswith('?token=kunci-uji-esri'))
 
         # Kunci dikosongkan: penyedianya hilang lagi
         self.simpan(taktikal_kunci_maptiler=False, taktikal_kunci_esri=False, taktikal_kunci_thunderforest=False,
-                    taktikal_carto_aktif=True)
+                    taktikal_kunci_carto=False)
         self.assertEqual(list(self.peta_dasar()), tanpa_kunci)
