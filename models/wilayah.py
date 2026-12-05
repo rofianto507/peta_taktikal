@@ -13,6 +13,8 @@ JENIS_GEOJSON = ('Polygon', 'MultiPolygon', 'Feature', 'FeatureCollection')
 # Mengurai GeoJSON setiap kali mencari titik terlalu lambat (batas desa bisa ribuan titik).
 _TEMBOLOK = {}
 _TEMBOLOK_MAKS = 2000
+# Batas yang sudah disederhanakan untuk lapisan peta dashboard (models/dashboard.py), per proses
+_TEMBOLOK_BATAS = {}
 
 
 def _poligon(data):
@@ -44,6 +46,48 @@ def _dalam_cincin(cincin, x, y):
     return dalam
 
 
+def sederhanakan_garis(titik, toleransi):
+    """Douglas-Peucker: buang titik yang menyimpang kurang dari toleransi (derajat) dari garis lurusnya."""
+    if len(titik) < 3:
+        return titik
+    simpan = [False] * len(titik)
+    simpan[0] = simpan[-1] = True
+    batas = toleransi * toleransi
+    tumpukan = [(0, len(titik) - 1)]
+    while tumpukan:
+        awal, akhir = tumpukan.pop()
+        ax, ay = titik[awal][0], titik[awal][1]
+        dx, dy = titik[akhir][0] - ax, titik[akhir][1] - ay
+        panjang = dx * dx + dy * dy
+        terjauh, indeks = -1, None
+        for i in range(awal + 1, akhir):
+            px, py = titik[i][0] - ax, titik[i][1] - ay
+            if panjang:
+                t = max(0.0, min(1.0, (px * dx + py * dy) / panjang))
+                px, py = px - t * dx, py - t * dy
+            jarak = px * px + py * py
+            if jarak > terjauh:
+                terjauh, indeks = jarak, i
+        if indeks is not None and terjauh > batas:
+            simpan[indeks] = True
+            tumpukan += [(awal, indeks), (indeks, akhir)]
+    return [t for t, s in zip(titik, simpan) if s]
+
+
+def sederhanakan_poligon(daftar_poligon, toleransi):
+    """Poligon untuk ditampilkan di peta: garis disederhanakan dan koordinat dibulatkan 5 desimal (±1 m)."""
+    hasil = []
+    for poligon in daftar_poligon:
+        cincin_baru = []
+        for cincin in poligon:
+            ringkas = sederhanakan_garis(cincin, toleransi)
+            if len(ringkas) < 4:
+                ringkas = cincin
+            cincin_baru.append([[round(t[0], 5), round(t[1], 5)] for t in ringkas])
+        hasil.append(cincin_baru)
+    return hasil
+
+
 def titik_dalam_poligon(daftar_poligon, lng, lat):
     for poligon in daftar_poligon:
         if poligon and _dalam_cincin(poligon[0], lng, lat) and \
@@ -65,6 +109,7 @@ class WilayahMixin(models.AbstractModel):
     def write(self, vals):
         if 'geometri' in vals:
             _TEMBOLOK.clear()
+            _TEMBOLOK_BATAS.clear()
         return super().write(vals)
 
     def _bentuk_batas(self):
@@ -83,6 +128,24 @@ class WilayahMixin(models.AbstractModel):
                      max(t[0] for t in titik), max(t[1] for t in titik)) if titik else None
             _TEMBOLOK[kunci] = (kotak, poligon)
         return _TEMBOLOK[kunci]
+
+    def _induk_peta(self):
+        """Keterangan wilayah induk pada label peta, mis. nama kabupaten untuk kecamatan."""
+        return ''
+
+    @api.model
+    def _fitur_peta(self, toleransi):
+        """Batas semua wilayah yang punya batas, disederhanakan untuk ditampilkan di peta."""
+        fitur = []
+        for rec in self.search([('ada_batas', '=', True)]):
+            kotak, poligon = rec._bentuk_batas()
+            if not poligon:
+                continue
+            fitur.append({
+                'id': rec.id, 'kode': rec.kode, 'nama': rec.name, 'induk': rec._induk_peta(),
+                'geometri': {'type': 'MultiPolygon', 'coordinates': sederhanakan_poligon(poligon, toleransi)},
+            })
+        return fitur
 
     @api.model
     def _cari_titik(self, lat, lng, domain=None):
@@ -179,6 +242,9 @@ class Kecamatan(models.Model):
 
     _kode_unik = models.Constraint('unique(kode)', 'Kode kecamatan sudah dipakai.')
 
+    def _induk_peta(self):
+        return self.kabupaten_id.name or ''
+
     def _compute_jumlah_desa(self):
         data = dict(self.env['taktikal.desa']._read_group(
             [('kecamatan_id', 'in', self.ids)], ['kecamatan_id'], ['__count'])) if self.ids else {}
@@ -218,3 +284,7 @@ class Desa(models.Model):
                                    string='Kabupaten/Kota')
 
     _kode_unik = models.Constraint('unique(kode)', 'Kode desa/kelurahan sudah dipakai.')
+
+    def _induk_peta(self):
+        return ', '.join(filter(None, [self.kecamatan_id and 'Kec. %s' % self.kecamatan_id.name,
+                                       self.kabupaten_id.name]))

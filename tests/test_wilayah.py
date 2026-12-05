@@ -6,10 +6,10 @@ yang dimuat sebagai data modul (bukan demo).
 from datetime import timedelta
 
 from odoo import fields
-from odoo.exceptions import AccessError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import TransactionCase, new_test_user, tagged
 
-from odoo.addons.peta_taktikal.models.wilayah import titik_dalam_poligon
+from odoo.addons.peta_taktikal.models.wilayah import sederhanakan_garis, titik_dalam_poligon
 
 
 def kotak(barat, selatan, timur, utara):
@@ -114,6 +114,30 @@ class TestWilayah(TransactionCase):
         pos_luar.write({'latitude': -5.1})
         self.assertEqual(pos_luar.kecamatan_id, kec_b)
         self.assertEqual(self.env['taktikal.giat'].search([('kecamatan_ids', '=', kec_b.id)]), giat)
+
+    def test_sederhanakan_garis(self):
+        # Titik segaris dan simpangan kecil dibuang, sudut dipertahankan
+        garis = [[0, 0], [1, 0.00001], [2, 0], [2, 1], [2, 2]]
+        self.assertEqual(sederhanakan_garis(garis, 0.001), [[0, 0], [2, 0], [2, 2]])
+        self.assertEqual(sederhanakan_garis(garis, 0.000001), [[0, 0], [1, 0.00001], [2, 0], [2, 2]])
+
+    def test_batas_wilayah_dashboard(self):
+        Dashboard = self.env['taktikal.dashboard']
+        pimpinan = new_test_user(self.env, login='uji.wil.pimpinan', taktikal_satwil_id=self.polres.id,
+                                 groups='base.group_user,peta_taktikal.group_pimpinan')
+        kab = {f['id']: f for f in Dashboard.with_user(pimpinan).batas_wilayah('kabupaten')}
+        self.assertEqual(kab[self.kab.id]['nama'], 'Kab Uji')
+        self.assertEqual(kab[self.kab.id]['geometri']['type'], 'MultiPolygon')
+        # Kecamatan tanpa batas tidak dikirim; induknya ikut sebagai keterangan label
+        self.kec.geometri = BATAS
+        kec = {f['id']: f for f in Dashboard.with_user(pimpinan).batas_wilayah('kecamatan')}
+        self.assertEqual(kec[self.kec.id]['induk'], 'Kab Uji')
+        self.assertNotIn(self.desa.id, {f['id'] for f in Dashboard.with_user(pimpinan).batas_wilayah('desa')})
+        with self.assertRaises(UserError):
+            Dashboard.with_user(pimpinan).batas_wilayah('provinsi')
+        petugas = new_test_user(self.env, login='uji.wil.petugas2', groups='base.group_user,peta_taktikal.group_petugas')
+        with self.assertRaises(AccessError):
+            Dashboard.with_user(petugas).batas_wilayah('kabupaten')
 
     def test_data_wilayah_diy(self):
         kab = self.env.ref('peta_taktikal.kab_34_04', raise_if_not_found=False)

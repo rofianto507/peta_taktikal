@@ -35,6 +35,12 @@ function warnaTeks(heks) {
 // Batas wilayah DIY: tampilan awal bila tidak ada pos
 const BATAS_DIY = [[-8.21, 110.0], [-7.54, 110.85]];
 const SEGAR_MS = 60000;
+// Lapisan batas wilayah: urutan sama dengan urutan di kontrol layer
+const GAYA_BATAS = {
+    kabupaten: { label: "Batas Kabupaten/Kota", awalan: "", warna: "#5f3dc4", tebal: 2.5, putus: null },
+    kecamatan: { label: "Batas Kecamatan", awalan: "Kec. ", warna: "#7048e8", tebal: 1.5, putus: "6 4" },
+    desa: { label: "Batas Desa/Kelurahan", awalan: "", warna: "#9775fa", tebal: 1, putus: "2 3" },
+};
 const DOK_PER_HALAMAN = 20;
 // Mode tampilan panel dokumentasi terakhir diingat browser
 const KUNCI_MODE_DOK = "peta_taktikal.mode_dokumentasi";
@@ -54,6 +60,7 @@ export class TaktikalDashboard extends Component {
     setup() {
         this.orm = useService("orm");
         this.action = useService("action");
+        this.notification = useService("notification");
         this.penampil = useFileViewer();
         this.petaRef = useRef("peta");
         this.akarRef = useRef("akar");
@@ -459,6 +466,8 @@ export class TaktikalDashboard extends Component {
         // Rute/area di pane sendiri di bawah pane pos (overlayPane, z-index 400), agar pos tidak
         // tertutup walaupun layer rute/area dinyalakan ulang lewat kontrol layer
         this.peta.createPane("taktikalBentuk").style.zIndex = 350;
+        // Batas wilayah paling bawah, di bawah rute/area dan pos
+        this.peta.createPane("taktikalBatas").style.zIndex = 300;
         // Satu kelompok per jenis agar bisa ditampilkan/disembunyikan lewat kontrol layer;
         // kelompok tidak dibuat ulang sehingga pilihan tetap bertahan saat data diperbarui
         this.lapisan = {
@@ -466,17 +475,66 @@ export class TaktikalDashboard extends Component {
             rute: L.layerGroup().addTo(this.peta),
             area: L.layerGroup().addTo(this.peta),
         };
+        // Batas wilayah mati di awal; datanya baru diambil saat lapisan pertama kali dinyalakan
+        this.lapisanBatas = {};
+        const daftarBatas = {};
+        for (const [tingkat, gaya] of Object.entries(GAYA_BATAS)) {
+            this.lapisanBatas[tingkat] = L.layerGroup();
+            daftarBatas[gaya.label] = this.lapisanBatas[tingkat];
+        }
         L.control.layers(petaDasar, {
             "Titik Pos": this.lapisan.pos,
             "Rute": this.lapisan.rute,
             "Area": this.lapisan.area,
+            ...daftarBatas,
         }, { position: "topright", collapsed: false }).addTo(this.peta);
+        this.peta.on("overlayadd", (ev) => {
+            const tingkat = Object.keys(this.lapisanBatas).find((t) => this.lapisanBatas[t] === ev.layer);
+            if (tingkat) {
+                this.muatBatas(tingkat);
+            }
+        });
         this.pengamat = new ResizeObserver(() => {
             if (this.peta) {
                 this.peta.invalidateSize();
             }
         });
         this.pengamat.observe(this.petaRef.el);
+    }
+
+    /** Isi lapisan batas wilayah satu tingkat; hanya sekali, data tidak berubah selama dashboard dibuka. */
+    async muatBatas(tingkat) {
+        const kelompok = this.lapisanBatas[tingkat];
+        if (kelompok.sudahDimuat || kelompok.sedangDimuat) {
+            return;
+        }
+        kelompok.sedangDimuat = true;
+        let data;
+        try {
+            data = await this.orm.call("taktikal.dashboard", "batas_wilayah", [tingkat]);
+        } catch {
+            kelompok.sedangDimuat = false;
+            this.notification.add("Batas wilayah gagal dimuat.", { type: "danger" });
+            return;
+        }
+        kelompok.sedangDimuat = false;
+        if (!this.peta) {
+            return;
+        }
+        kelompok.sudahDimuat = true;
+        const L = window.L;
+        const gaya = GAYA_BATAS[tingkat];
+        const dasar = { pane: "taktikalBatas", color: gaya.warna, weight: gaya.tebal, dashArray: gaya.putus,
+                        fillColor: gaya.warna, fillOpacity: 0.03 };
+        for (const w of data) {
+            const bentuk = L.geoJSON(w.geometri, { style: dasar, pane: "taktikalBatas" });
+            const label = "<strong>" + escape(gaya.awalan + w.nama) + "</strong>" +
+                (w.induk ? "<br/><small>" + escape(w.induk) + "</small>" : "");
+            bentuk.bindTooltip(label, { sticky: true, className: "taktikal-batas-label" });
+            bentuk.on("mouseover", () => bentuk.setStyle({ weight: gaya.tebal + 1.5, fillOpacity: 0.12 }));
+            bentuk.on("mouseout", () => bentuk.setStyle({ weight: gaya.tebal, fillOpacity: 0.03 }));
+            bentuk.addTo(kelompok);
+        }
     }
 
     // Isi popup pos: kepala berwarna status, angka kehadiran, check-in terakhir, personel belum hadir.

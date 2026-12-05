@@ -8,6 +8,7 @@ from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError
 
 from .giat import BUKA_SEBELUM
+from .wilayah import _TEMBOLOK_BATAS
 
 ZONA = pytz.timezone('Asia/Jakarta')
 PERIODE = {'berlangsung': 'Sedang berlangsung', 'hari_ini': 'Hari ini', 'minggu_ini': 'Minggu ini',
@@ -18,6 +19,12 @@ RENTANG_MAKS_HARI = 92
 DOK_PER_POS = 4
 DOK_PER_HALAMAN_MAKS = 60
 PERAN_DASHBOARD = ('group_pimpinan', 'group_admin_satwil', 'group_admin')
+# Lapisan batas wilayah: model dan toleransi penyederhanaan garis (derajat; 0,0001° ≈ 11 m)
+BATAS_WILAYAH = {
+    'kabupaten': ('taktikal.kabupaten', 0.0005),
+    'kecamatan': ('taktikal.kecamatan', 0.0003),
+    'desa': ('taktikal.desa', 0.0002),
+}
 
 
 def utc(nilai):
@@ -76,6 +83,22 @@ class Dashboard(models.AbstractModel):
             'satwil': [{'id': s.id, 'nama': s.complete_name, 'tingkat': s.tingkat} for s in bawahan],
             'peta_dasar': self.env['taktikal.pengaturan']._daftar_peta_dasar(),
         }
+
+    @api.model
+    def batas_wilayah(self, tingkat):
+        """Batas wilayah satu tingkat (kabupaten, kecamatan, atau desa) untuk lapisan peta dashboard."""
+        self._cek_akses()
+        if tingkat not in BATAS_WILAYAH:
+            raise UserError('Tingkat wilayah tidak dikenal.')
+        model, toleransi = BATAS_WILAYAH[tingkat]
+        Wilayah = self.env[model]
+        [(jumlah, terakhir)] = Wilayah._read_group([], aggregates=['__count', 'write_date:max'])
+        kunci = (self.env.cr.dbname, tingkat, jumlah, terakhir)
+        if kunci not in _TEMBOLOK_BATAS:
+            for lama in [k for k in _TEMBOLOK_BATAS if k[:2] == kunci[:2]]:
+                del _TEMBOLOK_BATAS[lama]
+            _TEMBOLOK_BATAS[kunci] = Wilayah._fitur_peta(toleransi)
+        return _TEMBOLOK_BATAS[kunci]
 
     @api.model
     def _tanggal_periode(self, periode, now):
