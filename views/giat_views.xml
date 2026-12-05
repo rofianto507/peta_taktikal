@@ -193,6 +193,9 @@
                                 </list>
                             </field>
                         </page>
+                        <page string="Dokumentasi" name="dokumentasi">
+                            <field name="dokumentasi_ids" mode="kanban" context="{'default_giat_id': id}"/>
+                        </page>
                         <page string="Riwayat Check-in" name="checkin" invisible="state == 'draft'">
                             <field name="checkin_ids" readonly="1">
                                 <list>

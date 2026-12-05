@@ -51,6 +51,8 @@ class Giat(models.Model):
     jumlah_personel = fields.Integer('Personel Ditugaskan', compute='_compute_rekap')
     jumlah_hadir = fields.Integer('Personel Hadir', compute='_compute_rekap')
     checkin_ids = fields.One2many('taktikal.checkin', 'giat_id', string='Riwayat Check-in')
+    dokumentasi_ids = fields.One2many('taktikal.dokumentasi', 'giat_id', string='Dokumentasi')
+    jumlah_dokumentasi = fields.Integer('Jumlah Dokumentasi', compute='_compute_jumlah_dokumentasi')
     titik_bisa_digeser = fields.Boolean('Titik Pos Bisa Digeser', compute='_compute_titik_bisa_digeser')
 
     # ── Tahap dan rekap ──────────────────────────────────────────────────
@@ -96,6 +98,11 @@ class Giat(models.Model):
         now = fields.Datetime.now()
         for rec in self:
             rec.titik_bisa_digeser = bool(rec.waktu_mulai) and rec._titik_bisa_digeser(now)
+
+    @api.depends('dokumentasi_ids')
+    def _compute_jumlah_dokumentasi(self):
+        for rec in self:
+            rec.jumlah_dokumentasi = len(rec.dokumentasi_ids)
 
     @api.depends('pos_ids.anggota_ids.hadir')
     def _compute_rekap(self):

@@ -6,6 +6,7 @@ from . import pos
 from . import bentuk
 from . import anggota
 from . import checkin
+from . import dokumentasi
 from . import ponsel
 from . import dashboard
 from . import pengaturan

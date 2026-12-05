@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_taktikal_dokumentasi_form" model="ir.ui.view">
+        <field name="name">taktikal.dokumentasi.form</field>
+        <field name="model">taktikal.dokumentasi</field>
+        <field name="arch" type="xml">
+            <form string="Dokumentasi Giat">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="giat_id" readonly="id" invisible="context.get('default_giat_id')"/>
+                            <field name="pos_id" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="waktu"/>
+                        </group>
+                        <group>
+                            <field name="berkas" filename="nama_berkas"/>
+                            <field name="nama_berkas" invisible="1"/>
+                            <field name="jenis" invisible="not jenis"/>
+                            <field name="sumber" invisible="not id"/>
+                            <field name="diunggah_oleh_id" invisible="not id"/>
+                        </group>
+                    </group>
+                    <field name="ukuran_byte" invisible="1"/>
+                    <div class="taktikal-dok-tampil" invisible="not jenis">
+                        <field name="pratinjau" widget="image" readonly="1" invisible="jenis != 'foto'"/>
+                        <widget name="taktikal_putar_video" invisible="jenis != 'video'"/>
+                    </div>
+                    <field name="catatan" placeholder="Catatan atau keterangan dokumentasi..."/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_taktikal_dokumentasi_kanban" model="ir.ui.view">
+        <field name="name">taktikal.dokumentasi.kanban</field>
+        <field name="model">taktikal.dokumentasi</field>
+        <field name="arch" type="xml">
+            <kanban class="taktikal-dok-kanban">
+                <field name="jenis"/>
+                <templates>
+                    <t t-name="card" class="p-0">
+                        <div class="taktikal-dok-media">
+                            <field t-if="record.jenis.raw_value === 'foto'" name="pratinjau" widget="image"
+                                   options="{'img_class': 'taktikal-dok-gambar'}"/>
+                            <span t-else="" class="taktikal-dok-video"><i class="fa fa-play-circle" title="Video"/></span>
+                        </div>
+                        <div class="taktikal-dok-teks">
+                            <field name="catatan" class="taktikal-dok-catatan"/>
+                            <div class="text-muted small">
+                                <field name="waktu"/> · <field name="diunggah_oleh_id"/>
+                            </div>
+                            <field name="pos_id" class="small"/>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+</odoo>

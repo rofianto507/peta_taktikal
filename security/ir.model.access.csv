@@ -19,6 +19,10 @@ access_taktikal_bentuk_petugas,taktikal.bentuk petugas,model_taktikal_bentuk,pet
 access_taktikal_bentuk_pimpinan,taktikal.bentuk pimpinan,model_taktikal_bentuk,peta_taktikal.group_pimpinan,1,0,0,0
 access_taktikal_bentuk_admin_satwil,taktikal.bentuk admin satwil,model_taktikal_bentuk,peta_taktikal.group_admin_satwil,1,1,1,1
 access_taktikal_bentuk_admin,taktikal.bentuk admin,model_taktikal_bentuk,peta_taktikal.group_admin,1,1,1,1
+access_taktikal_dokumentasi_petugas,taktikal.dokumentasi petugas,model_taktikal_dokumentasi,peta_taktikal.group_petugas,1,0,0,0
+access_taktikal_dokumentasi_pimpinan,taktikal.dokumentasi pimpinan,model_taktikal_dokumentasi,peta_taktikal.group_pimpinan,1,0,0,0
+access_taktikal_dokumentasi_admin_satwil,taktikal.dokumentasi admin satwil,model_taktikal_dokumentasi,peta_taktikal.group_admin_satwil,1,1,1,1
+access_taktikal_dokumentasi_admin,taktikal.dokumentasi admin,model_taktikal_dokumentasi,peta_taktikal.group_admin,1,1,1,1
 access_taktikal_anggota_petugas,taktikal.anggota petugas,model_taktikal_anggota,peta_taktikal.group_petugas,1,0,0,0
 access_taktikal_anggota_pimpinan,taktikal.anggota pimpinan,model_taktikal_anggota,peta_taktikal.group_pimpinan,1,0,0,0
 access_taktikal_anggota_admin_satwil,taktikal.anggota admin satwil,model_taktikal_anggota,peta_taktikal.group_admin_satwil,1,1,1,1
