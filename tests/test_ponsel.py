@@ -110,8 +110,10 @@ class TestPonsel(DasarPonsel, TransactionCase):
         area = self.env['taktikal.bentuk'].sudo().create({
             'giat_id': self.giat_a.id, 'name': 'Area Uji', 'jenis': 'area',
             'koordinat': '[[-7.78, 110.37], [-7.79, 110.38], [-7.80, 110.37]]'})
-        bentuk = self.api(self.petugas_a).detail_pos(self.pos_a.id)['bentuk']
-        self.assertEqual([(b['id'], b['jenis'], len(b['titik'])) for b in bentuk], [(area.id, 'area', 3)])
+        detail = self.api(self.petugas_a).detail_pos(self.pos_a.id)
+        self.assertEqual([(b['id'], b['jenis'], len(b['titik'])) for b in detail['bentuk']], [(area.id, 'area', 3)])
+        # Peta dasar sama dengan dashboard dan form giat
+        self.assertEqual(detail['peta_dasar'], self.env['taktikal.pengaturan']._daftar_peta_dasar())
 
     def test_pos_terdekat_di_atas(self):
         jauh = self.env['taktikal.pos'].create({'giat_id': self.giat_a.id, 'name': 'Pos Jauh', 'sequence': 1,

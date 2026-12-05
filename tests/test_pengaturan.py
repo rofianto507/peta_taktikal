@@ -31,6 +31,13 @@ class TestPengaturan(TransactionCase):
         with self.assertRaises(AccessError):
             self.env['res.config.settings'].with_user(self.admin_taktikal).create({}).execute()
 
+    def test_daftar_untuk_peta_form_giat(self):
+        PetaDasar = self.env['taktikal.pengaturan']
+        self.assertEqual(PetaDasar.with_user(self.pimpinan).daftar_peta_dasar()[0]['nama'], 'Jalan')
+        bukan_pengguna = new_test_user(self.env, login='uji.peta.luar', groups='base.group_user')
+        with self.assertRaises(AccessError):
+            PetaDasar.with_user(bukan_pengguna).daftar_peta_dasar()
+
     def test_peta_dasar_mengikuti_kunci(self):
         tanpa_kunci = list(self.peta_dasar())
         self.assertEqual(tanpa_kunci, ['Jalan', 'Satelit', 'Topografi'])

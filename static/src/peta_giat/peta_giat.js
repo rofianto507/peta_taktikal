@@ -12,13 +12,12 @@ import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { escape } from "@web/core/utils/strings";
 import { standardWidgetProps } from "@web/views/widgets/standard_widget_props";
+import { pasangPetaDasar } from "@peta_taktikal/peta_dasar";
 
 const LEAFLET_JS = "/peta_taktikal/static/lib/leaflet/leaflet.js";
 const LEAFLET_CSS = "/peta_taktikal/static/lib/leaflet/leaflet.css";
 const GEOMAN_JS = "/peta_taktikal/static/lib/geoman/leaflet-geoman.min.js";
 const GEOMAN_CSS = "/peta_taktikal/static/lib/geoman/leaflet-geoman.css";
-const UBIN = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
-const ATRIBUSI = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
 const BATAS_DIY = [[-8.21, 110.0], [-7.54, 110.85]];
 const WARNA = "#1c3f6e";
 export const WARNA_BENTUK = { rute: "#e8590c", area: "#c92a2a" };
@@ -67,6 +66,12 @@ export class TaktikalPetaGiat extends Component {
             if (!window.L.PM) {
                 await loadCSS(GEOMAN_CSS);
                 await loadJS(GEOMAN_JS);
+            }
+            try {
+                this.petaDasar = await this.orm.call("taktikal.pengaturan", "daftar_peta_dasar", []);
+            } catch {
+                // Peta tetap tampil dengan peta dasar cadangan
+                this.petaDasar = null;
             }
         });
         onMounted(() => this.buatPeta());
@@ -140,8 +145,8 @@ export class TaktikalPetaGiat extends Component {
         this.peta = L.map(this.petaRef.el, {
             scrollWheelZoom: false, attributionControl: false, center: [-7.8754, 110.4262], zoom: 10,
         });
-        L.control.attribution({ prefix: false }).addAttribution(ATRIBUSI).addTo(this.peta);
-        L.tileLayer(UBIN, { maxZoom: 19 }).addTo(this.peta);
+        const petaDasar = pasangPetaDasar(L, this.peta, this.petaDasar);
+        L.control.layers(petaDasar, null, { position: "topright" }).addTo(this.peta);
         L.control.scale({ imperial: false }).addTo(this.peta);
         this.peta.pm.setLang("id");
         this.peta.on("pm:create", (ev) => this.tambahBentuk(ev));

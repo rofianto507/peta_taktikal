@@ -11,8 +11,29 @@
     var ZONA = 'Asia/Jakarta';
     var CARI_MIN = 3;
     var FOTO_SISI_MAKS = 1600;
-    var UBIN = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
-    var ATRIBUSI = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+    var OSM = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+    // Cadangan bila server tidak mengirim daftar peta dasar
+    var PETA_CADANGAN = [{ nama: 'Jalan', url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+                           opsi: { maxZoom: 19, attribution: OSM } }];
+    // Sama dengan peta_dasar.js di backend: pilihan terakhir diingat browser
+    var KUNCI_PETA_DASAR = 'peta_taktikal.peta_dasar';
+
+    // Peta dasar dari server (mengikuti kunci API di Pengaturan) beserta tombol pilihannya
+    function pasangPetaDasar(L, peta, daftar) {
+        daftar = daftar && daftar.length ? daftar : PETA_CADANGAN;
+        L.control.attribution({ prefix: false }).addTo(peta);
+        var layer = {};
+        daftar.forEach(function (d) { layer[d.nama] = L.tileLayer(d.url, d.opsi); });
+        var terakhir = null;
+        try { terakhir = window.localStorage.getItem(KUNCI_PETA_DASAR); } catch (e) { /* diblokir browser */ }
+        (layer[terakhir] || layer[daftar[0].nama]).addTo(peta);
+        peta.on('baselayerchange', function (ev) {
+            try { window.localStorage.setItem(KUNCI_PETA_DASAR, ev.name); } catch (e) { /* diblokir browser */ }
+        });
+        if (daftar.length > 1) {
+            L.control.layers(layer, null, { position: 'topright' }).addTo(peta);
+        }
+    }
     var WARNA_POS = '#1c3f6e';
     var WARNA_SAYA = '#d9480f';
 
@@ -466,8 +487,7 @@
             var pusat = L.latLng(pos.latitude, pos.longitude);
             // Peta perlu titik awal sejak dibuat: tanpa itu Leaflet menunda pemasangan layer
             peta = L.map(petaEl, { attributionControl: false, scrollWheelZoom: false, center: pusat, zoom: 17 });
-            L.control.attribution({ prefix: false }).addAttribution(ATRIBUSI).addTo(peta);
-            L.tileLayer(UBIN, { maxZoom: 19 }).addTo(peta);
+            pasangPetaDasar(L, peta, pos.peta_dasar);
             // Rute dan area pengamanan giat, di bawah lingkaran pos
             (pos.bentuk || []).forEach(function (b) {
                 var gaya = b.jenis === 'area'

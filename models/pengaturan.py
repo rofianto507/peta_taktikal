@@ -5,6 +5,7 @@ parameter sistem. Kunci peta dasar memang terkirim ke browser karena ubin dimint
 batasi kunci per domain di situs penyedia.
 """
 from odoo import api, fields, models
+from odoo.exceptions import AccessError
 
 PARAM_MAPTILER = 'peta_taktikal.kunci_maptiler'
 PARAM_ESRI = 'peta_taktikal.kunci_esri'
@@ -37,6 +38,13 @@ class ResConfigSettings(models.TransientModel):
 class PetaDasar(models.AbstractModel):
     _name = 'taktikal.pengaturan'
     _description = 'Peta Dasar Peta Taktikal'
+
+    @api.model
+    def daftar_peta_dasar(self):
+        """Dipanggil peta form giat."""
+        if not self.env.user.has_group('peta_taktikal.group_user'):
+            raise AccessError('Peta dasar hanya untuk pengguna Peta Taktikal.')
+        return self._daftar_peta_dasar()
 
     @api.model
     def _daftar_peta_dasar(self):

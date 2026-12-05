@@ -167,6 +167,7 @@ class Ponsel(models.AbstractModel):
             'giat': self._data_giat(pos.giat_id),
             'anggota': [self._data_anggota(a) for a in pos.anggota_ids],
             'bentuk': pos.giat_id.bentuk_ids._data_peta(),
+            'peta_dasar': self.env['taktikal.pengaturan']._daftar_peta_dasar(),
         }
 
     @api.model
