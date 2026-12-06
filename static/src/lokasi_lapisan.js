@@ -7,7 +7,6 @@ import { loadCSS, loadJS } from "@web/core/assets";
 
 const CLUSTER_JS = "/peta_taktikal/static/lib/markercluster/leaflet.markercluster.js";
 const CLUSTER_CSS = "/peta_taktikal/static/lib/markercluster/MarkerCluster.css";
-const CLUSTER_CSS_BAWAAN = "/peta_taktikal/static/lib/markercluster/MarkerCluster.Default.css";
 const JEDA_MS = 350;
 const POLA_WARNA = /^#[0-9a-fA-F]{6}$/;
 const POLA_IKON = /^fa-[a-z-]+$/;
@@ -61,7 +60,6 @@ export class LapisanLokasi {
         const L = this.L;
         if (!L.MarkerClusterGroup) {
             await loadCSS(CLUSTER_CSS);
-            await loadCSS(CLUSTER_CSS_BAWAAN);
             await loadJS(CLUSTER_JS);
         }
         try {
@@ -76,6 +74,16 @@ export class LapisanLokasi {
             maxClusterRadius: 45,
             showCoverageOnHover: false,
             spiderfyOnMaxZoom: true,
+            iconCreateFunction: (gugus) => {
+                // Satu warna tema dengan angka putih; ukuran mengikuti jumlah titik
+                const jumlah = gugus.getChildCount();
+                const ukuran = jumlah < 10 ? 32 : jumlah < 50 ? 38 : 44;
+                return L.divIcon({
+                    className: "taktikal-gugus",
+                    html: "<span>" + jumlah + "</span>",
+                    iconSize: [ukuran, ukuran],
+                });
+            },
         });
         this.pasangKontrol();
         this.pengikut = () => this.jadwalkanAmbil();

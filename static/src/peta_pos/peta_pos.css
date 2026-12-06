@@ -43,3 +43,15 @@
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
     font-size: 14px;
 }
+
+/* Ikon tepat di tengah lingkaran, tidak bergantung pada lebar glyph */
+.taktikal-penanda span {
+    position: relative;
+}
+.taktikal-penanda span i {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    line-height: 1;
+}
