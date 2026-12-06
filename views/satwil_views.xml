@@ -23,8 +23,12 @@
                         <button name="action_lihat_personel" type="object" class="oe_stat_button" icon="fa-users">
                             <field name="jumlah_personel" widget="statinfo" string="Personel"/>
                         </button>
+                        <button name="action_lihat_giat" type="object" class="oe_stat_button" icon="fa-flag">
+                            <field name="giat_total" widget="statinfo" string="Giat"/>
+                        </button>
                     </div>
                     <widget name="web_ribbon" title="Diarsipkan" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="foto" widget="image" class="oe_avatar" options="{'preview_image': 'foto'}"/>
                     <div class="oe_title">
                         <h1><field name="name" placeholder="mis. Polsek Depok"/></h1>
                     </div>
@@ -38,8 +42,75 @@
                             <field name="alamat"/>
                             <field name="active" invisible="1"/>
                         </group>
+                        <group string="Pimpinan">
+                            <field name="sebutan_kepala" invisible="1"/>
+                            <field name="sebutan_wakil" invisible="1"/>
+                            <field name="kepala_id" string="Kepala"/>
+                            <field name="wakil_id" string="Wakil"/>
+                        </group>
+                        <group string="Kontak">
+                            <field name="telepon" widget="phone"/>
+                            <field name="hotline" widget="phone"/>
+                            <field name="email" widget="email"/>
+                            <field name="situs" widget="url"/>
+                        </group>
                     </group>
                     <notebook>
+                        <page string="Riwayat Pimpinan" name="pimpinan">
+                            <field name="pimpinan_ids" context="{'default_satwil_id': id}">
+                                <list editable="bottom" decoration-muted="not menjabat" default_order="tanggal_mulai desc">
+                                    <field name="sebutan" string="Jabatan"/>
+                                    <field name="jabatan" string="Kepala/Wakil"/>
+                                    <field name="personel_id" options="{'no_create': True}"/>
+                                    <field name="pangkat"/>
+                                    <field name="nrp"/>
+                                    <field name="tanggal_mulai"/>
+                                    <field name="tanggal_selesai"/>
+                                    <field name="keterangan" optional="hide"/>
+                                    <field name="menjabat" widget="boolean"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Markas" name="markas">
+                            <group>
+                                <group>
+                                    <field name="latitude"/>
+                                </group>
+                                <group>
+                                    <field name="longitude"/>
+                                </group>
+                            </group>
+                            <field name="latitude" widget="taktikal_peta_titik" nolabel="1"/>
+                        </page>
+                        <page string="Ringkasan Giat" name="giat">
+                            <div class="d-flex flex-wrap gap-2 mb-3">
+                                <button name="action_lihat_giat" type="object" class="btn btn-light border"
+                                        context="{'tahap_giat': 'draf'}">
+                                    Draf <span class="badge text-bg-secondary ms-1"><field name="giat_draf"/></span>
+                                </button>
+                                <button name="action_lihat_giat" type="object" class="btn btn-light border"
+                                        context="{'tahap_giat': 'terjadwal'}">
+                                    Terjadwal <span class="badge text-bg-info ms-1"><field name="giat_terjadwal"/></span>
+                                </button>
+                                <button name="action_lihat_giat" type="object" class="btn btn-light border"
+                                        context="{'tahap_giat': 'berlangsung'}">
+                                    Berlangsung <span class="badge text-bg-success ms-1"><field name="giat_berlangsung"/></span>
+                                </button>
+                                <button name="action_lihat_giat" type="object" class="btn btn-light border"
+                                        context="{'tahap_giat': 'selesai'}">
+                                    Selesai <span class="badge text-bg-dark ms-1"><field name="giat_selesai"/></span>
+                                </button>
+                                <button name="action_lihat_giat" type="object" class="btn btn-light border"
+                                        context="{'tahap_giat': 'batal'}">
+                                    Dibatalkan <span class="badge text-bg-danger ms-1"><field name="giat_batal"/></span>
+                                </button>
+                            </div>
+                            <group>
+                                <group>
+                                    <field name="kehadiran_rata" widget="progressbar"/>
+                                </group>
+                            </group>
+                        </page>
                         <page string="Satwil Jajaran" name="jajaran" invisible="tingkat == 'POLSEK'">
                             <field name="child_ids" readonly="1">
                                 <list>

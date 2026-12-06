@@ -137,6 +137,14 @@ export class TaktikalPetaPos extends Component {
     }
 }
 
+// Titik tanpa radius, mis. markas satwil
+registry.category("fields").add("taktikal_peta_titik", {
+    component: TaktikalPetaPos,
+    displayName: "Peta Titik",
+    supportedTypes: ["float"],
+    fieldDependencies: [{ name: "longitude", type: "float" }],
+});
+
 registry.category("fields").add("taktikal_peta_pos", {
     component: TaktikalPetaPos,
     displayName: "Peta Pos",
