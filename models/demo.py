@@ -17,7 +17,8 @@ from odoo import api, fields, models
 PARAM_GIAT = 'peta_taktikal.cerita_giat_ids'
 WIB = pytz.timezone('Asia/Jakarta')
 # Urutan cerita; empat pertama tercatat dengan format lama (daftar id) pada database yang sudah ada
-CERITA = ('laga', 'vip', 'kampus', 'draf', 'unras', 'babarsari')
+CERITA = ('laga', 'vip', 'kampus', 'draf', 'unras', 'babarsari',
+          'operasi', 'rapat', 'konser', 'jumat', 'cfd', 'prambanan', 'beringharjo')
 # Contoh rute/area per cerita: (nama, jenis, keterangan, titik). Ditambahkan sekali per cerita;
 # cerita yang sudah mendapat contoh dicatat agar contoh yang dihapus tidak muncul lagi.
 PARAM_BENTUK = 'peta_taktikal.cerita_bentuk'
@@ -53,6 +54,38 @@ BENTUK = {
     'babarsari': [
         ('Rute Patroli Seturan–Babarsari', 'rute', False,
          [[-7.7700, 110.4090], [-7.7730, 110.4100], [-7.7766, 110.4140], [-7.7790, 110.4160]]),
+    ],
+    'operasi': [
+        ('Ruas Operasi Ring Road Utara', 'rute', 'Dari Simpang Kentungan sampai Simpang Condongcatur.',
+         [[-7.7571, 110.3817], [-7.7576, 110.3870], [-7.7581, 110.3915], [-7.7585, 110.3945]]),
+    ],
+    'rapat': [
+        ('Area Steril Gedung DPRD', 'area', 'Batas pengamanan selama rapat paripurna.',
+         [[-7.7898, 110.3652], [-7.7898, 110.3680], [-7.7916, 110.3680], [-7.7916, 110.3652]]),
+    ],
+    'konser': [
+        ('Area Stadion Mandala Krida', 'area', 'Batas area steril konser.',
+         [[-7.7995, 110.3915], [-7.7995, 110.3950], [-7.8020, 110.3950], [-7.8020, 110.3915]]),
+        ('Jalur Evakuasi Penonton', 'rute', 'Dari pintu utara menuju Jalan Kenari.',
+         [[-7.7997, 110.3930], [-7.7985, 110.3925], [-7.7972, 110.3920]]),
+    ],
+    'jumat': [
+        ('Area Masjid Gedhe Kauman', 'area', False,
+         [[-7.8045, 110.3633], [-7.8045, 110.3650], [-7.8060, 110.3650], [-7.8060, 110.3633]]),
+        ('Jalur Jamaah dari Alun-alun Utara', 'rute', False,
+         [[-7.8030, 110.3645], [-7.8040, 110.3642], [-7.8050, 110.3640]]),
+    ],
+    'cfd': [
+        ('Ruas Jalan Sehat Kaliurang', 'rute', 'Ruas yang ditutup untuk kendaraan bermotor.',
+         [[-7.7690, 110.3790], [-7.7600, 110.3800], [-7.7500, 110.3815]]),
+    ],
+    'beringharjo': [
+        ('Area Pasar Beringharjo', 'area', 'Batas pengamanan kawasan pasar.',
+         [[-7.7978, 110.3647], [-7.7978, 110.3668], [-7.7996, 110.3668], [-7.7996, 110.3647]]),
+    ],
+    'prambanan': [
+        ('Kawasan Candi Prambanan', 'area', 'Batas pengamanan kawasan wisata.',
+         [[-7.7505, 110.4880], [-7.7505, 110.4930], [-7.7550, 110.4930], [-7.7550, 110.4880]]),
     ],
 }
 
@@ -265,3 +298,91 @@ class Demo(models.AbstractModel):
         self._checkin(seturan, c['user']['petugas_depok'], now - timedelta(minutes=20), P('depok_03'),
                       catatan='Satu personel menyusul.')
         return patroli
+
+    # ── Cerita satu minggu ke depan (terjadwal) ──────────────────────────
+    @api.model
+    def _cerita_operasi(self, c):
+        """Terjadwal +2 hari (Polsek Depok): operasi lalu lintas."""
+        P = c['P']
+        return self._giat(
+            c['satwil']['depok'], 'Operasi Lalu Lintas Pra-Nataru di Ring Road Utara', 'OPERASI',
+            'Ring Road Utara, Condongcatur, Depok', c['jam_wib'](c['hari_ini'] + timedelta(days=2), 7), 6, [
+                ('Pos Simpang Kentungan', 'Pemeriksaan kendaraan', -7.757100, 110.381700, 150,
+                 P('depok_02', 'depok_03')),
+                ('Pos Simpang Condongcatur', 'Pengaturan lalu lintas', -7.758500, 110.394500, 150,
+                 P('depok_04', 'depok_05')),
+            ])
+
+    @api.model
+    def _cerita_rapat(self, c):
+        """Draf +3 hari (Polresta Yogyakarta): rapat paripurna DPRD."""
+        P = c['P']
+        return self._giat(
+            c['satwil']['yogya'], 'Rencana Pengamanan Rapat Paripurna DPRD DIY', 'LAINNYA',
+            'Gedung DPRD DIY, Jalan Malioboro, Kota Yogyakarta',
+            c['jam_wib'](c['hari_ini'] + timedelta(days=3), 9), 4, [
+                ('Pos Gerbang Utama DPRD', 'Pemeriksaan tamu', -7.790500, 110.366000, 100, P('gondokusuman_01')),
+                ('Pos Simpang Abu Bakar Ali', 'Pengaturan lalu lintas', -7.787800, 110.367600, 120,
+                 P('polda_07')),
+            ], state='draft')
+
+    @api.model
+    def _cerita_konser(self, c):
+        """Terjadwal +4 hari (Polresta Yogyakarta): konser di Stadion Mandala Krida dengan BKO Polda."""
+        P = c['P']
+        return self._giat(
+            c['satwil']['yogya'], 'Pengamanan Konser Musik di Stadion Mandala Krida', 'EVENT',
+            'Stadion Mandala Krida, Kota Yogyakarta', c['jam_wib'](c['hari_ini'] + timedelta(days=4), 18), 6, [
+                ('Pos Pintu Utama', 'Pemeriksaan penonton', -7.800800, 110.392600, 100, P('polda_02', 'polda_03')),
+                ('Pos Parkir Timur', 'Pengaturan parkir', -7.800400, 110.394800, 100, P('polda_04')),
+                ('Pos Jalan Kenari', 'Pengaturan lalu lintas', -7.797800, 110.392000, 150, P('gondokusuman_01')),
+            ])
+
+    @api.model
+    def _cerita_jumat(self, c):
+        """Terjadwal +5 hari (Polresta Yogyakarta): salat Jumat akbar."""
+        P = c['P']
+        return self._giat(
+            c['satwil']['yogya'], 'Pengamanan Salat Jumat Akbar di Masjid Gedhe Kauman', 'KEAGAMAAN',
+            'Masjid Gedhe Kauman, Kota Yogyakarta', c['jam_wib'](c['hari_ini'] + timedelta(days=5), 11), 2, [
+                ('Pos Masjid Gedhe', 'Pengamanan jamaah', -7.805200, 110.364000, 80, P('polda_05')),
+                ('Pos Alun-alun Utara', 'Pengaturan lalu lintas dan parkir', -7.803100, 110.364500, 100,
+                 P('polda_06')),
+            ])
+
+    @api.model
+    def _cerita_cfd(self, c):
+        """Terjadwal +6 hari (Polresta Sleman): jalan sehat dan hari bebas kendaraan."""
+        P = c['P']
+        return self._giat(
+            c['satwil']['sleman'], 'Pengamanan Jalan Sehat dan Hari Bebas Kendaraan di Jalan Kaliurang', 'EVENT',
+            'Jalan Kaliurang, Sleman', c['jam_wib'](c['hari_ini'] + timedelta(days=6), 5, 30), 4, [
+                ('Pos Simpang Pogung', 'Penutupan dan pengalihan arus', -7.766000, 110.377000, 100,
+                 P('sleman_02', 'sleman_03')),
+                ('Pos Bundaran Monjali', 'Pengaturan lalu lintas', -7.750000, 110.369000, 120,
+                 P('sleman_04', 'sleman_05')),
+            ])
+
+    @api.model
+    def _cerita_prambanan(self, c):
+        """Terjadwal +7 hari (Polresta Sleman): wisata akhir pekan di Candi Prambanan."""
+        P = c['P']
+        return self._giat(
+            c['satwil']['sleman'], 'Pengamanan Wisata Akhir Pekan Kawasan Candi Prambanan', 'WISATA',
+            'Candi Prambanan, Prambanan, Sleman', c['jam_wib'](c['hari_ini'] + timedelta(days=7), 8), 8, [
+                ('Pos Gerbang Candi Prambanan', 'Pengamanan pengunjung', -7.752000, 110.491500, 100,
+                 P('sleman_06', 'sleman_07')),
+                ('Pos Area Parkir', 'Pengaturan parkir', -7.754000, 110.489000, 120, P('mlati_01', 'mlati_02')),
+            ])
+
+    @api.model
+    def _cerita_beringharjo(self, c):
+        """Terjadwal +1 hari (Polresta Yogyakarta): pengamanan pasar jelang akhir tahun."""
+        P = c['P']
+        return self._giat(
+            c['satwil']['yogya'], 'Pengamanan Pasar Beringharjo Jelang Akhir Tahun', 'WISATA',
+            'Pasar Beringharjo, Kota Yogyakarta', c['jam_wib'](c['hari_ini'] + timedelta(days=1), 8), 8, [
+                ('Pos Pintu Selatan Pasar', 'Pengamanan pengunjung', -7.799300, 110.365900, 100, P('polda_08')),
+                ('Pos Jalan Pabringan', 'Pengaturan lalu lintas dan parkir', -7.798500, 110.366500, 100,
+                 P('gondokusuman_01')),
+            ])
