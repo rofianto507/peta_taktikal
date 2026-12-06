@@ -440,12 +440,16 @@ export class LapisanLokasi {
                 pusatkanIkon(i, 11);
             }
         });
-        marker.bindPopup(() => this.isiPopup(lokasi, warna, ikon), { minWidth: 260, maxWidth: 300 });
+        marker.bindPopup(() => this.isiPopup(lokasi, warna, ikon), {
+            className: "taktikal-popup-bungkus taktikal-popup-terang", minWidth: 290, maxWidth: 290,
+        });
         return marker;
     }
 
     isiPopup(lokasi, warna, ikon) {
         const isi = elemen("div", "taktikal-lokasi-popup");
+        const badan = elemen("div", "taktikal-lokasi-badan");
+        isi.append(badan);
         const kepala = elemen("div", "taktikal-lokasi-kepala");
         const tanda = elemen("span", "taktikal-lokasi-tanda");
         tanda.style.background = warna;
@@ -457,14 +461,14 @@ export class LapisanLokasi {
         kategori.style.color = warna;
         judul.append(elemen("strong", "", lokasi.nama), kategori);
         kepala.append(tanda, judul);
-        isi.append(kepala);
+        badan.append(kepala);
         // Foto hanya bila ada; tanpa foto tidak ada gambar pengganti
         if (lokasi.foto) {
             const foto = elemen("img", "taktikal-lokasi-foto");
             foto.src = "/web/image/taktikal.lokasi/" + lokasi.id + "/foto/300x160?unique=" + encodeURIComponent(lokasi.ubah);
             foto.alt = "";
             foto.addEventListener("error", () => foto.remove());
-            isi.append(foto);
+            badan.append(foto);
         }
         const rincian = elemen("div", "taktikal-lokasi-rincian");
         const baris = (label, nilai) => {
@@ -488,20 +492,22 @@ export class LapisanLokasi {
         }
         baris("Satwil", lokasi.satwil);
         if (rincian.children.length) {
-            isi.append(rincian);
+            badan.append(rincian);
         }
         if (lokasi.keterangan) {
-            isi.append(elemen("div", "taktikal-lokasi-catatan", lokasi.keterangan));
+            badan.append(elemen("div", "taktikal-lokasi-catatan", lokasi.keterangan));
         }
         const aksi = elemen("div", "taktikal-lokasi-aksi");
         if (this.bukaDetail) {
-            const tombol = elemen("button", "btn btn-sm btn-outline-primary taktikal-lokasi-tombol", "Buka detail");
+            const tombol = elemen("button", "taktikal-lokasi-tombol", "Buka detail ");
+            tombol.append(elemen("i", "fa fa-angle-right"));
             tombol.type = "button";
             tombol.addEventListener("click", () => this.bukaDetail(lokasi));
             aksi.append(tombol);
         }
         if (this.jadikanPos) {
-            const tombol = elemen("button", "btn btn-sm btn-primary taktikal-lokasi-tombol", "Jadikan pos");
+            const tombol = elemen("button", "taktikal-lokasi-tombol", "Jadikan pos ");
+            tombol.append(elemen("i", "fa fa-plus"));
             tombol.type = "button";
             tombol.addEventListener("click", () => {
                 this.peta.closePopup();

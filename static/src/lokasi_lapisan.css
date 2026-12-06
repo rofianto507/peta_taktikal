@@ -62,6 +62,9 @@
     font-size: 13px;
     line-height: 1.4;
 }
+.taktikal-lokasi-badan {
+    padding: 14px 14px 12px;
+}
 .taktikal-lokasi-kepala {
     display: flex;
     align-items: center;
@@ -113,17 +116,27 @@
     color: #495057;
     font-size: 12px;
 }
+/* Kaki popup: sama dengan popup markas dan pos di dashboard (latar abu muda, tautan biru di kanan) */
 .taktikal-lokasi-aksi {
     display: flex;
-    gap: 6px;
-    margin-top: 10px;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 16px;
+    padding: 8px 14px;
+    border-top: 1px solid #eef2f5;
+    background: #f8fafb;
 }
 .taktikal-lokasi-tombol {
-    flex: 1 1 0;
+    flex: 0 0 auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #1f6fb2;
+    font-weight: 600;
     white-space: nowrap;
 }
-.taktikal-lokasi-tombol.btn-primary {
-    color: #fff !important;
+.taktikal-lokasi-tombol:hover {
+    text-decoration: underline;
 }
 /* Penanda di lapisan: kecil dan sedikit transparan agar pos dan rute tetap menonjol */
 .taktikal-penanda-kecil span {
