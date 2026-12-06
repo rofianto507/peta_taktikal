@@ -1,0 +1,90 @@
+/* Tema bersama kontrol peta Peta Taktikal (dashboard, form giat, pos, wilayah): permukaan putih, sudut 8 px,
+   bayangan biru tipis, aksen biru tua. Warna mengikuti dashboard (#12355b, #1c3f6e, latar #f3f6f8). */
+:is(.taktikal-dasbor-peta, .taktikal-peta-giat, .taktikal-peta-wilayah, .taktikal-peta-pos) {
+    --tk-biru: #12355b;
+    --tk-aksen: #1c3f6e;
+    --tk-garis: #e5eaf0;
+    --tk-latar: #f3f6f8;
+    --tk-teks: #1f2933;
+    --tk-bayangan: 0 2px 8px rgba(18, 53, 91, 0.2);
+    font-family: inherit;
+    font-size: 13px;
+}
+
+/* Permukaan kontrol */
+:is(.taktikal-dasbor-peta, .taktikal-peta-giat, .taktikal-peta-wilayah, .taktikal-peta-pos)
+    :is(.leaflet-bar, .leaflet-control-layers, .taktikal-lokasi-kontrol, .taktikal-lokasi-jarak) {
+    background: #fff !important;
+    border: 0 !important;
+    border-radius: 8px !important;
+    box-shadow: var(--tk-bayangan) !important;
+    color: var(--tk-teks);
+    overflow: hidden;
+}
+
+/* Tombol zoom dan tombol Geoman */
+:is(.taktikal-dasbor-peta, .taktikal-peta-giat, .taktikal-peta-wilayah, .taktikal-peta-pos) .leaflet-bar a {
+    width: 32px !important;
+    height: 32px !important;
+    line-height: 32px !important;
+    border-radius: 0 !important;
+    border-bottom: 1px solid var(--tk-garis) !important;
+    color: var(--tk-biru);
+    background-color: #fff;
+}
+:is(.taktikal-dasbor-peta, .taktikal-peta-giat, .taktikal-peta-wilayah, .taktikal-peta-pos) .leaflet-bar a:last-child {
+    border-bottom: 0 !important;
+}
+:is(.taktikal-dasbor-peta, .taktikal-peta-giat, .taktikal-peta-wilayah, .taktikal-peta-pos) .leaflet-bar a:hover {
+    background-color: var(--tk-latar);
+    color: var(--tk-aksen);
+}
+
+/* Pilihan peta dasar dan lapisan */
+:is(.taktikal-dasbor-peta, .taktikal-peta-giat, .taktikal-peta-wilayah, .taktikal-peta-pos) .leaflet-control-layers-toggle {
+    width: 32px !important;
+    height: 32px !important;
+}
+:is(.taktikal-dasbor-peta, .taktikal-peta-giat, .taktikal-peta-wilayah, .taktikal-peta-pos) .leaflet-control-layers-expanded {
+    padding: 8px 12px;
+    min-width: 170px;
+}
+:is(.taktikal-dasbor-peta, .taktikal-peta-giat, .taktikal-peta-wilayah, .taktikal-peta-pos) .leaflet-control-layers label {
+    margin: 0;
+    padding: 2px 0;
+    font-weight: normal;
+}
+:is(.taktikal-dasbor-peta, .taktikal-peta-giat, .taktikal-peta-wilayah, .taktikal-peta-pos) .leaflet-control-layers-separator {
+    border-top: 1px solid var(--tk-garis);
+    margin: 6px -12px;
+}
+:is(.taktikal-dasbor-peta, .taktikal-peta-giat, .taktikal-peta-wilayah, .taktikal-peta-pos)
+    :is(.leaflet-control-layers-selector, .taktikal-lokasi-baris input) {
+    accent-color: var(--tk-aksen);
+}
+
+/* Skala dan atribusi */
+:is(.taktikal-dasbor-peta, .taktikal-peta-giat, .taktikal-peta-wilayah, .taktikal-peta-pos) .leaflet-control-scale-line {
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid var(--tk-biru);
+    border-top: 0;
+    color: var(--tk-teks);
+    font-size: 11px;
+    border-radius: 0 0 4px 4px;
+}
+:is(.taktikal-dasbor-peta, .taktikal-peta-giat, .taktikal-peta-wilayah, .taktikal-peta-pos) .leaflet-control-attribution {
+    background: rgba(255, 255, 255, 0.85);
+    border-radius: 6px 0 0 0;
+    font-size: 11px;
+    color: #52606d;
+}
+:is(.taktikal-dasbor-peta, .taktikal-peta-giat, .taktikal-peta-wilayah, .taktikal-peta-pos) .leaflet-control-attribution a {
+    color: var(--tk-aksen);
+}
+
+/* Popup */
+:is(.taktikal-dasbor-peta, .taktikal-peta-giat, .taktikal-peta-wilayah, .taktikal-peta-pos) .leaflet-popup-content-wrapper {
+    border-radius: 10px;
+    box-shadow: var(--tk-bayangan);
+    color: var(--tk-teks);
+}

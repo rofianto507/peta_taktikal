@@ -48,6 +48,7 @@ Tahap A: satwil, satker, master personel, peran, dan hak akses.
             'peta_taktikal/static/src/dokumentasi/putar_video.xml',
             'peta_taktikal/static/src/dokumentasi/putar_video.js',
             'peta_taktikal/static/src/peta_dasar.js',
+            'peta_taktikal/static/src/peta_tema.css',
             'peta_taktikal/static/src/lokasi_lapisan.css',
             'peta_taktikal/static/src/lokasi_lapisan.js',
             'peta_taktikal/static/src/peta_wilayah/peta_wilayah.css',
