@@ -13,6 +13,23 @@ const POLA_IKON = /^fa-[a-z-]+$/;
 const BATAS_TEMBOLOK = 4000;
 // Kategori yang dicentang diingat di browser, seperti pilihan peta dasar; awalnya tidak ada yang dicentang
 const KUNCI_KATEGORI = "peta_taktikal.lokasi_kategori_tampil";
+// Jarak dari giat (meter); 0 = semua lokasi di area peta. Pilihan terakhir diingat di browser.
+const KUNCI_JARAK = "peta_taktikal.lokasi_jarak";
+const PILIHAN_JARAK = [[500, "500 m"], [1000, "1 km"], [2000, "2 km"], [5000, "5 km"], [0, "Semua"]];
+const JARAK_AWAL = 1000;
+const BATAS_TITIK_ACUAN = 300;
+
+function bacaJarak() {
+    try {
+        const nilai = Number(window.localStorage.getItem(KUNCI_JARAK));
+        if (window.localStorage.getItem(KUNCI_JARAK) !== null && PILIHAN_JARAK.some((p) => p[0] === nilai)) {
+            return nilai;
+        }
+    } catch {
+        // Penyimpanan browser bisa diblokir; pakai jarak awal
+    }
+    return JARAK_AWAL;
+}
 
 function bacaTampil() {
     try {
@@ -123,6 +140,9 @@ export class LapisanLokasi {
         this.tembolok = new Map(); // id -> { data, marker }
         this.kategori = [];
         this.terpilih = bacaTampil(); // id kategori yang dicentang
+        this.jarak = bacaJarak();
+        this.titikSekitar = []; // titik acuan giat: pos, rute, dan area
+        this.kunciSekitar = "";
         this.kelompok = null;
         this.pewaktu = null;
         this.hancur = false;
@@ -159,6 +179,7 @@ export class LapisanLokasi {
             },
         });
         this.pasangKontrol();
+        this.pasangKontrolJarak();
         this.pengikut = () => this.jadwalkanAmbil();
         this.peta.on("moveend", this.pengikut);
         this.terapkan();
@@ -171,6 +192,7 @@ export class LapisanLokasi {
             this.peta.off("moveend", this.pengikut);
         }
         this.kontrol?.remove();
+        this.kontrolJarak?.remove();
         this.kelompok?.remove();
     }
 
@@ -209,6 +231,7 @@ export class LapisanLokasi {
                     this.terpilih.delete(kat.id);
                 }
                 this.simpanTampil();
+                this.perbaruiKontrolJarak();
                 this.terapkan();
             });
             const tanda = elemen("span", "taktikal-lokasi-tanda");
@@ -222,6 +245,88 @@ export class LapisanLokasi {
             daftar.append(baris);
         }
         kotak.append(judul, daftar);
+    }
+
+    // ── Jarak dari giat: baris tombol di tengah atas peta ──────────────────
+    pasangKontrolJarak() {
+        const L = this.L;
+        const lapisan = this;
+        // Leaflet hanya punya empat sudut; tambahkan sudut tengah atas
+        const sudut = L.DomUtil.create("div", "leaflet-top taktikal-tengah-atas", this.peta._controlContainer);
+        this.peta._controlCorners.tengahatas = sudut;
+        this.sudutJarak = sudut;
+        const Kontrol = L.Control.extend({
+            options: { position: "tengahatas" },
+            onAdd() {
+                const kotak = elemen("div", "taktikal-lokasi-jarak leaflet-bar");
+                L.DomEvent.disableClickPropagation(kotak);
+                kotak.append(elemen("span", "taktikal-lokasi-jarak-judul", "Jarak"));
+                lapisan.tombolJarak = new Map();
+                for (const [nilai, label] of PILIHAN_JARAK) {
+                    const tombol = elemen("button", "taktikal-lokasi-jarak-pilihan", label);
+                    tombol.type = "button";
+                    tombol.addEventListener("click", () => lapisan.ubahJarak(nilai));
+                    lapisan.tombolJarak.set(nilai, tombol);
+                    kotak.append(tombol);
+                }
+                lapisan.kotakJarak = kotak;
+                return kotak;
+            },
+        });
+        this.kontrolJarak = new Kontrol().addTo(this.peta);
+        this.perbaruiKontrolJarak();
+    }
+
+    // Tampil hanya bila ada kategori dicentang dan giat punya titik acuan
+    perbaruiKontrolJarak() {
+        if (!this.kotakJarak) {
+            return;
+        }
+        this.kotakJarak.style.display = this.terpilih.size && this.titikSekitar.length ? "" : "none";
+        for (const [nilai, tombol] of this.tombolJarak) {
+            tombol.classList.toggle("aktif", nilai === this.jarak);
+        }
+    }
+
+    ubahJarak(nilai) {
+        this.jarak = nilai;
+        try {
+            window.localStorage.setItem(KUNCI_JARAK, String(nilai));
+        } catch {
+            // Abaikan: pilihan hanya berlaku sampai halaman ditutup
+        }
+        this.perbaruiKontrolJarak();
+        this.segarkan();
+    }
+
+    /** Titik acuan giat ([[lat, lng], ...]) dari pos, rute, dan area; kosong bila tidak ada giat. */
+    aturSekitar(titik) {
+        const langkah = Math.max(1, Math.ceil(titik.length / BATAS_TITIK_ACUAN));
+        const ringkas = titik.filter((_, i) => i % langkah === 0);
+        const kunci = JSON.stringify(ringkas);
+        if (kunci === this.kunciSekitar) {
+            return;
+        }
+        this.kunciSekitar = kunci;
+        this.titikSekitar = ringkas;
+        this.perbaruiKontrolJarak();
+        this.segarkan();
+    }
+
+    get modeSekitar() {
+        return this.jarak > 0 && this.titikSekitar.length > 0;
+    }
+
+    // Isi lapisan dibuat ulang dari server, mis. setelah jarak atau titik acuan berubah
+    segarkan() {
+        if (!this.kelompok) {
+            return;
+        }
+        this.kelompok.clearLayers();
+        this.tembolok.clear();
+        if (this.terpilih.size) {
+            this.ambil();
+        }
     }
 
     simpanTampil() {
@@ -248,7 +353,8 @@ export class LapisanLokasi {
 
     // ── Data ─────────────────────────────────────────────────────────────
     jadwalkanAmbil() {
-        if (this.hancur || !this.kelompok || !this.terpilih.size) {
+        // Dalam mode sekitar giat, isi tidak bergantung pada area peta yang terlihat
+        if (this.hancur || !this.kelompok || !this.terpilih.size || this.modeSekitar) {
             return;
         }
         clearTimeout(this.pewaktu);
@@ -263,9 +369,11 @@ export class LapisanLokasi {
         const nomor = ++this.nomorAmbil;
         let data;
         try {
-            data = await this.orm.call("taktikal.lokasi", "lokasi_peta", [
-                [area.getSouth(), area.getWest(), area.getNorth(), area.getEast()],
-            ]);
+            data = this.modeSekitar
+                ? await this.orm.call("taktikal.lokasi", "lokasi_peta", [null],
+                    { sekitar: { titik: this.titikSekitar, jarak_m: this.jarak } })
+                : await this.orm.call("taktikal.lokasi", "lokasi_peta",
+                    [[area.getSouth(), area.getWest(), area.getNorth(), area.getEast()]]);
         } catch {
             return;
         }

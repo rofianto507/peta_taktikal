@@ -139,3 +139,22 @@ class TestLokasi(TransactionCase):
             Lokasi.lokasi_peta(['a', 1, 2, 3])
         self.assertIn(self.kategori.id, [k['id'] for k in
                                          self.env['taktikal.lokasi.kategori'].with_user(self.petugas).kategori_peta()])
+
+    def test_lokasi_peta_sekitar_giat(self):
+        Lokasi = self.env['taktikal.lokasi'].with_user(self.petugas)
+        # 0,001 derajat lintang = sekitar 111 m
+        dekat = self._lokasi('Dekat', self.polres_a, latitude=-2.7005, longitude=130.1)
+        sedang = self._lokasi('Sedang', self.polres_a, latitude=-2.702, longitude=130.1)
+        jauh = self._lokasi('Jauh', self.polres_a, latitude=-2.75, longitude=130.1)
+        acuan = [[-2.7, 130.1]]
+
+        def cari(jarak, titik=acuan):
+            return {h['id'] for h in Lokasi.lokasi_peta(None, sekitar={'titik': titik, 'jarak_m': jarak})}
+        self.assertEqual(cari(100), {dekat.id})
+        self.assertEqual(cari(500), {dekat.id, sedang.id})
+        self.assertEqual(cari(10000), {dekat.id, sedang.id, jauh.id})
+        # Titik acuan lain (mis. titik di rute) juga dihitung
+        self.assertEqual(cari(100, acuan + [[-2.75, 130.1]]), {dekat.id, jauh.id})
+        self.assertEqual(cari(500, []), set())
+        with self.assertRaises(ValidationError):
+            Lokasi.lokasi_peta(None, sekitar={'titik': [['a', 'b']], 'jarak_m': 100})

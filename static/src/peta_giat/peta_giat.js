@@ -179,6 +179,12 @@ export class TaktikalPetaGiat extends Component {
         this.aturKontrol();
         if (this.lapisanLokasi) {
             this.lapisanLokasi.jadikanPos = this.draf ? (lokasi) => this.jadikanPos(lokasi) : null;
+            // Lokasi penting dibatasi pada jarak dari pos, rute, dan area giat ini
+            const titik = this.daftarPos.map((p) => p.titik);
+            for (const b of this.daftarBentuk) {
+                titik.push(...bacaKoordinat(b.koordinat));
+            }
+            this.lapisanLokasi.aturSekitar(titik);
         }
         // Paskan saat pertama tampil atau saat pos ditambah/dihapus, bukan saat sesuatu digeser
         const kunci = this.daftarPos.map((p) => p.id).join(",");

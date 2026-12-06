@@ -814,6 +814,14 @@ export class TaktikalDashboard extends Component {
                 this.peta.fitBounds(BATAS_DIY);
             }
         }
+        // Lokasi penting dibatasi pada jarak dari pos, rute, dan area giat yang dipilih
+        if (this.lapisanLokasi) {
+            const acuan = this.posAktif.filter((p) => p.latitude && p.longitude).map((p) => [p.latitude, p.longitude]);
+            for (const b of this.bentukAktif) {
+                acuan.push(...(b.titik || []));
+            }
+            this.lapisanLokasi.aturSekitar(acuan);
+        }
         // Peta ditampilkan setelah posisinya tepat, agar tidak terlihat melompat
         this.petaRef.el.classList.add("taktikal-siap");
     }

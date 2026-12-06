@@ -4,6 +4,7 @@ satwil dan ditampilkan sebagai lapisan peta untuk memperkaya informasi saat meny
 Semua pengguna bisa melihat semua lokasi; admin satwil mengelola milik satwilnya dan jajarannya
 (security/rules.xml).
 """
+import math
 import re
 
 from markupsafe import Markup, escape
@@ -41,6 +42,18 @@ WARNA_BAWAAN = '#1c4f8a'
 POLA_WARNA = re.compile(r'#[0-9a-fA-F]{6}')
 # Jumlah titik maksimum sekali ambil untuk lapisan peta
 BATAS_TITIK_PETA = 1500
+# Pencarian di sekitar giat: batas jumlah titik acuan dan jarak (meter)
+BATAS_TITIK_ACUAN = 500
+JARAK_MIN_M, JARAK_MAKS_M = 50, 20000
+RADIUS_BUMI_M = 6371000
+
+
+def jarak_m(lat1, lng1, lat2, lng2):
+    """Jarak lingkaran besar (haversine) dalam meter."""
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    a = (math.sin((p2 - p1) / 2) ** 2
+         + math.cos(p1) * math.cos(p2) * math.sin(math.radians(lng2 - lng1) / 2) ** 2)
+    return 2 * RADIUS_BUMI_M * math.asin(min(1.0, math.sqrt(a)))
 
 
 class LokasiKategori(models.Model):
@@ -134,15 +147,44 @@ class Lokasi(models.Model):
                 raise ValidationError('Titik koordinat %s belum diisi atau tidak valid.' % rec.name)
 
     @api.model
-    def lokasi_peta(self, batas, limit=BATAS_TITIK_PETA):
-        """Lokasi aktif di dalam area peta yang terlihat; batas = [selatan, barat, utara, timur]."""
+    def _cari_sekitar(self, sekitar, limit):
         try:
-            selatan, barat, utara, timur = (float(n) for n in batas)
-        except (TypeError, ValueError):
-            raise ValidationError('Batas area peta tidak valid.')
+            titik = [(float(t[0]), float(t[1])) for t in sekitar.get('titik') or []][:BATAS_TITIK_ACUAN]
+            jarak = float(sekitar.get('jarak_m'))
+        except (TypeError, ValueError, IndexError, AttributeError):
+            raise ValidationError('Titik acuan atau jarak pencarian tidak valid.')
+        if not titik:
+            return self.browse()
+        jarak = max(JARAK_MIN_M, min(jarak, JARAK_MAKS_M))
+        lintang = [t[0] for t in titik]
+        bujur = [t[1] for t in titik]
+        # Kotak pembatas di database; jarak sebenarnya dihitung setelahnya
+        dlat = jarak / 111000
+        dlng = dlat / max(math.cos(math.radians(max(abs(min(lintang)), abs(max(lintang))))), 0.01)
+        calon = self.search_fetch([('latitude', '>=', min(lintang) - dlat), ('latitude', '<=', max(lintang) + dlat),
+                                   ('longitude', '>=', min(bujur) - dlng), ('longitude', '<=', max(bujur) + dlng)],
+                                  ['latitude', 'longitude'])
+        dekat = calon.filtered(lambda r: any(jarak_m(r.latitude, r.longitude, la, lo) <= jarak for la, lo in titik))
+        return dekat[:limit]
+
+    @api.model
+    def lokasi_peta(self, batas, limit=BATAS_TITIK_PETA, sekitar=None):
+        """Lokasi aktif untuk lapisan peta.
+
+        Tanpa `sekitar`: yang berada di area peta yang terlihat; batas = [selatan, barat, utara, timur].
+        Dengan `sekitar` = {'titik': [[lat, lng], ...], 'jarak_m': n}: yang berjarak paling jauh n meter dari
+        salah satu titik acuan (pos, rute, atau area giat); `batas` diabaikan.
+        """
         limit = max(1, min(int(limit), BATAS_TITIK_PETA))
-        hasil = self.search([('latitude', '>=', selatan), ('latitude', '<=', utara),
-                             ('longitude', '>=', barat), ('longitude', '<=', timur)], limit=limit)
+        if sekitar:
+            hasil = self._cari_sekitar(sekitar, limit)
+        else:
+            try:
+                selatan, barat, utara, timur = (float(n) for n in batas)
+            except (TypeError, ValueError):
+                raise ValidationError('Batas area peta tidak valid.')
+            hasil = self.search([('latitude', '>=', selatan), ('latitude', '<=', utara),
+                                 ('longitude', '>=', barat), ('longitude', '<=', timur)], limit=limit)
         # Foto disimpan sebagai lampiran: cukup tahu mana yang punya, tanpa memuat gambarnya
         punya_foto = set(self.env['ir.attachment'].sudo().search([
             ('res_model', '=', self._name), ('res_field', '=', 'foto'), ('res_id', 'in', hasil.ids)]).mapped('res_id'))
