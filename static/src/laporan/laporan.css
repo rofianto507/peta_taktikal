@@ -466,3 +466,77 @@
     margin-top: 2px;
     color: #1d2733;
 }
+
+/* ── Profil satwil ── */
+.taktikal-lap-profil {
+    width: 100%;
+    margin-top: 6px;
+    border-collapse: collapse;
+}
+
+.taktikal-lap-profil > tbody > tr > td,
+.taktikal-lap-profil > tr > td {
+    padding: 0;
+    border: 0 !important;
+    vertical-align: top;
+}
+
+.taktikal-lap-profil-foto {
+    width: 110px;
+    padding-right: 14px !important;
+}
+
+.taktikal-lap-profil-foto img {
+    max-width: 100px;
+    max-height: 100px;
+    margin-top: 14px;
+}
+
+.taktikal-lap-pimpinan {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 6px 0;
+    margin: 0 -6px;
+}
+
+.taktikal-lap-pimpinan td {
+    width: 50%;
+    padding: 8px 12px;
+    border: 1px solid #dde3ea !important;
+    border-left: 4px solid #1c3f6e !important;
+    border-radius: 6px;
+    background: #f6f8fa;
+    vertical-align: top;
+}
+
+.taktikal-lap-pimpinan small,
+.taktikal-lap-pimpinan b,
+.taktikal-lap-pimpinan span {
+    display: block;
+}
+
+.taktikal-lap-pimpinan small {
+    font-size: 8.5pt;
+    font-weight: 700;
+    color: #5d6b7a;
+    text-transform: uppercase;
+}
+
+.taktikal-lap-pimpinan b {
+    margin: 2px 0;
+    font-size: 11.5pt;
+    color: #1c3f6e;
+}
+
+.taktikal-lap-pimpinan span {
+    font-size: 8.5pt;
+    color: #5d6b7a;
+}
+
+.taktikal-lap-tanda-markas { background: #0b2545; }
+.taktikal-lap-tanda-jajaran { background: #3a7bbf; }
+
+.taktikal-lap-kotak-wilayah {
+    border-color: #7048e8;
+    background: rgba(112, 72, 232, 0.18);
+}

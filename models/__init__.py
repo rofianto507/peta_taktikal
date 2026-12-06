@@ -13,6 +13,7 @@ from . import ponsel
 from . import dashboard
 from . import pengaturan
 from . import laporan
+from . import laporan_satwil
 from . import demo
 from . import res_users
 from . import res_groups

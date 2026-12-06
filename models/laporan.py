@@ -180,7 +180,10 @@ class LaporanGiat(models.AbstractModel):
         if not b64:
             return ''
         try:
-            gambar = Image.open(io.BytesIO(base64.b64decode(b64))).convert('RGB')
+            gambar = Image.open(io.BytesIO(base64.b64decode(b64))).convert('RGBA')
+            # Bagian transparan (mis. logo PNG) menjadi putih, bukan hitam
+            latar = Image.new('RGBA', gambar.size, (255, 255, 255, 255))
+            gambar = Image.alpha_composite(latar, gambar).convert('RGB')
             keluaran = io.BytesIO()
             gambar.save(keluaran, format='JPEG', quality=82)
         except Exception:  # noqa: BLE001 - satu foto rusak tidak boleh menggagalkan laporan

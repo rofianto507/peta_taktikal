@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_laporan_satwil" model="ir.actions.report">
+        <field name="name">Profil Satwil</field>
+        <field name="model">taktikal.satwil</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">peta_taktikal.laporan_satwil</field>
+        <field name="report_file">peta_taktikal.laporan_satwil</field>
+        <field name="print_report_name">'Profil %s' % object.name</field>
+        <field name="paperformat_id" ref="paperformat_laporan_giat"/>
+        <field name="binding_model_id" ref="model_taktikal_satwil"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="laporan_satwil">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-set="isi" t-value="profil[o.id]"/>
+                <div class="header taktikal-lap-kepala-hal">
+                    <span>Profil Satwil</span> · <span t-esc="o.name"/>
+                </div>
+
+                <div class="article taktikal-lap">
+                    <!-- Kop -->
+                    <div class="taktikal-lap-kop">
+                        <div class="taktikal-lap-kop-satwil" t-esc="o.parent_id.complete_name or ''"/>
+                        <h1>PROFIL SATUAN WILAYAH</h1>
+                        <div class="taktikal-lap-kop-kode">
+                            Keadaan <t t-esc="isi['hari_ini']"/>
+                            <span class="taktikal-lap-tahap" t-esc="isi['tingkat']"/>
+                        </div>
+                    </div>
+
+                    <!-- Identitas dan kontak -->
+                    <table class="taktikal-lap-profil">
+                        <tr>
+                            <td t-if="isi['foto']" class="taktikal-lap-profil-foto">
+                                <img t-att-src="isi['foto']" alt=""/>
+                            </td>
+                            <td>
+                                <h2 class="taktikal-lap-nama" t-esc="o.name"/>
+                                <table class="taktikal-lap-identitas">
+                                    <tr>
+                                        <th>Satwil Atasan</th><td t-esc="o.parent_id.name or '–'"/>
+                                        <th>Telepon</th><td t-esc="o.telepon or '–'"/>
+                                    </tr>
+                                    <tr>
+                                        <th>Alamat</th><td t-esc="o.alamat or '–'"/>
+                                        <th>Hotline</th><td t-esc="o.hotline or '–'"/>
+                                    </tr>
+                                    <tr>
+                                        <th>Markas</th><td t-esc="isi['markas'] or '–'"/>
+                                        <th>Email</th><td t-esc="o.email or '–'"/>
+                                    </tr>
+                                    <tr t-if="o.situs">
+                                        <th/><td/>
+                                        <th>Situs Web</th><td t-esc="o.situs"/>
+                                    </tr>
+                                </table>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <!-- Rekap angka -->
+                    <table class="taktikal-lap-rekap">
+                        <tr>
+                            <td t-foreach="isi['rekap']" t-as="r">
+                                <b t-esc="r[1]"/>
+                                <small t-esc="r[0]"/>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <!-- Pimpinan -->
+                    <h3>Pimpinan</h3>
+                    <table class="taktikal-lap-pimpinan">
+                        <tr>
+                            <td t-foreach="isi['pimpinan']" t-as="p">
+                                <small t-esc="p['sebutan']"/>
+                                <b t-esc="p['nama'] or 'Belum diisi'"/>
+                                <span t-if="p['nrp']">NRP <t t-esc="p['nrp']"/></span>
+                                <span t-if="p['sejak']">Menjabat sejak <t t-esc="p['sejak']"/></span>
+                            </td>
+                        </tr>
+                    </table>
+                    <t t-if="isi['riwayat']">
+                        <h4>Riwayat Pimpinan</h4>
+                        <table class="taktikal-lap-tabel">
+                            <thead>
+                                <tr><th>Jabatan</th><th>Nama</th><th>NRP</th><th>Masa Jabatan</th><th>Keterangan</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="isi['riwayat']" t-as="r">
+                                    <td t-esc="r['sebutan']"/>
+                                    <td>
+                                        <b t-esc="r['nama']"/>
+                                        <span t-if="r['menjabat']" class="taktikal-lap-lencana">menjabat</span>
+                                    </td>
+                                    <td t-esc="r['nrp'] or '–'"/>
+                                    <td><t t-esc="r['mulai']"/> – <t t-esc="r['selesai'] or 'sekarang'"/></td>
+                                    <td t-esc="r['keterangan'] or '–'"/>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </t>
+
+                    <!-- Peta -->
+                    <h3>Peta Wilayah Hukum</h3>
+                    <t t-if="isi['peta']">
+                        <img class="taktikal-lap-peta" t-att-src="isi['peta']" alt="Peta wilayah hukum"/>
+                        <div class="taktikal-lap-legenda">
+                            <span><i class="taktikal-lap-tanda taktikal-lap-tanda-markas">M</i>Markas <t t-esc="o.name"/></span>
+                            <span t-if="isi['jajaran']"><i class="taktikal-lap-tanda taktikal-lap-tanda-jajaran">1</i>Markas satwil jajaran</span>
+                            <span><i class="taktikal-lap-kotak taktikal-lap-kotak-wilayah"/>Wilayah hukum</span>
+                        </div>
+                    </t>
+                    <p t-else="" class="taktikal-lap-kosong">Belum ada titik markas maupun batas wilayah hukum.</p>
+
+                    <!-- Wilayah hukum -->
+                    <t t-if="isi['wilayah']">
+                        <h3>Wilayah Hukum</h3>
+                        <table class="taktikal-lap-tabel">
+                            <thead>
+                                <tr>
+                                    <th>Kode</th><th t-esc="isi['judul_wilayah']"/>
+                                    <th t-if="o.tingkat == 'POLDA'">Polres</th>
+                                    <th t-esc="'Desa/Kelurahan' if o.tingkat == 'POLSEK' else 'Kecamatan'"/>
+                                    <th class="taktikal-lap-angka">Desa/Kel.</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="isi['wilayah']" t-as="w">
+                                    <td t-esc="w['kode']"/>
+                                    <td>
+                                        <b t-esc="w['nama']"/>
+                                        <div t-if="w['induk']" class="taktikal-lap-kecil" t-esc="w['induk']"/>
+                                    </td>
+                                    <td t-if="o.tingkat == 'POLDA'" t-esc="w['satwil'] or '–'"/>
+                                    <td class="taktikal-lap-kecil" t-esc="w['rincian'] or '–'"/>
+                                    <td class="taktikal-lap-angka" t-esc="w['jumlah']"/>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </t>
+
+                    <!-- Satwil jajaran -->
+                    <t t-if="isi['jajaran']">
+                        <h3>Satwil Jajaran</h3>
+                        <table class="taktikal-lap-tabel">
+                            <thead>
+                                <tr>
+                                    <th class="taktikal-lap-no">No</th><th>Satwil</th><th>Kepala</th><th>Kontak</th>
+                                    <th class="taktikal-lap-angka">Personel</th><th class="taktikal-lap-angka">Giat</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="isi['jajaran']" t-as="j">
+                                    <td class="taktikal-lap-no">
+                                        <i t-if="j['ada_markas']" class="taktikal-lap-tanda taktikal-lap-tanda-jajaran" t-esc="j['label']"/>
+                                        <t t-else="" t-esc="j['label']"/>
+                                    </td>
+                                    <td><b t-esc="j['nama']"/></td>
+                                    <td>
+                                        <t t-if="j['kepala']">
+                                            <t t-esc="j['kepala']"/>
+                                            <div class="taktikal-lap-kecil" t-esc="j['sebutan']"/>
+                                        </t>
+                                        <t t-else="">–</t>
+                                    </td>
+                                    <td t-esc="j['telepon'] or '–'"/>
+                                    <td class="taktikal-lap-angka" t-esc="j['personel']"/>
+                                    <td class="taktikal-lap-angka" t-esc="j['giat']"/>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </t>
+
+                    <!-- Ringkasan giat -->
+                    <h3>Ringkasan Giat</h3>
+                    <table class="taktikal-lap-rekap">
+                        <tr>
+                            <td t-foreach="isi['giat']" t-as="g">
+                                <b t-esc="g[1]"/>
+                                <small t-esc="g[0]"/>
+                            </td>
+                        </tr>
+                    </table>
+                    <t t-if="isi['giat_terakhir']">
+                        <h4>Giat Terakhir <small><t t-esc="len(isi['giat_terakhir'])"/> giat terbaru</small></h4>
+                        <table class="taktikal-lap-tabel">
+                            <thead>
+                                <tr>
+                                    <th>Kode</th><th>Giat</th><th>Waktu</th><th>Tahap</th>
+                                    <th class="taktikal-lap-angka">Hadir</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="isi['giat_terakhir']" t-as="g">
+                                    <td class="taktikal-lap-kecil" t-esc="g['kode']"/>
+                                    <td>
+                                        <b t-esc="g['nama']"/>
+                                        <div t-if="g['satwil'] != o.name" class="taktikal-lap-kecil" t-esc="g['satwil']"/>
+                                    </td>
+                                    <td class="taktikal-lap-kecil" t-esc="g['jadwal']"/>
+                                    <td><span t-attf-class="taktikal-lap-tahap taktikal-lap-tahap-{{ g['tahap_kode'] }}" t-esc="g['tahap']"/></td>
+                                    <td class="taktikal-lap-angka" t-esc="g['kehadiran']"/>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </t>
+                    <p t-else="" class="taktikal-lap-kosong">Belum ada giat.</p>
+                </div>
+
+                <div class="footer taktikal-lap-kaki">
+                    <span>Dicetak <t t-esc="isi['dicetak']"/> oleh <t t-esc="isi['dicetak_oleh']"/></span>
+                    <span class="taktikal-lap-halaman">Halaman <span class="page"/> / <span class="topage"/></span>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>

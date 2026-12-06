@@ -2,11 +2,19 @@
 
 Tes tidak bergantung pada data demo; satwil, personel, dan giat dibuat sendiri.
 """
+import base64
+import io
 from datetime import date, timedelta
+from unittest.mock import patch
+
+from PIL import Image
 
 from odoo import fields
 from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import TransactionCase, new_test_user, tagged
+
+from odoo.addons.peta_taktikal.models import peta_statis
+from odoo.addons.peta_taktikal.tests.test_laporan import ubin_tiruan
 
 
 @tagged('post_install', '-at_install', 'peta_taktikal')
@@ -107,6 +115,40 @@ class TestProfilSatwil(TransactionCase):
                                 groups='base.group_user,peta_taktikal.group_petugas')
         with self.assertRaises(AccessError):
             self.env['taktikal.dashboard'].with_user(petugas).markas()
+
+    def test_laporan_profil(self):
+        Kab = self.env['taktikal.kabupaten']
+        kab = Kab.create({'kode': '9911', 'name': 'Kab Profil', 'tipe': 'KABUPATEN', 'satwil_id': self.polresta.id,
+                          'geometri': '{"type": "MultiPolygon", "coordinates": [[[[110.3, -7.8], [110.4, -7.8], '
+                                      '[110.4, -7.7], [110.3, -7.8]]], [[[110.5, -7.8], [110.51, -7.8], '
+                                      '[110.51, -7.79], [110.5, -7.8]]]]}'})
+        self.env['taktikal.kecamatan'].create({'kode': '991101', 'name': 'Kec Profil', 'kabupaten_id': kab.id,
+                                               'satwil_id': self.polsek.id})
+        self.polresta.write({'latitude': -7.75, 'longitude': 110.35, 'telepon': '0274-555'})
+        self.polsek.write({'latitude': -7.76, 'longitude': 110.36})
+        logo = io.BytesIO()
+        Image.new('RGBA', (60, 60), (0, 0, 0, 0)).save(logo, 'PNG')
+        self.polresta.foto = base64.b64encode(logo.getvalue())
+        self.Pimpinan.create({'satwil_id': self.polresta.id, 'personel_id': self.p1.id, 'tanggal_mulai': date(2025, 1, 6),
+                              'keterangan': 'Kep/1/2025'})
+        with patch.object(peta_statis, 'ambil_ubin', ubin_tiruan):
+            isi = self.env['report.peta_taktikal.laporan_satwil']._get_report_values(self.polresta.ids)['profil'][
+                self.polresta.id]
+            html = self.env['ir.actions.report']._render_qweb_html(
+                'peta_taktikal.laporan_satwil', self.polresta.ids)[0].decode()
+        self.assertEqual(isi['pimpinan'][0], {'sebutan': 'Kapolresta', 'nama': 'Kombes Pol Profil Satu',
+                                              'nrp': '60000001', 'sejak': '6 Januari 2025'})
+        self.assertEqual(isi['pimpinan'][1]['nama'], '')
+        self.assertEqual([(w['nama'], w['rincian']) for w in isi['wilayah']], [('Kab Profil', 'Kec Profil')])
+        self.assertEqual([(j['label'], j['nama'], j['ada_markas']) for j in isi['jajaran']],
+                         [('1', 'Polsek Uji Profil', True)])
+        self.assertTrue(isi['peta'].startswith('data:image/jpeg;base64,'))
+        # Logo transparan menjadi JPEG berlatar putih
+        foto = Image.open(io.BytesIO(base64.b64decode(isi['foto'].split(',', 1)[1])))
+        self.assertEqual(foto.getpixel((30, 30)), (255, 255, 255))
+        for teks in ('PROFIL SATUAN WILAYAH', 'Polresta Uji Profil', 'Kapolresta', 'Kombes Pol Profil Satu',
+                     'Kep/1/2025', '0274-555', 'Polsek Uji Profil', 'Kec Profil'):
+            self.assertIn(teks, html)
 
     def test_akses(self):
         petugas = new_test_user(self.env, login='uji.profil.petugas',

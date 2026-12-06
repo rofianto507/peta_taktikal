@@ -156,14 +156,18 @@ def gambar_peta(pos, bentuk, peta_dasar, lebar=LEBAR, tinggi=TINGGI):
             gambar.line(titik, fill=(255, 255, 255, 200), width=10 * SKALA, joint='curve')
             gambar.line(titik, fill=warna + (240,), width=6 * SKALA, joint='curve')
             pusat = titik[len(titik) // 2]
-        tanda(pusat, b['label'], warna)
+        # Bentuk tanpa label (mis. pulau kecil dari satu wilayah) digambar tanpa lencana
+        if b['label']:
+            tanda(pusat, b['label'], warna)
 
     for p in pos:
         x, y = xy(p['lat'], p['lng'])
-        r = p['radius_m'] / meter_per_piksel(p['lat'], zoom) * SKALA
-        gambar.ellipse((x - r, y - r, x + r, y + r), fill=WARNA_POS + (40,), outline=WARNA_POS + (230,),
-                       width=3 * SKALA)
-        tanda((x, y), p['label'], WARNA_POS)
+        warna = p.get('warna') or WARNA_POS
+        if p['radius_m']:
+            r = p['radius_m'] / meter_per_piksel(p['lat'], zoom) * SKALA
+            gambar.ellipse((x - r, y - r, x + r, y + r), fill=warna + (40,), outline=warna + (230,),
+                           width=3 * SKALA)
+        tanda((x, y), p['label'], warna)
 
     lapis = lapis.resize((lebar, tinggi), Image.LANCZOS)
     hasil = Image.alpha_composite(dasar.convert('RGBA'), lapis)
