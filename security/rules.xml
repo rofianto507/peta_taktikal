@@ -305,4 +305,27 @@
         <field name="perm_create" eval="False"/>
         <field name="perm_unlink" eval="False"/>
     </record>
+
+    <!-- ─── lokasi penting: dilihat semua pengguna (tanpa rule baca); dikelola admin satwil pemilik
+         dan atasannya (satwil akun beserta jajarannya), Administrator semua ─── -->
+    <record id="rule_lokasi_admin_satwil" model="ir.rule">
+        <field name="name">taktikal lokasi: admin satwil kelola satwilnya dan jajaran</field>
+        <field name="model_id" ref="model_taktikal_lokasi"/>
+        <field name="groups" eval="[(4, ref('group_admin_satwil'))]"/>
+        <field name="domain_force">[('satwil_id', 'child_of', user.taktikal_satwil_id.id)] if user.taktikal_satwil_id else [(0, '=', 1)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+    <record id="rule_lokasi_admin" model="ir.rule">
+        <field name="name">taktikal lokasi: administrator semua</field>
+        <field name="model_id" ref="model_taktikal_lokasi"/>
+        <field name="groups" eval="[(4, ref('group_admin'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
 </odoo>

@@ -5,6 +5,7 @@ from . import satker
 from . import personel
 from . import giat
 from . import pos
+from . import lokasi
 from . import bentuk
 from . import anggota
 from . import checkin

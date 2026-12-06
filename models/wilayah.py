@@ -173,6 +173,43 @@ class WilayahMixin(models.AbstractModel):
                 raise ValidationError('%s: batas wilayah harus berupa GeoJSON Polygon/MultiPolygon.' % rec.name)
 
 
+class TitikWilayah(models.AbstractModel):
+    """Wilayah administrasi (desa, kecamatan, kabupaten) yang terisi otomatis dari titik latitude/longitude.
+    Dipakai model yang punya titik, mis. pos giat dan lokasi penting."""
+    _name = 'taktikal.titik.wilayah'
+    _description = 'Wilayah dari Titik Koordinat'
+
+    desa_id = fields.Many2one('taktikal.desa', string='Desa/Kelurahan', compute='_compute_wilayah', store=True,
+                              index=True)
+    kecamatan_id = fields.Many2one('taktikal.kecamatan', string='Kecamatan', compute='_compute_wilayah',
+                                   store=True, index=True)
+    kabupaten_id = fields.Many2one('taktikal.kabupaten', string='Kabupaten/Kota', compute='_compute_wilayah',
+                                   store=True, index=True)
+
+    @api.depends('latitude', 'longitude')
+    def _compute_wilayah(self):
+        Kabupaten = self.env['taktikal.kabupaten'].sudo()
+        Kecamatan = self.env['taktikal.kecamatan'].sudo()
+        Desa = self.env['taktikal.desa'].sudo()
+        for rec in self:
+            lat, lng = rec.latitude, rec.longitude
+            if not (lat or lng):
+                rec.desa_id = rec.kecamatan_id = rec.kabupaten_id = False
+                continue
+            kecamatan = Kecamatan._cari_titik(lat, lng)
+            desa = Desa._cari_titik(lat, lng, [('kecamatan_id', '=', kecamatan.id)] if kecamatan else None)
+            kecamatan = kecamatan or desa.kecamatan_id
+            kabupaten = kecamatan.kabupaten_id or Kabupaten._cari_titik(lat, lng)
+            rec.desa_id, rec.kecamatan_id, rec.kabupaten_id = desa.id, kecamatan.id, kabupaten.id
+
+    def _wilayah_ringkas(self):
+        """Mis. 'Caturtunggal, Kec. Depok, Sleman'; kosong bila titik di luar wilayah yang tercatat."""
+        self.ensure_one()
+        bagian = [self.desa_id.name, self.kecamatan_id and 'Kec. %s' % self.kecamatan_id.name,
+                  self.kabupaten_id.name]
+        return ', '.join(b for b in bagian if b)
+
+
 class Kabupaten(models.Model):
     _name = 'taktikal.kabupaten'
     _inherit = 'taktikal.wilayah.mixin'

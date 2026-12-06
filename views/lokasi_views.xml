@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Kategori -->
+    <record id="view_taktikal_lokasi_kategori_list" model="ir.ui.view">
+        <field name="name">taktikal.lokasi.kategori.list</field>
+        <field name="model">taktikal.lokasi.kategori</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="ikon" widget="badge" optional="hide"/>
+                <field name="warna" widget="color"/>
+                <field name="jumlah_lokasi"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_taktikal_lokasi_kategori_form" model="ir.ui.view">
+        <field name="name">taktikal.lokasi.kategori.form</field>
+        <field name="model">taktikal.lokasi.kategori</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_lihat_lokasi" type="object" class="oe_stat_button" icon="fa-map-marker">
+                            <field name="jumlah_lokasi" widget="statinfo" string="Lokasi"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Diarsipkan" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="mis. Rumah Sakit"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="ikon"/>
+                            <field name="warna" widget="color"/>
+                        </group>
+                        <group>
+                            <field name="sequence"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                    </group>
+                    <field name="keterangan" placeholder="Keterangan kategori"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_taktikal_lokasi_kategori" model="ir.actions.act_window">
+        <field name="name">Kategori Lokasi</field>
+        <field name="res_model">taktikal.lokasi.kategori</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Lokasi penting -->
+    <record id="view_taktikal_lokasi_list" model="ir.ui.view">
+        <field name="name">taktikal.lokasi.list</field>
+        <field name="model">taktikal.lokasi</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="kode" optional="hide"/>
+                <field name="name"/>
+                <field name="kategori_id"/>
+                <field name="satwil_id"/>
+                <field name="alamat" optional="hide"/>
+                <field name="desa_id" optional="show"/>
+                <field name="kecamatan_id" optional="show"/>
+                <field name="kabupaten_id" optional="hide"/>
+                <field name="kontak_nama" optional="hide"/>
+                <field name="kontak_telepon" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_taktikal_lokasi_form" model="ir.ui.view">
+        <field name="name">taktikal.lokasi.form</field>
+        <field name="model">taktikal.lokasi</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <widget name="web_ribbon" title="Nonaktif" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="foto" widget="image" class="oe_avatar" options="{'preview_image': 'foto'}"/>
+                    <div class="oe_title">
+                        <div class="text-muted"><field name="kode" readonly="1"/></div>
+                        <h1><field name="name" placeholder="mis. RSUP Dr. Sardjito"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="kategori_id" options="{'no_create': True}"/>
+                            <field name="satwil_id" options="{'no_create': True}"/>
+                            <field name="alamat"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="kontak_nama"/>
+                            <field name="kontak_telepon" widget="phone"/>
+                        </group>
+                    </group>
+                    <group string="Titik Lokasi">
+                        <group>
+                            <field name="latitude"/>
+                            <field name="longitude"/>
+                        </group>
+                        <group>
+                            <field name="desa_id"/>
+                            <field name="kecamatan_id"/>
+                            <field name="kabupaten_id"/>
+                        </group>
+                    </group>
+                    <field name="latitude" widget="taktikal_peta_titik" nolabel="1"/>
+                    <field name="keterangan" placeholder="Keterangan, mis. hal yang perlu diperhatikan saat pengamanan"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_taktikal_lokasi_search" model="ir.ui.view">
+        <field name="name">taktikal.lokasi.search</field>
+        <field name="model">taktikal.lokasi</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', '|', ('name', 'ilike', self), ('kode', 'ilike', self), ('alamat', 'ilike', self)]"
+                       string="Nama / Kode / Alamat"/>
+                <field name="kategori_id"/>
+                <field name="satwil_id" operator="child_of"/>
+                <field name="kabupaten_id"/>
+                <field name="kecamatan_id"/>
+                <field name="desa_id"/>
+                <separator/>
+                <filter name="f_arsip" string="Nonaktif" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="g_kategori" string="Kategori" context="{'group_by': 'kategori_id'}"/>
+                    <filter name="g_satwil" string="Satwil" context="{'group_by': 'satwil_id'}"/>
+                    <filter name="g_kabupaten" string="Kabupaten/Kota" context="{'group_by': 'kabupaten_id'}"/>
+                    <filter name="g_kecamatan" string="Kecamatan" context="{'group_by': 'kecamatan_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_taktikal_lokasi" model="ir.actions.act_window">
+        <field name="name">Lokasi Penting</field>
+        <field name="res_model">taktikal.lokasi</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

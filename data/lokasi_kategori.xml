@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Kategori lokasi penting. Bisa diubah Administrator; noupdate supaya perubahan tidak tertimpa saat upgrade.
+-->
+<odoo>
+    <data noupdate="1">
+        <record id="lokasi_kat_polisi" model="taktikal.lokasi.kategori">
+            <field name="name">Kantor Polisi</field>
+            <field name="ikon">fa-shield</field>
+            <field name="warna">#1c4f8a</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="lokasi_kat_rumah_sakit" model="taktikal.lokasi.kategori">
+            <field name="name">Rumah Sakit</field>
+            <field name="ikon">fa-hospital-o</field>
+            <field name="warna">#e03131</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="lokasi_kat_kampus" model="taktikal.lokasi.kategori">
+            <field name="name">Kampus / Perguruan Tinggi</field>
+            <field name="ikon">fa-university</field>
+            <field name="warna">#5f3dc4</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="lokasi_kat_sekolah" model="taktikal.lokasi.kategori">
+            <field name="name">Sekolah</field>
+            <field name="ikon">fa-graduation-cap</field>
+            <field name="warna">#3b5bdb</field>
+            <field name="sequence">40</field>
+        </record>
+        <record id="lokasi_kat_pasar" model="taktikal.lokasi.kategori">
+            <field name="name">Pasar / Pusat Belanja</field>
+            <field name="ikon">fa-shopping-cart</field>
+            <field name="warna">#e8590c</field>
+            <field name="sequence">50</field>
+        </record>
+        <record id="lokasi_kat_wisata" model="taktikal.lokasi.kategori">
+            <field name="name">Objek Wisata</field>
+            <field name="ikon">fa-camera</field>
+            <field name="warna">#0ca678</field>
+            <field name="sequence">60</field>
+        </record>
+        <record id="lokasi_kat_transportasi" model="taktikal.lokasi.kategori">
+            <field name="name">Bandara / Stasiun / Terminal</field>
+            <field name="ikon">fa-plane</field>
+            <field name="warna">#1098ad</field>
+            <field name="sequence">70</field>
+        </record>
+        <record id="lokasi_kat_pemerintahan" model="taktikal.lokasi.kategori">
+            <field name="name">Kantor Pemerintahan</field>
+            <field name="ikon">fa-building</field>
+            <field name="warna">#495057</field>
+            <field name="sequence">80</field>
+        </record>
+        <record id="lokasi_kat_tokoh_agama" model="taktikal.lokasi.kategori">
+            <field name="name">Tokoh Agama</field>
+            <field name="ikon">fa-star</field>
+            <field name="warna">#2f9e44</field>
+            <field name="sequence">90</field>
+        </record>
+        <record id="lokasi_kat_tokoh_masyarakat" model="taktikal.lokasi.kategori">
+            <field name="name">Tokoh Masyarakat</field>
+            <field name="ikon">fa-users</field>
+            <field name="warna">#c2255c</field>
+            <field name="sequence">100</field>
+        </record>
+    </data>
+</odoo>

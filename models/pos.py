@@ -8,6 +8,7 @@ KOLOM_TITIK = {'latitude', 'longitude'}
 class Pos(models.Model):
     """Pos dalam satu giat: titik lokasi, radius check-in, dan personel yang ditugaskan."""
     _name = 'taktikal.pos'
+    _inherit = ['taktikal.titik.wilayah']
     _description = 'Pos Giat'
     _order = 'giat_id, sequence, id'
 
@@ -20,13 +21,6 @@ class Pos(models.Model):
     latitude = fields.Float('Latitude', digits=(10, 6))
     longitude = fields.Float('Longitude', digits=(10, 6))
     radius_m = fields.Integer('Radius Check-in (m)', default=100, required=True)
-    # Wilayah administrasi diisi otomatis dari titik pos
-    desa_id = fields.Many2one('taktikal.desa', string='Desa/Kelurahan', compute='_compute_wilayah', store=True,
-                              index=True)
-    kecamatan_id = fields.Many2one('taktikal.kecamatan', string='Kecamatan', compute='_compute_wilayah',
-                                   store=True, index=True)
-    kabupaten_id = fields.Many2one('taktikal.kabupaten', string='Kabupaten/Kota', compute='_compute_wilayah',
-                                   store=True, index=True)
     anggota_ids = fields.One2many('taktikal.anggota', 'pos_id', string='Anggota')
     personel_ids = fields.Many2many('taktikal.personel', string='Personel Ditugaskan',
                                     compute='_compute_personel_ids', inverse='_inverse_personel_ids')
@@ -45,29 +39,6 @@ class Pos(models.Model):
             rec.anggota_ids.filtered(lambda a: a.personel_id not in dipilih).unlink()
             baru = dipilih - rec.anggota_ids.personel_id
             Anggota.create([{'pos_id': rec.id, 'personel_id': p.id} for p in baru])
-
-    @api.depends('latitude', 'longitude')
-    def _compute_wilayah(self):
-        Kabupaten = self.env['taktikal.kabupaten'].sudo()
-        Kecamatan = self.env['taktikal.kecamatan'].sudo()
-        Desa = self.env['taktikal.desa'].sudo()
-        for rec in self:
-            lat, lng = rec.latitude, rec.longitude
-            if not (lat or lng):
-                rec.desa_id = rec.kecamatan_id = rec.kabupaten_id = False
-                continue
-            kecamatan = Kecamatan._cari_titik(lat, lng)
-            desa = Desa._cari_titik(lat, lng, [('kecamatan_id', '=', kecamatan.id)] if kecamatan else None)
-            kecamatan = kecamatan or desa.kecamatan_id
-            kabupaten = kecamatan.kabupaten_id or Kabupaten._cari_titik(lat, lng)
-            rec.desa_id, rec.kecamatan_id, rec.kabupaten_id = desa.id, kecamatan.id, kabupaten.id
-
-    def _wilayah_ringkas(self):
-        """Mis. 'Caturtunggal, Kec. Depok, Sleman'; kosong bila titik di luar wilayah yang tercatat."""
-        self.ensure_one()
-        bagian = [self.desa_id.name, self.kecamatan_id and 'Kec. %s' % self.kecamatan_id.name,
-                  self.kabupaten_id.name]
-        return ', '.join(b for b in bagian if b)
 
     @api.depends('anggota_ids.hadir')
     def _compute_jumlah(self):

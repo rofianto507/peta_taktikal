@@ -9,6 +9,11 @@ access_taktikal_desa_user,taktikal.desa pengguna,model_taktikal_desa,peta_taktik
 access_taktikal_desa_admin,taktikal.desa admin,model_taktikal_desa,peta_taktikal.group_admin,1,1,1,0
 access_taktikal_satwil_pimpinan_user,taktikal.satwil.pimpinan pengguna,model_taktikal_satwil_pimpinan,peta_taktikal.group_user,1,0,0,0
 access_taktikal_satwil_pimpinan_admin,taktikal.satwil.pimpinan admin,model_taktikal_satwil_pimpinan,peta_taktikal.group_admin,1,1,1,1
+access_taktikal_lokasi_kategori_user,taktikal.lokasi.kategori pengguna,model_taktikal_lokasi_kategori,peta_taktikal.group_user,1,0,0,0
+access_taktikal_lokasi_kategori_admin,taktikal.lokasi.kategori admin,model_taktikal_lokasi_kategori,peta_taktikal.group_admin,1,1,1,1
+access_taktikal_lokasi_user,taktikal.lokasi pengguna,model_taktikal_lokasi,peta_taktikal.group_user,1,0,0,0
+access_taktikal_lokasi_admin_satwil,taktikal.lokasi admin satwil,model_taktikal_lokasi,peta_taktikal.group_admin_satwil,1,1,1,1
+access_taktikal_lokasi_admin,taktikal.lokasi admin,model_taktikal_lokasi,peta_taktikal.group_admin,1,1,1,1
 access_taktikal_satker_user,taktikal.satker pengguna,model_taktikal_satker,peta_taktikal.group_user,1,0,0,0
 access_taktikal_satker_admin,taktikal.satker admin,model_taktikal_satker,peta_taktikal.group_admin,1,1,1,0
 access_taktikal_personel_petugas,taktikal.personel petugas,model_taktikal_personel,peta_taktikal.group_petugas,1,0,0,0

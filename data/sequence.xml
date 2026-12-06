@@ -9,4 +9,12 @@
         <field name="use_date_range" eval="True"/>
         <field name="company_id" eval="False"/>
     </record>
+    <record id="seq_taktikal_lokasi" model="ir.sequence">
+        <field name="name">Kode Lokasi Penting Peta Taktikal</field>
+        <field name="code">taktikal.lokasi</field>
+        <field name="prefix">LP/%(year)s/</field>
+        <field name="padding">4</field>
+        <field name="use_date_range" eval="True"/>
+        <field name="company_id" eval="False"/>
+    </record>
 </odoo>

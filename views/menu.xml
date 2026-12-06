@@ -18,6 +18,10 @@
               action="action_taktikal_satwil"/>
     <menuitem id="menu_taktikal_satker" name="Satker" parent="menu_taktikal_konfigurasi" sequence="20"
               action="action_taktikal_satker"/>
+    <menuitem id="menu_taktikal_lokasi" name="Lokasi Penting" parent="menu_taktikal_konfigurasi" sequence="25"
+              action="action_taktikal_lokasi"/>
+    <menuitem id="menu_taktikal_lokasi_kategori" name="Kategori Lokasi" parent="menu_taktikal_konfigurasi" sequence="26"
+              action="action_taktikal_lokasi_kategori" groups="peta_taktikal.group_admin"/>
     <menuitem id="menu_taktikal_wilayah" name="Wilayah" parent="menu_taktikal_konfigurasi" sequence="30"/>
     <menuitem id="menu_taktikal_kabupaten" name="Kabupaten/Kota" parent="menu_taktikal_wilayah" sequence="10"
               action="action_taktikal_kabupaten"/>

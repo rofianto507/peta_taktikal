@@ -10,3 +10,4 @@ from . import test_laporan
 from . import test_tampilan
 from . import test_wilayah
 from . import test_profil_satwil
+from . import test_lokasi

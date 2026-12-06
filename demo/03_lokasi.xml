@@ -1,0 +1,280 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    DATA DEMO: lokasi penting (rekaan). Koordinat perkiraan, nomor telepon sengaja palsu (pola 555),
+    dan tokoh hanya contoh. noupdate="1": dibuat sekali; data yang sudah ada tidak dihapus atau diubah.
+-->
+<odoo>
+    <data noupdate="1">
+        <record id="demo_lokasi_polda" model="taktikal.lokasi">
+            <field name="name">Mapolda D.I. Yogyakarta</field>
+            <field name="kategori_id" ref="lokasi_kat_polisi"/>
+            <field name="satwil_id" ref="satwil_polda_diy"/>
+            <field name="alamat">Jl. Ring Road Utara, Condongcatur, Depok, Sleman</field>
+            <field name="kontak_nama">Piket SPKT</field>
+            <field name="kontak_telepon">0274 555 0101</field>
+            <field name="latitude">-7.7587</field>
+            <field name="longitude">110.4094</field>
+            <field name="keterangan">Markas Polda; pusat komando pengamanan.</field>
+        </record>
+        <record id="demo_lokasi_polresta_yk" model="taktikal.lokasi">
+            <field name="name">Mapolresta Yogyakarta</field>
+            <field name="kategori_id" ref="lokasi_kat_polisi"/>
+            <field name="satwil_id" ref="satwil_polresta_yogyakarta"/>
+            <field name="alamat">Jl. Reksobayan, Kota Yogyakarta</field>
+            <field name="kontak_nama">Piket SPKT</field>
+            <field name="kontak_telepon">0274 555 0102</field>
+            <field name="latitude">-7.7961</field>
+            <field name="longitude">110.3695</field>
+        </record>
+        <record id="demo_lokasi_sardjito" model="taktikal.lokasi">
+            <field name="name">RSUP Dr. Sardjito</field>
+            <field name="kategori_id" ref="lokasi_kat_rumah_sakit"/>
+            <field name="satwil_id" ref="satwil_polresta_yogyakarta"/>
+            <field name="alamat">Jl. Kesehatan, Sekip, Yogyakarta</field>
+            <field name="kontak_nama">Humas rumah sakit</field>
+            <field name="kontak_telepon">0274 555 0111</field>
+            <field name="latitude">-7.7685</field>
+            <field name="longitude">110.3733</field>
+            <field name="keterangan">IGD 24 jam; rujukan utama.</field>
+        </record>
+        <record id="demo_lokasi_pku" model="taktikal.lokasi">
+            <field name="name">RS PKU Muhammadiyah Yogyakarta</field>
+            <field name="kategori_id" ref="lokasi_kat_rumah_sakit"/>
+            <field name="satwil_id" ref="satwil_polresta_yogyakarta"/>
+            <field name="alamat">Jl. KH Ahmad Dahlan, Yogyakarta</field>
+            <field name="kontak_nama">Humas rumah sakit</field>
+            <field name="kontak_telepon">0274 555 0112</field>
+            <field name="latitude">-7.8009</field>
+            <field name="longitude">110.3622</field>
+            <field name="keterangan">IGD 24 jam.</field>
+        </record>
+        <record id="demo_lokasi_wirosaban" model="taktikal.lokasi">
+            <field name="name">RSUD Kota Yogyakarta (Wirosaban)</field>
+            <field name="kategori_id" ref="lokasi_kat_rumah_sakit"/>
+            <field name="satwil_id" ref="satwil_polresta_yogyakarta"/>
+            <field name="alamat">Jl. Ki Ageng Pemanahan, Sorosutan, Yogyakarta</field>
+            <field name="kontak_nama">Humas rumah sakit</field>
+            <field name="kontak_telepon">0274 555 0113</field>
+            <field name="latitude">-7.818</field>
+            <field name="longitude">110.3836</field>
+        </record>
+        <record id="demo_lokasi_ugm" model="taktikal.lokasi">
+            <field name="name">Kampus UGM Bulaksumur</field>
+            <field name="kategori_id" ref="lokasi_kat_kampus"/>
+            <field name="satwil_id" ref="satwil_polresta_sleman"/>
+            <field name="alamat">Bulaksumur, Caturtunggal, Depok, Sleman</field>
+            <field name="kontak_nama">Keamanan kampus</field>
+            <field name="kontak_telepon">0274 555 0121</field>
+            <field name="latitude">-7.7713</field>
+            <field name="longitude">110.3775</field>
+            <field name="keterangan">Kegiatan besar kampus perlu koordinasi dengan keamanan kampus.</field>
+        </record>
+        <record id="demo_lokasi_uny" model="taktikal.lokasi">
+            <field name="name">Kampus UNY Karangmalang</field>
+            <field name="kategori_id" ref="lokasi_kat_kampus"/>
+            <field name="satwil_id" ref="satwil_polresta_sleman"/>
+            <field name="alamat">Karangmalang, Caturtunggal, Depok, Sleman</field>
+            <field name="kontak_nama">Keamanan kampus</field>
+            <field name="kontak_telepon">0274 555 0122</field>
+            <field name="latitude">-7.7746</field>
+            <field name="longitude">110.3866</field>
+        </record>
+        <record id="demo_lokasi_uin" model="taktikal.lokasi">
+            <field name="name">Kampus UIN Sunan Kalijaga</field>
+            <field name="kategori_id" ref="lokasi_kat_kampus"/>
+            <field name="satwil_id" ref="satwil_polresta_yogyakarta"/>
+            <field name="alamat">Jl. Laksda Adisucipto, Yogyakarta</field>
+            <field name="kontak_nama">Keamanan kampus</field>
+            <field name="kontak_telepon">0274 555 0123</field>
+            <field name="latitude">-7.7845</field>
+            <field name="longitude">110.3926</field>
+        </record>
+        <record id="demo_lokasi_sma1" model="taktikal.lokasi">
+            <field name="name">SMA Negeri 1 Yogyakarta</field>
+            <field name="kategori_id" ref="lokasi_kat_sekolah"/>
+            <field name="satwil_id" ref="satwil_polresta_yogyakarta"/>
+            <field name="alamat">Jl. HOS Cokroaminoto, Yogyakarta</field>
+            <field name="kontak_nama">Tata usaha</field>
+            <field name="kontak_telepon">0274 555 0131</field>
+            <field name="latitude">-7.7835</field>
+            <field name="longitude">110.3586</field>
+        </record>
+        <record id="demo_lokasi_sma3" model="taktikal.lokasi">
+            <field name="name">SMA Negeri 3 Yogyakarta</field>
+            <field name="kategori_id" ref="lokasi_kat_sekolah"/>
+            <field name="satwil_id" ref="satwil_polresta_yogyakarta"/>
+            <field name="alamat">Jl. Yos Sudarso, Yogyakarta</field>
+            <field name="kontak_nama">Tata usaha</field>
+            <field name="kontak_telepon">0274 555 0132</field>
+            <field name="latitude">-7.7886</field>
+            <field name="longitude">110.3797</field>
+        </record>
+        <record id="demo_lokasi_beringharjo" model="taktikal.lokasi">
+            <field name="name">Pasar Beringharjo</field>
+            <field name="kategori_id" ref="lokasi_kat_pasar"/>
+            <field name="satwil_id" ref="satwil_polresta_yogyakarta"/>
+            <field name="alamat">Jl. Margo Mulyo, Yogyakarta</field>
+            <field name="kontak_nama">Kepala pasar</field>
+            <field name="kontak_telepon">0274 555 0141</field>
+            <field name="latitude">-7.7986</field>
+            <field name="longitude">110.3659</field>
+            <field name="keterangan">Padat pengunjung pada akhir pekan dan hari libur.</field>
+        </record>
+        <record id="demo_lokasi_malioboro_mall" model="taktikal.lokasi">
+            <field name="name">Malioboro Mall</field>
+            <field name="kategori_id" ref="lokasi_kat_pasar"/>
+            <field name="satwil_id" ref="satwil_polresta_yogyakarta"/>
+            <field name="alamat">Jl. Malioboro, Yogyakarta</field>
+            <field name="kontak_nama">Manajer keamanan</field>
+            <field name="kontak_telepon">0274 555 0142</field>
+            <field name="latitude">-7.7884</field>
+            <field name="longitude">110.3651</field>
+        </record>
+        <record id="demo_lokasi_kranggan" model="taktikal.lokasi">
+            <field name="name">Pasar Kranggan</field>
+            <field name="kategori_id" ref="lokasi_kat_pasar"/>
+            <field name="satwil_id" ref="satwil_polresta_yogyakarta"/>
+            <field name="alamat">Jl. Poncowinatan, Yogyakarta</field>
+            <field name="kontak_nama">Kepala pasar</field>
+            <field name="kontak_telepon">0274 555 0143</field>
+            <field name="latitude">-7.7807</field>
+            <field name="longitude">110.3667</field>
+        </record>
+        <record id="demo_lokasi_keraton" model="taktikal.lokasi">
+            <field name="name">Keraton Yogyakarta</field>
+            <field name="kategori_id" ref="lokasi_kat_wisata"/>
+            <field name="satwil_id" ref="satwil_polresta_yogyakarta"/>
+            <field name="alamat">Jl. Rotowijayan, Yogyakarta</field>
+            <field name="kontak_nama">Pengelola</field>
+            <field name="kontak_telepon">0274 555 0151</field>
+            <field name="latitude">-7.8053</field>
+            <field name="longitude">110.3642</field>
+            <field name="keterangan">Acara adat dan upacara memerlukan pengaturan lalu lintas.</field>
+        </record>
+        <record id="demo_lokasi_tugu" model="taktikal.lokasi">
+            <field name="name">Tugu Yogyakarta</field>
+            <field name="kategori_id" ref="lokasi_kat_wisata"/>
+            <field name="satwil_id" ref="satwil_polresta_yogyakarta"/>
+            <field name="alamat">Jl. Jenderal Sudirman, Yogyakarta</field>
+            <field name="latitude">-7.7828</field>
+            <field name="longitude">110.3671</field>
+            <field name="keterangan">Titik kumpul massa pada perayaan malam tahun baru.</field>
+        </record>
+        <record id="demo_lokasi_prambanan" model="taktikal.lokasi">
+            <field name="name">Candi Prambanan</field>
+            <field name="kategori_id" ref="lokasi_kat_wisata"/>
+            <field name="satwil_id" ref="satwil_polresta_sleman"/>
+            <field name="alamat">Jl. Raya Solo-Yogyakarta, Prambanan, Sleman</field>
+            <field name="kontak_nama">Pengelola</field>
+            <field name="kontak_telepon">0274 555 0152</field>
+            <field name="latitude">-7.752</field>
+            <field name="longitude">110.4914</field>
+        </record>
+        <record id="demo_lokasi_stasiun_tugu" model="taktikal.lokasi">
+            <field name="name">Stasiun Yogyakarta (Tugu)</field>
+            <field name="kategori_id" ref="lokasi_kat_transportasi"/>
+            <field name="satwil_id" ref="satwil_polresta_yogyakarta"/>
+            <field name="alamat">Jl. Pasar Kembang, Yogyakarta</field>
+            <field name="kontak_nama">Kepala stasiun</field>
+            <field name="kontak_telepon">0274 555 0161</field>
+            <field name="latitude">-7.7894</field>
+            <field name="longitude">110.3636</field>
+            <field name="keterangan">Arus mudik dan balik.</field>
+        </record>
+        <record id="demo_lokasi_giwangan" model="taktikal.lokasi">
+            <field name="name">Terminal Giwangan</field>
+            <field name="kategori_id" ref="lokasi_kat_transportasi"/>
+            <field name="satwil_id" ref="satwil_polresta_yogyakarta"/>
+            <field name="alamat">Jl. Imogiri Timur, Yogyakarta</field>
+            <field name="kontak_nama">Kepala terminal</field>
+            <field name="kontak_telepon">0274 555 0162</field>
+            <field name="latitude">-7.8301</field>
+            <field name="longitude">110.3933</field>
+        </record>
+        <record id="demo_lokasi_yia" model="taktikal.lokasi">
+            <field name="name">Bandara Internasional Yogyakarta (YIA)</field>
+            <field name="kategori_id" ref="lokasi_kat_transportasi"/>
+            <field name="satwil_id" ref="satwil_polres_kulon_progo"/>
+            <field name="alamat">Glagah, Temon, Kulon Progo</field>
+            <field name="kontak_nama">Duty officer</field>
+            <field name="kontak_telepon">0274 555 0163</field>
+            <field name="latitude">-7.9004</field>
+            <field name="longitude">110.0577</field>
+        </record>
+        <record id="demo_lokasi_kepatihan" model="taktikal.lokasi">
+            <field name="name">Kompleks Kepatihan (Kantor Gubernur)</field>
+            <field name="kategori_id" ref="lokasi_kat_pemerintahan"/>
+            <field name="satwil_id" ref="satwil_polresta_yogyakarta"/>
+            <field name="alamat">Jl. Malioboro, Yogyakarta</field>
+            <field name="kontak_nama">Pengamanan dalam</field>
+            <field name="kontak_telepon">0274 555 0171</field>
+            <field name="latitude">-7.7928</field>
+            <field name="longitude">110.3667</field>
+        </record>
+        <record id="demo_lokasi_dprd" model="taktikal.lokasi">
+            <field name="name">Kantor DPRD D.I. Yogyakarta</field>
+            <field name="kategori_id" ref="lokasi_kat_pemerintahan"/>
+            <field name="satwil_id" ref="satwil_polresta_yogyakarta"/>
+            <field name="alamat">Jl. Malioboro, Yogyakarta</field>
+            <field name="kontak_nama">Pengamanan dalam</field>
+            <field name="kontak_telepon">0274 555 0172</field>
+            <field name="latitude">-7.7863</field>
+            <field name="longitude">110.3646</field>
+            <field name="keterangan">Lokasi unjuk rasa yang sering terjadi.</field>
+        </record>
+        <record id="demo_lokasi_pemkab_sleman" model="taktikal.lokasi">
+            <field name="name">Kantor Pemerintah Kabupaten Sleman</field>
+            <field name="kategori_id" ref="lokasi_kat_pemerintahan"/>
+            <field name="satwil_id" ref="satwil_polresta_sleman"/>
+            <field name="alamat">Jl. Parasamya, Beran, Tridadi, Sleman</field>
+            <field name="kontak_nama">Pengamanan dalam</field>
+            <field name="kontak_telepon">0274 555 0173</field>
+            <field name="latitude">-7.7165</field>
+            <field name="longitude">110.3556</field>
+        </record>
+        <record id="demo_lokasi_tokoh_agama1" model="taktikal.lokasi">
+            <field name="name">KH. Ahmad Contoh (Pengasuh Ponpes Al-Ikhlas)</field>
+            <field name="kategori_id" ref="lokasi_kat_tokoh_agama"/>
+            <field name="satwil_id" ref="satwil_polresta_sleman"/>
+            <field name="alamat">Depok, Sleman</field>
+            <field name="kontak_nama">KH. Ahmad Contoh</field>
+            <field name="kontak_telepon">0812 555 0181</field>
+            <field name="latitude">-7.7608</field>
+            <field name="longitude">110.4012</field>
+            <field name="keterangan">Tokoh rekaan untuk contoh data.</field>
+        </record>
+        <record id="demo_lokasi_tokoh_agama2" model="taktikal.lokasi">
+            <field name="name">Pdt. Yohanes Contoh (Pendeta Jemaat Kota)</field>
+            <field name="kategori_id" ref="lokasi_kat_tokoh_agama"/>
+            <field name="satwil_id" ref="satwil_polresta_yogyakarta"/>
+            <field name="alamat">Gondokusuman, Yogyakarta</field>
+            <field name="kontak_nama">Pdt. Yohanes Contoh</field>
+            <field name="kontak_telepon">0812 555 0182</field>
+            <field name="latitude">-7.7821</field>
+            <field name="longitude">110.379</field>
+            <field name="keterangan">Tokoh rekaan untuk contoh data.</field>
+        </record>
+        <record id="demo_lokasi_tokoh_masy1" model="taktikal.lokasi">
+            <field name="name">Bapak Sutrisno Contoh (Ketua RW 05 Caturtunggal)</field>
+            <field name="kategori_id" ref="lokasi_kat_tokoh_masyarakat"/>
+            <field name="satwil_id" ref="satwil_polresta_sleman"/>
+            <field name="alamat">Caturtunggal, Depok, Sleman</field>
+            <field name="kontak_nama">Bapak Sutrisno Contoh</field>
+            <field name="kontak_telepon">0812 555 0191</field>
+            <field name="latitude">-7.7702</field>
+            <field name="longitude">110.399</field>
+            <field name="keterangan">Tokoh rekaan untuk contoh data.</field>
+        </record>
+        <record id="demo_lokasi_tokoh_masy2" model="taktikal.lokasi">
+            <field name="name">Ibu Sri Contoh (Ketua Forum Warga Kotabaru)</field>
+            <field name="kategori_id" ref="lokasi_kat_tokoh_masyarakat"/>
+            <field name="satwil_id" ref="satwil_polresta_yogyakarta"/>
+            <field name="alamat">Kotabaru, Gondokusuman, Yogyakarta</field>
+            <field name="kontak_nama">Ibu Sri Contoh</field>
+            <field name="kontak_telepon">0812 555 0192</field>
+            <field name="latitude">-7.7843</field>
+            <field name="longitude">110.3733</field>
+            <field name="keterangan">Tokoh rekaan untuk contoh data.</field>
+        </record>
+    </data>
+</odoo>
