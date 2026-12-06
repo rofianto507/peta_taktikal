@@ -9,6 +9,7 @@ import io
 import logging
 import math
 import re
+import threading
 from concurrent.futures import ThreadPoolExecutor
 
 import requests
@@ -21,7 +22,9 @@ LEBAR, TINGGI = 1600, 900
 SKALA = 2                  # bentuk digambar dua kali lebih besar lalu diperkecil agar tepinya halus
 ZOOM_MAKS = 18
 BATAS_WAKTU = 10           # detik per ubin
-PEKERJA = 8
+# Unduhan serentak dibatasi: tiap proses Odoo punya batas memori ketat (limit_memory_hard) dan tiap sambungan
+# HTTPS baru memakan memori. Satu sesi bersama memakai ulang sambungan dan konteks SSL-nya.
+PEKERJA = 3
 AGEN = 'Odoo Peta Taktikal (laporan PDF)'
 WARNA_POS = (28, 63, 110)
 WARNA_LATAR = (232, 236, 240)
@@ -82,10 +85,28 @@ def url_ubin(pola, z, x, y):
             .replace('{z}', str(z)).replace('{x}', str(x)).replace('{y}', str(y)))
 
 
+_SESI = None
+_KUNCI_SESI = threading.Lock()
+
+
+def sesi_unduh():
+    """Satu sesi HTTP bersama per proses, agar sambungan dan konteks SSL dipakai ulang."""
+    global _SESI
+    with _KUNCI_SESI:
+        if _SESI is None:
+            sesi = requests.Session()
+            adaptor = requests.adapters.HTTPAdapter(pool_connections=4, pool_maxsize=PEKERJA)
+            sesi.mount('https://', adaptor)
+            sesi.mount('http://', adaptor)
+            sesi.headers['User-Agent'] = AGEN
+            _SESI = sesi
+        return _SESI
+
+
 def ambil_ubin(url):
     """Isi gambar satu ubin, atau None bila gagal."""
     try:
-        jawab = requests.get(url, timeout=BATAS_WAKTU, headers={'User-Agent': AGEN})
+        jawab = sesi_unduh().get(url, timeout=BATAS_WAKTU)
         jawab.raise_for_status()
         return Image.open(io.BytesIO(jawab.content)).convert('RGB')
     except Exception as galat:  # noqa: BLE001 - satu ubin gagal tidak boleh menggagalkan laporan
