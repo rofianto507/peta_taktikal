@@ -17,6 +17,8 @@ from odoo.exceptions import AccessError, UserError
 from .dokumentasi import CATATAN_MAKS as CATATAN_DOK_MAKS, UNGGAH_SESUDAH
 from .giat import BUKA_SEBELUM
 
+LOKASI_SEKITAR_M = 1000                  # lokasi penting yang ditampilkan: sejauh ini dari pos
+LOKASI_SEKITAR_MAKS = 100
 AKURASI_MAKS_M = 100                     # akurasi GPS terburuk yang masih diterima
 TAMPIL_SEBELUM = timedelta(hours=24)     # giat Siap sudah tampil di ponsel sejak sehari sebelum mulai
 JEDA_KIRIM = timedelta(seconds=10)       # batas kiriman beruntun per akun
@@ -176,6 +178,24 @@ class Ponsel(models.AbstractModel):
             'bentuk': pos.giat_id.bentuk_ids._data_peta(),
             'peta_dasar': self.env['taktikal.pengaturan']._daftar_peta_dasar(),
         }
+
+    @api.model
+    def lokasi_sekitar(self, pos_id):
+        """Lokasi penting di sekitar pos (data ringkas untuk peta check-in), terdekat lebih dulu."""
+        pos = self._pos(pos_id)
+        if not (pos.latitude or pos.longitude):
+            return []
+        lokasi = self.env['taktikal.lokasi']._cari_sekitar(
+            {'titik': [[pos.latitude, pos.longitude]], 'jarak_m': LOKASI_SEKITAR_M}, LOKASI_SEKITAR_MAKS * 5)
+        hasil = [{
+            'id': rec.id, 'nama': rec.name, 'kategori': rec.kategori_id.name,
+            'ikon': rec.ikon, 'warna': rec.warna,
+            'latitude': rec.latitude, 'longitude': rec.longitude,
+            'alamat': rec.alamat or '', 'kontak_nama': rec.kontak_nama or '', 'kontak_telepon': rec.kontak_telepon or '',
+            'jarak_m': round(jarak_meter(pos.latitude, pos.longitude, rec.latitude, rec.longitude)),
+        } for rec in lokasi]
+        hasil.sort(key=lambda h: h['jarak_m'])
+        return hasil[:LOKASI_SEKITAR_MAKS]
 
     @api.model
     def cari_personel(self, pos_id, kata):

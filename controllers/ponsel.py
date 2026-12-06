@@ -111,6 +111,10 @@ class Ponsel(http.Controller):
     def detail_pos(self, pos_id):
         return jalankan(lambda api: api.detail_pos(pos_id))
 
+    @http.route('/taktikal/api/pos/<int:pos_id>/lokasi', type='http', auth='user', methods=['GET'])
+    def lokasi_sekitar(self, pos_id):
+        return jalankan(lambda api: api.lokasi_sekitar(pos_id))
+
     @http.route('/taktikal/api/pos/<int:pos_id>/cari', type='http', auth='user', methods=['GET'])
     def cari_personel(self, pos_id, q='', **_lain):
         return jalankan(lambda api: api.cari_personel(pos_id, q))

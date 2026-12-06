@@ -107,6 +107,31 @@ class TestPonsel(DasarPonsel, TransactionCase):
         self.assertEqual(self.env['taktikal.giat'].with_user(self.pimpinan_a).search(semua),
                          self.giat_a | self.giat_a1)
 
+    def test_lokasi_sekitar_pos(self):
+        kategori = self.env['taktikal.lokasi.kategori'].create({'name': 'Kategori Uji Ponsel', 'ikon': 'fa-flag',
+                                                                 'warna': '#2f9e44'})
+        Lokasi = self.env['taktikal.lokasi']
+
+        def buat(nama, geser_lintang):
+            return Lokasi.create({'name': nama, 'kategori_id': kategori.id, 'satwil_id': self.polres_a.id,
+                                  'latitude': self.pos_a.latitude + geser_lintang, 'longitude': self.pos_a.longitude,
+                                  'alamat': 'Jl. Uji', 'kontak_telepon': '0274 555 0000'})
+        dekat = buat('Dekat Pos', 0.001)             # ±111 m
+        sedang = buat('Sedang Dari Pos', 0.005)      # ±555 m
+        buat('Jauh Dari Pos', 0.05)                  # ±5,5 km
+        nonaktif = buat('Nonaktif', 0.002)
+        nonaktif.active = False
+        hasil = self.api(self.petugas_a).lokasi_sekitar(self.pos_a.id)
+        self.assertEqual([h['id'] for h in hasil], [dekat.id, sedang.id])
+        self.assertLess(hasil[0]['jarak_m'], hasil[1]['jarak_m'])
+        self.assertEqual((hasil[0]['kategori'], hasil[0]['ikon'], hasil[0]['warna']),
+                         ('Kategori Uji Ponsel', 'fa-flag', '#2f9e44'))
+        # Pos milik satwil lain tidak bisa dibuka
+        with self.assertRaises(AccessError):
+            self.api(self.petugas_a1).lokasi_sekitar(self.pos_a.id)
+        with self.assertRaises(AccessError):
+            self.api(self.pimpinan_a).lokasi_sekitar(self.pos_a.id)
+
     def test_rute_dan_area_di_detail_pos(self):
         area = self.env['taktikal.bentuk'].sudo().create({
             'giat_id': self.giat_a.id, 'name': 'Area Uji', 'jenis': 'area',

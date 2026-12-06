@@ -519,12 +519,78 @@
                 radius: 5, color: WARNA_POS, fillColor: WARNA_POS, fillOpacity: 1, interactive: false,
             }).addTo(peta);
             peta.fitBounds(pusat.toBounds(pos.radius_m * 2), { padding: [20, 20] });
+            pasangTombolLokasi(L);
             if (window.ResizeObserver) {
                 var pengamat = new ResizeObserver(function () { if (peta) { peta.invalidateSize(); } });
                 pengamat.observe(petaEl);
                 var lepasPeta = function () { pengamat.disconnect(); };
                 bersihkan.push(lepasPeta);
             }
+        }
+        // Lokasi penting di sekitar pos: tombol di peta, mati di awal, data diambil saat pertama dinyalakan
+        var lapisanLokasi = null, lokasiTermuat = false;
+        var POLA_WARNA_LOKASI = /^#[0-9a-fA-F]{6}$/, POLA_IKON_LOKASI = /^fa-[a-z-]+$/;
+        function popupLokasi(lk) {
+            var rincian = [];
+            if (lk.alamat) { rincian.push(el('div', {}, lk.alamat)); }
+            var kontak = [lk.kontak_nama, lk.kontak_telepon].filter(Boolean).join(' · ');
+            var nomor = (lk.kontak_telepon || '').replace(/[^0-9+]/g, '');
+            if (kontak) {
+                rincian.push(el('div', {}, nomor
+                    ? [lk.kontak_nama ? lk.kontak_nama + ' · ' : '', el('a', { href: 'tel:' + nomor }, lk.kontak_telepon)]
+                    : kontak));
+            }
+            return el('div', { class: 'taktikal-popup-lokasi' }, [
+                el('b', {}, lk.nama),
+                el('small', {}, lk.kategori + ' · ' + jarakTeks(lk.jarak_m) + ' dari pos'),
+                rincian,
+            ]);
+        }
+        function isiLokasi(daftar) {
+            var L = window.L;
+            daftar.forEach(function (lk) {
+                var warna = POLA_WARNA_LOKASI.test(lk.warna || '') ? lk.warna : '#1c4f8a';
+                var ikon = POLA_IKON_LOKASI.test(lk.ikon || '') ? lk.ikon : 'fa-map-marker';
+                L.marker([lk.latitude, lk.longitude], {
+                    icon: L.divIcon({
+                        className: 'taktikal-penanda',
+                        html: el('span', { style: 'background:' + warna }, el('i', { class: 'fa ' + ikon })).outerHTML,
+                        iconSize: [26, 26], iconAnchor: [13, 13], popupAnchor: [0, -13],
+                    }),
+                    keyboard: false,
+                }).bindPopup(function () { return popupLokasi(lk); }, { minWidth: 180, maxWidth: 240 })
+                    .addTo(lapisanLokasi);
+            });
+        }
+        function pasangTombolLokasi(L) {
+            lapisanLokasi = L.layerGroup();
+            var Kontrol = L.Control.extend({
+                options: { position: 'bottomleft' },
+                onAdd: function () {
+                    var tombol = el('button', { class: 'taktikal-tombol-lokasi', type: 'button', 'aria-pressed': 'false' }, [
+                        el('i', { class: 'fa fa-map-marker' }), ' Lokasi Penting',
+                    ]);
+                    L.DomEvent.disableClickPropagation(tombol);
+                    tombol.addEventListener('click', function () {
+                        var nyala = !peta.hasLayer(lapisanLokasi);
+                        tombol.classList.toggle('aktif', nyala);
+                        tombol.setAttribute('aria-pressed', String(nyala));
+                        if (!nyala) {
+                            lapisanLokasi.remove();
+                            return;
+                        }
+                        lapisanLokasi.addTo(peta);
+                        if (!lokasiTermuat) {
+                            lokasiTermuat = true;
+                            ambil('/taktikal/api/pos/' + pos.id + '/lokasi').then(function (daftar) {
+                                if (peta) { isiLokasi(daftar); }
+                            }).catch(function () { lokasiTermuat = false; });
+                        }
+                    });
+                    return tombol;
+                },
+            });
+            new Kontrol().addTo(peta);
         }
         function perbaruiPeta(saya) {
             if (!peta || !saya) {
@@ -741,6 +807,7 @@
             if (peta) {
                 peta.remove();
                 peta = null;
+                lapisanLokasi = null;
             }
             if (cek.urlFoto) {
                 URL.revokeObjectURL(cek.urlFoto);

@@ -548,3 +548,52 @@ html, body {
 .taktikal-dok-catatan {
     white-space: pre-line;
 }
+
+/* Lokasi penting di peta check-in */
+.taktikal-tombol-lokasi {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: #fff;
+    color: #12355b;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 2px 8px rgba(18, 53, 91, 0.25);
+}
+.taktikal-tombol-lokasi.aktif {
+    background: #12355b;
+    color: #fff;
+}
+.taktikal-penanda span {
+    position: relative;
+    display: block;
+    box-sizing: border-box;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1px solid #fff;
+    box-shadow: 0 0 3px rgba(0, 0, 0, 0.4);
+    color: #fff;
+    opacity: 0.9;
+}
+.taktikal-penanda span i {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 12px;
+    line-height: 1;
+}
+.taktikal-popup-lokasi b,
+.taktikal-popup-lokasi small,
+.taktikal-popup-lokasi div {
+    display: block;
+}
+.taktikal-popup-lokasi small {
+    margin-bottom: 4px;
+    color: #5d6b7a;
+}
