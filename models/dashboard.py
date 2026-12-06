@@ -85,6 +85,41 @@ class Dashboard(models.AbstractModel):
         }
 
     @api.model
+    def markas(self):
+        """Markas satwil dalam cakupan akun yang sudah punya titik, untuk lapisan markas di peta dashboard."""
+        cakupan = self._satwil_cakupan()
+        # bin_size: cukup tahu foto ada atau tidak, isi gambarnya tidak perlu dibaca
+        satwil = cakupan.with_context(bin_size=True).filtered(lambda s: s.latitude or s.longitude)
+        if not satwil:
+            return []
+        # Giat dihitung bersama jajarannya dan mengikuti hak akses akun
+        Giat = self.env['taktikal.giat']
+        semua = dict(Giat._read_group([('satwil_id', 'in', cakupan.ids)], ['satwil_id'], ['__count']))
+        berlangsung = dict(Giat._read_group([('satwil_id', 'in', cakupan.ids), ('tahap', 'in', ['berlangsung'])],
+                                            ['satwil_id'], ['__count']))
+
+        def jumlah(data, induk):
+            return sum(n for s, n in data.items() if s.parent_path.startswith(induk.parent_path))
+
+        def pejabat(personel):
+            personel = personel.sudo()
+            return ' '.join(filter(None, [personel.pangkat, personel.name])) if personel else ''
+        hasil = []
+        for s in satwil:
+            hasil.append({
+                'id': s.id, 'nama': s.name, 'tingkat': s.tingkat, 'alamat': s.alamat or '',
+                'latitude': s.latitude, 'longitude': s.longitude,
+                'foto': '/web/image/taktikal.satwil/%d/foto/96x96?unique=%d' % (
+                    s.id, int(s.write_date.timestamp())) if s.foto else '',
+                'kepala': {'sebutan': s.sebutan_kepala, 'nama': pejabat(s.kepala_id)},
+                'wakil': {'sebutan': s.sebutan_wakil, 'nama': pejabat(s.wakil_id)},
+                'telepon': s.telepon or '', 'hotline': s.hotline or '',
+                'personel': s.jumlah_personel,
+                'giat': jumlah(semua, s), 'giat_berlangsung': jumlah(berlangsung, s),
+            })
+        return hasil
+
+    @api.model
     def batas_wilayah(self, tingkat):
         """Batas wilayah satu tingkat (kabupaten, kecamatan, atau desa) untuk lapisan peta dashboard."""
         self._cek_akses()

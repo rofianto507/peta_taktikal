@@ -1149,3 +1149,39 @@
 .leaflet-tooltip.taktikal-batas-label small {
     color: #5d6b7a;
 }
+
+/* Penanda markas satwil */
+.leaflet-marker-icon.taktikal-markas {
+    background: none;
+    border: 0;
+}
+
+.taktikal-markas span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--taktikal-ukuran);
+    height: var(--taktikal-ukuran);
+    border: 2px solid #fff;
+    border-radius: 8px;
+    background: var(--taktikal-warna);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+    color: #fff;
+    font-size: calc(var(--taktikal-ukuran) * 0.5);
+}
+
+.taktikal-markas-kepala {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.taktikal-markas-foto {
+    flex: none;
+    width: 48px;
+    height: 48px;
+    border: 2px solid rgba(255, 255, 255, 0.7);
+    border-radius: 8px;
+    background: #fff;
+    object-fit: contain;
+}

@@ -86,6 +86,28 @@ class TestProfilSatwil(TransactionCase):
         aksi = self.polresta.with_context(tahap_giat='selesai').action_lihat_giat()
         self.assertEqual(Giat.search(aksi['domain']), selesai)
 
+    def test_markas_dashboard(self):
+        self.polresta.write({'latitude': -7.78, 'longitude': 110.37, 'telepon': '0274-1234'})
+        self.polsek.write({'latitude': -7.76, 'longitude': 110.39})
+        self.Pimpinan.create({'satwil_id': self.polresta.id, 'personel_id': self.p1.id, 'tanggal_mulai': date.today()})
+        mulai = fields.Datetime.now() + timedelta(days=1)
+        self.env['taktikal.giat'].create({'name': 'Giat Markas', 'satwil_id': self.polsek.id, 'waktu_mulai': mulai,
+                                          'waktu_selesai': mulai + timedelta(hours=1)})
+        pimpinan_polres = new_test_user(self.env, login='uji.profil.pimpinan', taktikal_satwil_id=self.polresta.id,
+                                        groups='base.group_user,peta_taktikal.group_pimpinan')
+        markas = {m['id']: m for m in self.env['taktikal.dashboard'].with_user(pimpinan_polres).markas()}
+        # Polda di luar cakupan akun; satwil tanpa titik tidak dikirim
+        self.assertEqual(set(markas), {self.polresta.id, self.polsek.id})
+        m = markas[self.polresta.id]
+        self.assertEqual(m['kepala'], {'sebutan': 'Kapolresta', 'nama': 'Kombes Pol Profil Satu'})
+        self.assertEqual(m['wakil']['nama'], '')
+        self.assertEqual((m['telepon'], m['personel'], m['giat'], m['foto']), ('0274-1234', 3, 1, ''))
+        self.assertEqual(markas[self.polsek.id]['giat'], 1)
+        petugas = new_test_user(self.env, login='uji.profil.petugas2',
+                                groups='base.group_user,peta_taktikal.group_petugas')
+        with self.assertRaises(AccessError):
+            self.env['taktikal.dashboard'].with_user(petugas).markas()
+
     def test_akses(self):
         petugas = new_test_user(self.env, login='uji.profil.petugas',
                                 groups='base.group_user,peta_taktikal.group_petugas')

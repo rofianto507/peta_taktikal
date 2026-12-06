@@ -35,6 +35,12 @@ function warnaTeks(heks) {
 // Batas wilayah DIY: tampilan awal bila tidak ada pos
 const BATAS_DIY = [[-8.21, 110.0], [-7.54, 110.85]];
 const SEGAR_MS = 60000;
+// Penanda markas per tingkat; markas atasan lebih besar dan berada di atas
+const GAYA_MARKAS = {
+    POLDA: { label: "Polda", warna: "#0b2545", ukuran: 34, urutan: 300 },
+    POLRES: { label: "Polres", warna: "#1c4f8a", ukuran: 28, urutan: 200 },
+    POLSEK: { label: "Polsek", warna: "#3a7bbf", ukuran: 22, urutan: 100 },
+};
 // Lapisan batas wilayah: urutan sama dengan urutan di kontrol layer
 const GAYA_BATAS = {
     kabupaten: { label: "Batas Kabupaten/Kota", awalan: "", warna: "#5f3dc4", tebal: 2.5, putus: null },
@@ -482,10 +488,14 @@ export class TaktikalDashboard extends Component {
             this.lapisanBatas[tingkat] = L.layerGroup();
             daftarBatas[gaya.label] = this.lapisanBatas[tingkat];
         }
+        // Markas satwil: data tetap, diambil sekali saat dashboard dibuka
+        this.lapisanMarkas = L.layerGroup().addTo(this.peta);
+        this.muatMarkas();
         L.control.layers(petaDasar, {
             "Titik Pos": this.lapisan.pos,
             "Rute": this.lapisan.rute,
             "Area": this.lapisan.area,
+            "Markas Satwil": this.lapisanMarkas,
             ...daftarBatas,
         }, { position: "topright", collapsed: false }).addTo(this.peta);
         this.peta.on("overlayadd", (ev) => {
@@ -500,6 +510,96 @@ export class TaktikalDashboard extends Component {
             }
         });
         this.pengamat.observe(this.petaRef.el);
+    }
+
+    async muatMarkas() {
+        let data;
+        try {
+            data = await this.orm.call("taktikal.dashboard", "markas", []);
+        } catch {
+            this.notification.add("Markas satwil gagal dimuat.", { type: "danger" });
+            return;
+        }
+        if (!this.peta) {
+            return;
+        }
+        const L = window.L;
+        for (const m of data) {
+            const gaya = GAYA_MARKAS[m.tingkat] || GAYA_MARKAS.POLSEK;
+            const ikon = L.divIcon({
+                className: "taktikal-markas",
+                html: '<span style="--taktikal-warna: ' + gaya.warna + "; --taktikal-ukuran: " + gaya.ukuran
+                    + 'px"><i class="fa fa-shield"></i></span>',
+                iconSize: [gaya.ukuran, gaya.ukuran],
+                iconAnchor: [gaya.ukuran / 2, gaya.ukuran / 2],
+                popupAnchor: [0, -gaya.ukuran / 2],
+            });
+            L.marker([m.latitude, m.longitude], { icon: ikon, title: m.nama, zIndexOffset: gaya.urutan })
+                .bindPopup(this.isiPopupMarkas(m, gaya), {
+                    className: "taktikal-popup-bungkus", minWidth: 290, maxWidth: 290,
+                })
+                .on("popupopen", (ev) => {
+                    const tombol = ev.popup.getElement()?.querySelector("[data-buka-satwil]");
+                    if (tombol) {
+                        tombol.onclick = () => this.bukaSatwil(m.id);
+                    }
+                })
+                .addTo(this.lapisanMarkas);
+        }
+    }
+
+    bukaSatwil(satwilId) {
+        this.action.doAction({
+            type: "ir.actions.act_window",
+            res_model: "taktikal.satwil",
+            res_id: satwilId,
+            views: [[false, "form"]],
+            target: "current",
+        });
+    }
+
+    // Isi popup markas: identitas, pimpinan, kontak, dan angka personel/giat (termasuk jajaran)
+    isiPopupMarkas(m, gaya) {
+        const baris = [
+            '<div class="taktikal-popup" style="--taktikal-warna: ' + gaya.warna + '">',
+            '<div class="taktikal-popup-kepala taktikal-markas-kepala">',
+        ];
+        if (m.foto) {
+            baris.push('<img class="taktikal-markas-foto" src="' + escape(m.foto) + '" alt=""/>');
+        }
+        baris.push(
+            "<div>",
+            '<span class="taktikal-popup-status"><i></i>' + escape(gaya.label) + "</span>",
+            '<div class="taktikal-popup-judul">' + escape(m.nama) + "</div>",
+            m.alamat ? '<div class="taktikal-popup-tugas">' + escape(m.alamat) + "</div>" : "",
+            "</div>",
+            "</div>",
+            '<div class="taktikal-popup-isi">',
+            '<div class="taktikal-popup-angka">',
+            "<div><b>" + m.personel + "</b><small>Personel</small></div>",
+            "<div><b>" + m.giat + "</b><small>Giat</small></div>",
+            "<div><b>" + m.giat_berlangsung + "</b><small>Berlangsung</small></div>",
+            "</div>"
+        );
+        for (const p of [m.kepala, m.wakil]) {
+            baris.push('<div class="taktikal-popup-baris"><i class="fa fa-user"></i>' + escape(p.sebutan)
+                + " <b>" + (p.nama ? escape(p.nama) : "–") + "</b></div>");
+        }
+        if (m.telepon) {
+            baris.push('<div class="taktikal-popup-baris"><i class="fa fa-phone"></i>Telepon <b>'
+                + escape(m.telepon) + "</b></div>");
+        }
+        if (m.hotline) {
+            baris.push('<div class="taktikal-popup-baris"><i class="fa fa-whatsapp"></i>Hotline <b>'
+                + escape(m.hotline) + "</b></div>");
+        }
+        baris.push(
+            "</div>",
+            '<div class="taktikal-popup-kaki"><span></span>',
+            '<button type="button" data-buka-satwil="1">Buka profil <i class="fa fa-angle-right"></i></button></div>',
+            "</div>"
+        );
+        return baris.join("");
     }
 
     /** Isi lapisan batas wilayah satu tingkat; hanya sekali, data tidak berubah selama dashboard dibuka. */
