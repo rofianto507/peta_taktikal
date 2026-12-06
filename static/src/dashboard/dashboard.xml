@@ -38,9 +38,22 @@
                             </t>
                         </t>
                     </select>
-                    <div class="taktikal-dasbor-waktu text-muted">
-                        <t t-if="state.memuat">Memuat...</t>
-                        <t t-elif="state.data">Diperbarui <t t-esc="waktu(state.data.waktu_server)"/></t>
+                    <!-- Pojok kanan atas: aksi untuk giat yang dipilih, lalu waktu pembaruan di bawahnya -->
+                    <div class="taktikal-dasbor-aksi">
+                        <div t-if="giatAktif" class="taktikal-dasbor-tombol">
+                            <button type="button" class="btn btn-primary btn-sm" t-att-title="'Cetak laporan ' + giatAktif.nama"
+                                    t-on-click="() => this.cetakGiat(giatAktif.id)">
+                                <i class="fa fa-print me-1" aria-hidden="true"/>Cetak Laporan
+                            </button>
+                            <button type="button" class="btn btn-secondary btn-sm" t-att-title="'Buka detail ' + giatAktif.nama"
+                                    t-on-click="() => this.bukaGiat(giatAktif.id)">
+                                <i class="fa fa-external-link me-1" aria-hidden="true"/>Buka Giat
+                            </button>
+                        </div>
+                        <div class="taktikal-dasbor-waktu text-muted">
+                            <t t-if="state.memuat">Memuat...</t>
+                            <t t-elif="state.data">Diperbarui <t t-esc="waktu(state.data.waktu_server)"/></t>
+                        </div>
                     </div>
                 </div>
 
@@ -64,10 +77,6 @@
                             Peta Pos
                             <t t-if="giatAktif">
                                 <span class="taktikal-peta-judul-giat" t-esc="giatAktif.nama"/>
-                                <button type="button" class="taktikal-ikon-buka" title="Buka detail giat"
-                                        aria-label="Buka detail giat" t-on-click="() => this.bukaGiat(giatAktif.id)">
-                                    <i class="fa fa-external-link" aria-hidden="true"/>
-                                </button>
                             </t>
                         </h3>
                         <ul class="taktikal-legenda">

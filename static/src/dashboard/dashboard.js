@@ -392,6 +392,12 @@ export class TaktikalDashboard extends Component {
         });
     }
 
+    cetakGiat(giatId) {
+        this.action.doAction("peta_taktikal.action_laporan_giat", {
+            additionalContext: { active_id: giatId, active_ids: [giatId], active_model: "taktikal.giat" },
+        });
+    }
+
     waktu(utc) {
         return utc ? formatDateTime(deserializeDateTime(utc)) : "";
     }
