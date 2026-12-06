@@ -143,8 +143,12 @@ class Lokasi(models.Model):
         limit = max(1, min(int(limit), BATAS_TITIK_PETA))
         hasil = self.search([('latitude', '>=', selatan), ('latitude', '<=', utara),
                              ('longitude', '>=', barat), ('longitude', '<=', timur)], limit=limit)
+        # Foto disimpan sebagai lampiran: cukup tahu mana yang punya, tanpa memuat gambarnya
+        punya_foto = set(self.env['ir.attachment'].sudo().search([
+            ('res_model', '=', self._name), ('res_field', '=', 'foto'), ('res_id', 'in', hasil.ids)]).mapped('res_id'))
         return [{
             'id': rec.id,
+            'foto': rec.id in punya_foto,
             'nama': rec.name,
             'kode': rec.kode,
             'kategori_id': rec.kategori_id.id,

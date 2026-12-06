@@ -130,6 +130,7 @@ class TestLokasi(TransactionCase):
         hasil = Lokasi.lokasi_peta([-2.8, 130.0, -2.6, 130.2])
         self.assertEqual([h['id'] for h in hasil], [dalam.id])
         self.assertEqual(hasil[0]['kategori'], 'Kategori Uji')
+        self.assertFalse(hasil[0]['foto'])
         self.assertEqual((hasil[0]['ikon'], hasil[0]['warna']), ('fa-flag', '#2f9e44'))
         self.assertEqual(hasil[0]['wilayah'], 'Desa Lokasi, Kec. Kec Lokasi, Kab Lokasi')
         self.assertIn(luar.id, [h['id'] for h in Lokasi.lokasi_peta([-3, 130, -2, 131])])

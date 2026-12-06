@@ -330,7 +330,7 @@ export class LapisanLokasi {
                 pusatkanIkon(i, 11);
             }
         });
-        marker.bindPopup(() => this.isiPopup(lokasi, warna, ikon), { minWidth: 230, maxWidth: 270 });
+        marker.bindPopup(() => this.isiPopup(lokasi, warna, ikon), { minWidth: 260, maxWidth: 300 });
         return marker;
     }
 
@@ -342,28 +342,47 @@ export class LapisanLokasi {
         const ikonPopup = elemen("i", "fa " + ikon);
         tanda.append(ikonPopup);
         pusatkanIkon(ikonPopup, 14);
-        const judul = elemen("div", "");
-        judul.append(elemen("strong", "", lokasi.nama), elemen("div", "text-muted", lokasi.kategori));
+        const judul = elemen("div", "taktikal-lokasi-judul-popup");
+        const kategori = elemen("span", "taktikal-lokasi-kategori", lokasi.kategori);
+        kategori.style.color = warna;
+        judul.append(elemen("strong", "", lokasi.nama), kategori);
         kepala.append(tanda, judul);
         isi.append(kepala);
-        const foto = elemen("img", "taktikal-lokasi-foto");
-        foto.src = "/web/image/taktikal.lokasi/" + lokasi.id + "/foto/270x150?unique=" + encodeURIComponent(lokasi.ubah);
-        foto.alt = "";
-        foto.addEventListener("error", () => foto.remove());
-        isi.append(foto);
+        // Foto hanya bila ada; tanpa foto tidak ada gambar pengganti
+        if (lokasi.foto) {
+            const foto = elemen("img", "taktikal-lokasi-foto");
+            foto.src = "/web/image/taktikal.lokasi/" + lokasi.id + "/foto/300x160?unique=" + encodeURIComponent(lokasi.ubah);
+            foto.alt = "";
+            foto.addEventListener("error", () => foto.remove());
+            isi.append(foto);
+        }
+        const rincian = elemen("div", "taktikal-lokasi-rincian");
         const baris = (label, nilai) => {
             if (nilai) {
-                const el = elemen("div", "taktikal-lokasi-isi");
-                el.append(elemen("span", "text-muted", label + ": "), document.createTextNode(nilai));
-                isi.append(el);
+                const isiBaris = elemen("span", "", nilai);
+                rincian.append(elemen("span", "taktikal-lokasi-label", label), isiBaris);
+                return isiBaris;
             }
+            return null;
         };
         baris("Alamat", lokasi.alamat);
         baris("Wilayah", lokasi.wilayah);
-        const kontak = [lokasi.kontak_nama, lokasi.kontak_telepon].filter(Boolean).join(" · ");
-        baris("Kontak", kontak);
+        baris("Kontak", lokasi.kontak_nama);
+        const telepon = baris("Telepon", lokasi.kontak_telepon);
+        const nomor = (lokasi.kontak_telepon || "").replace(/[^0-9+]/g, "");
+        if (telepon && nomor) {
+            const tautan = elemen("a", "", lokasi.kontak_telepon);
+            tautan.href = "tel:" + nomor;
+            telepon.textContent = "";
+            telepon.append(tautan);
+        }
         baris("Satwil", lokasi.satwil);
-        baris("Catatan", lokasi.keterangan);
+        if (rincian.children.length) {
+            isi.append(rincian);
+        }
+        if (lokasi.keterangan) {
+            isi.append(elemen("div", "taktikal-lokasi-catatan", lokasi.keterangan));
+        }
         if (this.jadikanPos) {
             const tombol = elemen("button", "btn btn-sm btn-primary taktikal-lokasi-tombol", "Jadikan pos");
             tombol.type = "button";
