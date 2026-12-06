@@ -130,31 +130,56 @@ def gambar_peta(pos, bentuk, peta_dasar, lebar=LEBAR, tinggi=TINGGI):
 
     dasar, berhasil, total = susun_ubin(peta_dasar['url'], zoom, kiri, atas, lebar, tinggi)
     lapis = Image.new('RGBA', (lebar * SKALA, tinggi * SKALA), (0, 0, 0, 0))
-    gambar = ImageDraw.Draw(lapis)
+    lebar_lapis, tinggi_lapis = lapis.size
 
     def xy(lat, lng):
         x, y = ke_piksel(lat, lng, zoom)
         return (x - kiri) * SKALA, (y - atas) * SKALA
 
-    def tanda(pusat, teks, warna, jari=17):
-        """Lencana bulat bernomor/berhuruf."""
-        x, y = pusat
-        j = jari * SKALA
-        gambar.ellipse((x - j, y - j, x + j, y + j), fill=warna + (255,), outline=(255, 255, 255, 255),
-                       width=3 * SKALA)
-        gambar.text((x, y), teks, fill=(255, 255, 255, 255), font=huruf(17 * SKALA, tebal=True), anchor='mm')
+    def tempel(kotak, lukis):
+        """Gambar satu bentuk di lapisannya sendiri lalu campurkan (alpha composite) ke peta.
+        ImageDraw menimpa piksel, tidak mencampur: tanpa ini bentuk transparan menghapus garis di bawahnya,
+        mis. rute yang melewati lingkaran radius pos."""
+        x0, y0 = max(0, int(kotak[0]) - 2), max(0, int(kotak[1]) - 2)
+        x1, y1 = min(lebar_lapis, int(kotak[2]) + 3), min(tinggi_lapis, int(kotak[3]) + 3)
+        if x1 <= x0 or y1 <= y0:
+            return
+        potong = Image.new('RGBA', (x1 - x0, y1 - y0), (0, 0, 0, 0))
+        lukis(ImageDraw.Draw(potong), lambda t: (t[0] - x0, t[1] - y0))
+        lapis.alpha_composite(potong, dest=(x0, y0))
 
-    # Area dulu, lalu rute, lalu pos di paling atas
+    def kotak_titik(titik, tepi):
+        return (min(x for x, _y in titik) - tepi, min(y for _x, y in titik) - tepi,
+                max(x for x, _y in titik) + tepi, max(y for _x, y in titik) + tepi)
+
+    lencana = []
+
+    def tanda(pusat, teks, warna, jari=17):
+        """Lencana bulat bernomor/berhuruf; digambar paling akhir agar selalu di atas."""
+        lencana.append((pusat, teks, warna, jari))
+
+    # Urutan seperti peta dashboard: area, rute, lingkaran pos, lalu lencana di paling atas
     for b in sorted(bentuk, key=lambda b: b['jenis'] != 'area'):
         warna = heks_ke_rgb(b['warna'])
         titik = [xy(lat, lng) for lat, lng in b['titik']]
+        if len(titik) < 2:
+            continue
         if b['jenis'] == 'area':
-            gambar.polygon(titik, fill=warna + (45,))
-            gambar.line(titik + [titik[0]], fill=warna + (235,), width=4 * SKALA, joint='curve')
+            def lukis(gambar, geser, titik=titik, warna=warna):
+                t = [geser(p) for p in titik]
+                gambar.polygon(t, fill=warna + (45,))
+                gambar.line(t + [t[0]], fill=warna + (235,), width=4 * SKALA, joint='curve')
+            tempel(kotak_titik(titik, 4 * SKALA), lukis)
             pusat = (sum(x for x, _y in titik) / len(titik), sum(y for _x, y in titik) / len(titik))
         else:
-            gambar.line(titik, fill=(255, 255, 255, 200), width=10 * SKALA, joint='curve')
-            gambar.line(titik, fill=warna + (240,), width=6 * SKALA, joint='curve')
+            def lukis(gambar, geser, titik=titik, warna=warna):
+                t = [geser(p) for p in titik]
+                gambar.line(t, fill=(255, 255, 255, 200), width=10 * SKALA, joint='curve')
+            tempel(kotak_titik(titik, 10 * SKALA), lukis)
+
+            def lukis(gambar, geser, titik=titik, warna=warna):
+                gambar.line([geser(p) for p in titik], fill=warna + (240,), width=6 * SKALA, joint='curve')
+            tempel(kotak_titik(titik, 10 * SKALA), lukis)
             pusat = titik[len(titik) // 2]
         # Bentuk tanpa label (mis. pulau kecil dari satu wilayah) digambar tanpa lencana
         if b['label']:
@@ -165,9 +190,20 @@ def gambar_peta(pos, bentuk, peta_dasar, lebar=LEBAR, tinggi=TINGGI):
         warna = p.get('warna') or WARNA_POS
         if p['radius_m']:
             r = p['radius_m'] / meter_per_piksel(p['lat'], zoom) * SKALA
-            gambar.ellipse((x - r, y - r, x + r, y + r), fill=warna + (40,), outline=warna + (230,),
-                           width=3 * SKALA)
+
+            def lukis(gambar, geser, x=x, y=y, r=r, warna=warna):
+                a, b = geser((x - r, y - r))
+                c, d = geser((x + r, y + r))
+                gambar.ellipse((a, b, c, d), fill=warna + (40,), outline=warna + (230,), width=3 * SKALA)
+            tempel((x - r, y - r, x + r, y + r), lukis)
         tanda((x, y), p['label'], warna)
+
+    gambar = ImageDraw.Draw(lapis)
+    for (x, y), teks, warna, jari in lencana:
+        j = jari * SKALA
+        gambar.ellipse((x - j, y - j, x + j, y + j), fill=warna + (255,), outline=(255, 255, 255, 255),
+                       width=3 * SKALA)
+        gambar.text((x, y), teks, fill=(255, 255, 255, 255), font=huruf(17 * SKALA, tebal=True), anchor='mm')
 
     lapis = lapis.resize((lebar, tinggi), Image.LANCZOS)
     hasil = Image.alpha_composite(dasar.convert('RGBA'), lapis)

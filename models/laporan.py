@@ -23,6 +23,8 @@ from .giat import BUKA_SEBELUM
 _logger = logging.getLogger(__name__)
 
 LABEL_STATUS = {'lengkap': 'Lengkap', 'sebagian': 'Sebagian', 'belum': 'Belum check-in'}
+# Warna status pos di peta laporan, sama dengan peta dashboard (dashboard_grafik.js WARNA_STATUS)
+WARNA_STATUS_PETA = {'lengkap': (43, 138, 62), 'sebagian': (232, 89, 12), 'belum': (134, 142, 150)}
 ZONA_INDONESIA =('Asia/Jakarta', 'Asia/Pontianak', 'Asia/Makassar', 'Asia/Jayapura')
 BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober',
          'November', 'Desember']
@@ -84,6 +86,9 @@ class LaporanGiat(models.AbstractModel):
             b['jenis_label'] = 'Area Pengamanan' if b['jenis'] == 'area' else 'Rute'
             b['ukuran'] = ('%s · keliling %s' % (b['luas'], b['panjang'])) if b['jenis'] == 'area' else b['panjang']
 
+        # Setelah check-in dibuka, pos di peta diwarnai sesuai status seperti di dashboard
+        ada_status = giat.tahap in ('berlangsung', 'selesai')
+        ada_checkin = set(giat.sudo().checkin_ids.pos_id.ids) if ada_status else set()
         pos = []
         for i, p in enumerate(giat.pos_ids, start=1):
             anggota = []
@@ -103,6 +108,16 @@ class LaporanGiat(models.AbstractModel):
                 'jumlah_anggota': len(anggota), 'jumlah_hadir': sum(1 for a in anggota if a['hadir']),
                 'anggota': anggota,
             })
+            if ada_status:
+                data = pos[-1]
+                if p.id not in ada_checkin:
+                    data['status'] = 'belum'
+                elif data['jumlah_anggota'] and data['jumlah_hadir'] == data['jumlah_anggota']:
+                    data['status'] = 'lengkap'
+                else:
+                    data['status'] = 'sebagian'
+                data['warna'] = WARNA_STATUS_PETA[data['status']]
+                data['warna_heks'] = '#%02x%02x%02x' % data['warna']
 
         personel, hadir = giat.jumlah_personel, giat.jumlah_hadir
         return {
@@ -123,6 +138,7 @@ class LaporanGiat(models.AbstractModel):
             'peta': self._peta(pos, bentuk),
             # Grafik, riwayat check-in, dan dokumentasi hanya untuk giat yang sudah selesai
             'pelaksanaan': self._pelaksanaan(giat, pos) if giat.tahap == 'selesai' else False,
+            'status_peta': ada_status,
         }
 
     # ── Pelaksanaan (giat selesai) ───────────────────────────────────────
@@ -131,16 +147,11 @@ class LaporanGiat(models.AbstractModel):
         # Hak baca giat sudah diperiksa; riwayat dan dokumentasi giat ini dibaca lengkap
         giat_su = giat.sudo()
         checkin = giat_su.checkin_ids.sorted(lambda c: (c.waktu, c.id))
-        ada_checkin = set(checkin.pos_id.ids)
         status = {'lengkap': 0, 'sebagian': 0, 'belum': 0}
         kehadiran = []
-        for p, rec in zip(pos, giat_su.pos_ids):
-            if rec.id not in ada_checkin:
-                kode = 'belum'
-            elif p['jumlah_anggota'] and p['jumlah_hadir'] == p['jumlah_anggota']:
-                kode = 'lengkap'
-            else:
-                kode = 'sebagian'
+        for p in pos:
+            # Status sudah ditentukan saat menyusun pos (giat selesai selalu memilikinya)
+            kode = p['status']
             status[kode] += 1
             kehadiran.append({'label': p['label'], 'nama': p['nama'], 'hadir': p['jumlah_hadir'],
                               'anggota': p['jumlah_anggota'], 'status': kode,

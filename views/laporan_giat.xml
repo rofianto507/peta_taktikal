@@ -76,7 +76,12 @@
                     <t t-if="isi['peta']">
                         <img class="taktikal-lap-peta" t-att-src="isi['peta']" alt="Peta pengamanan"/>
                         <div class="taktikal-lap-legenda">
-                            <span><i class="taktikal-lap-tanda taktikal-lap-tanda-pos">1</i>Pos (lingkaran = radius check-in)</span>
+                            <t t-if="isi['status_peta']">
+                                <span><i class="taktikal-lap-tanda" style="background-color: #2b8a3e">1</i>Pos lengkap</span>
+                                <span><i class="taktikal-lap-tanda" style="background-color: #e8590c">1</i>Pos sebagian hadir</span>
+                                <span><i class="taktikal-lap-tanda" style="background-color: #868e96">1</i>Pos belum check-in</span>
+                            </t>
+                            <span t-else=""><i class="taktikal-lap-tanda taktikal-lap-tanda-pos">1</i>Pos (lingkaran = radius check-in)</span>
                             <span><i class="taktikal-lap-garis"/>Rute</span>
                             <span><i class="taktikal-lap-kotak"/>Area pengamanan</span>
                         </div>
@@ -116,7 +121,7 @@
                         </thead>
                         <tbody>
                             <tr t-foreach="isi['pos']" t-as="p">
-                                <td class="taktikal-lap-no"><i class="taktikal-lap-tanda taktikal-lap-tanda-pos" t-esc="p['label']"/></td>
+                                <td class="taktikal-lap-no"><i class="taktikal-lap-tanda taktikal-lap-tanda-pos" t-att-style="p.get('warna_heks') and 'background-color: %s' % p['warna_heks']" t-esc="p['label']"/></td>
                                 <td>
                                     <b t-esc="p['nama']"/>
                                     <div t-if="p['keterangan']" class="taktikal-lap-kecil" t-esc="p['keterangan']"/>
@@ -139,7 +144,7 @@
                         <h3>Personel yang Ditugaskan</h3>
                         <div t-foreach="isi['pos']" t-as="p" class="taktikal-lap-blok-pos">
                             <h4>
-                                <i class="taktikal-lap-tanda taktikal-lap-tanda-pos" t-esc="p['label']"/>
+                                <i class="taktikal-lap-tanda taktikal-lap-tanda-pos" t-att-style="p.get('warna_heks') and 'background-color: %s' % p['warna_heks']" t-esc="p['label']"/>
                                 <span t-esc="p['nama']"/>
                                 <small><t t-esc="p['jumlah_hadir']"/>/<t t-esc="p['jumlah_anggota']"/> hadir</small>
                             </h4>
