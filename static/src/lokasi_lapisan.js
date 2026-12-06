@@ -23,6 +23,79 @@ function bacaTampil() {
     }
 }
 
+const GESER = new Map(); // "kelas|ukuran" -> [dx, dy] dalam px
+const KARAKTER = new Map(); // kelas ikon -> karakter glyph
+
+function karakterIkon(kelas) {
+    if (!KARAKTER.has(kelas)) {
+        const probe = document.createElement("i");
+        probe.className = "fa " + kelas;
+        probe.style.cssText = "position:absolute;visibility:hidden";
+        document.body.append(probe);
+        KARAKTER.set(kelas, getComputedStyle(probe, "::before").content.replace(/["']/g, ""));
+        probe.remove();
+    }
+    return KARAKTER.get(kelas);
+}
+
+// Selisih antara pusat kotak ikon (line-height 1) dan pusat bagian glyph yang tergambar
+function hitungGeser(kelas, ukuran) {
+    const kunci = kelas + "|" + ukuran;
+    if (GESER.has(kunci)) {
+        return GESER.get(kunci);
+    }
+    let hasil = [0, 0];
+    const karakter = karakterIkon(kelas);
+    if (karakter && karakter !== "none") {
+        const skala = 8;
+        const px = ukuran * skala;
+        const kanvas = document.createElement("canvas");
+        kanvas.width = kanvas.height = Math.ceil(px * 3);
+        const ctx = kanvas.getContext("2d", { willReadFrequently: true });
+        ctx.font = px + "px FontAwesome";
+        ctx.textBaseline = "alphabetic";
+        ctx.fillText(karakter, px, px * 2);
+        const m = ctx.measureText(karakter);
+        const data = ctx.getImageData(0, 0, kanvas.width, kanvas.height).data;
+        let x1 = kanvas.width, x2 = -1, y1 = kanvas.height, y2 = -1;
+        for (let y = 0; y < kanvas.height; y++) {
+            for (let x = 0; x < kanvas.width; x++) {
+                if (data[(y * kanvas.width + x) * 4 + 3] > 40) {
+                    x1 = Math.min(x1, x);
+                    x2 = Math.max(x2, x);
+                    y1 = Math.min(y1, y);
+                    y2 = Math.max(y2, y);
+                }
+            }
+        }
+        if (x2 >= 0 && m.fontBoundingBoxAscent) {
+            const naik = m.fontBoundingBoxAscent / skala;
+            const turun = m.fontBoundingBoxDescent / skala;
+            const garisDasar = (ukuran - (naik + turun)) / 2 + naik; // dari tepi atas kotak ikon
+            const inkX = ((x1 + x2 + 1) / 2 - px) / skala;
+            const inkY = garisDasar + ((y1 + y2 + 1) / 2 - px * 2) / skala;
+            hasil = [m.width / skala / 2 - inkX, ukuran / 2 - inkY];
+        }
+    }
+    GESER.set(kunci, hasil);
+    return hasil;
+}
+
+/**
+ * Geser ikon Font Awesome (elemen i, line-height 1, diposisikan mutlak di tengah lingkaran) sehingga
+ * bagian glyph yang tergambar tepat di tengah; bentuk glyph tiap ikon berbeda-beda.
+ */
+export function pusatkanIkon(ikon, ukuran) {
+    const kelas = [...ikon.classList].find((k) => k.startsWith("fa-"));
+    if (!kelas) {
+        return;
+    }
+    document.fonts.load(ukuran + "px FontAwesome").then(() => {
+        const [dx, dy] = hitungGeser(kelas, ukuran);
+        ikon.style.transform = "translate(calc(-50% + " + dx.toFixed(2) + "px), calc(-50% + " + dy.toFixed(2) + "px))";
+    });
+}
+
 function elemen(tag, kelas, teks) {
     const el = document.createElement(tag);
     if (kelas) {
@@ -142,7 +215,9 @@ export class LapisanLokasi {
             if (POLA_WARNA.test(kat.warna || "")) {
                 tanda.style.background = kat.warna;
             }
-            tanda.append(elemen("i", "fa " + (POLA_IKON.test(kat.ikon || "") ? kat.ikon : "fa-map-marker")));
+            const ikonKat = elemen("i", "fa " + (POLA_IKON.test(kat.ikon || "") ? kat.ikon : "fa-map-marker"));
+            tanda.append(ikonKat);
+            pusatkanIkon(ikonKat, 11);
             baris.append(cek, tanda, elemen("span", "", kat.nama));
             daftar.append(baris);
         }
@@ -249,6 +324,12 @@ export class LapisanLokasi {
             title: lokasi.nama,
             keyboard: false,
         });
+        marker.on("add", () => {
+            const i = marker.getElement()?.querySelector("i");
+            if (i) {
+                pusatkanIkon(i, 11);
+            }
+        });
         marker.bindPopup(() => this.isiPopup(lokasi, warna, ikon), { minWidth: 230, maxWidth: 270 });
         return marker;
     }
@@ -258,7 +339,9 @@ export class LapisanLokasi {
         const kepala = elemen("div", "taktikal-lokasi-kepala");
         const tanda = elemen("span", "taktikal-lokasi-tanda");
         tanda.style.background = warna;
-        tanda.append(elemen("i", "fa " + ikon));
+        const ikonPopup = elemen("i", "fa " + ikon);
+        tanda.append(ikonPopup);
+        pusatkanIkon(ikonPopup, 14);
         const judul = elemen("div", "");
         judul.append(elemen("strong", "", lokasi.nama), elemen("div", "text-muted", lokasi.kategori));
         kepala.append(tanda, judul);

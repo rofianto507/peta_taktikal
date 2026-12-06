@@ -8,6 +8,7 @@ import { Component, onMounted, onWillStart, onWillUnmount, useEffect, useRef } f
 import { loadCSS, loadJS } from "@web/core/assets";
 import { registry } from "@web/core/registry";
 import { standardFieldProps } from "@web/views/fields/standard_field_props";
+import { pusatkanIkon } from "@peta_taktikal/lokasi_lapisan";
 
 const LEAFLET_JS = "/peta_taktikal/static/lib/leaflet/leaflet.js";
 const LEAFLET_CSS = "/peta_taktikal/static/lib/leaflet/leaflet.css";
@@ -75,6 +76,13 @@ export class TaktikalPetaPos extends Component {
         return L.divIcon({ className: "taktikal-pin", iconSize: [18, 18], iconAnchor: [9, 9] });
     }
 
+    pusatkanPin() {
+        const ikon = this.pin?.getElement()?.querySelector("i");
+        if (ikon) {
+            pusatkanIkon(ikon, 14);
+        }
+    }
+
     buatPeta() {
         const L = window.L;
         this.peta = L.map(this.petaRef.el, { scrollWheelZoom: false, attributionControl: false });
@@ -128,10 +136,12 @@ export class TaktikalPetaPos extends Component {
                 icon: this.ikonPenanda,
                 keyboard: false,
             }).addTo(this.peta);
+            this.pusatkanPin();
             this.pin.on("dragend", () => this.pilihTitik(this.pin.getLatLng()));
         } else {
             this.pin.setLatLng(titik);
             this.pin.setIcon(this.ikonPenanda);
+            this.pusatkanPin();
             this.lingkaran.setLatLng(titik);
             this.lingkaran.setRadius(radius);
         }

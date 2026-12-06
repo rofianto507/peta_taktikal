@@ -114,3 +114,16 @@
     font-weight: 700;
     line-height: 1;
 }
+
+/* Ikon di panel dan popup tepat di tengah lingkaran, tidak bergantung pada lebar glyph */
+.taktikal-lokasi-tanda {
+    position: relative;
+    box-sizing: border-box;
+}
+.taktikal-lokasi-tanda i {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    line-height: 1;
+}
