@@ -11,6 +11,8 @@
               action="action_taktikal_giat"/>
     <menuitem id="menu_taktikal_personel" name="Personel" parent="menu_taktikal_root" sequence="20"
               action="action_taktikal_personel"/>
+    <menuitem id="menu_taktikal_lokasi" name="Lokasi Penting" parent="menu_taktikal_root" sequence="25"
+              action="action_taktikal_lokasi"/>
 
     <menuitem id="menu_taktikal_konfigurasi" name="Konfigurasi" parent="menu_taktikal_root" sequence="90"
               groups="peta_taktikal.group_admin_satwil,peta_taktikal.group_admin"/>
@@ -18,8 +20,6 @@
               action="action_taktikal_satwil"/>
     <menuitem id="menu_taktikal_satker" name="Satker" parent="menu_taktikal_konfigurasi" sequence="20"
               action="action_taktikal_satker"/>
-    <menuitem id="menu_taktikal_lokasi" name="Lokasi Penting" parent="menu_taktikal_konfigurasi" sequence="25"
-              action="action_taktikal_lokasi"/>
     <menuitem id="menu_taktikal_lokasi_kategori" name="Kategori Lokasi" parent="menu_taktikal_konfigurasi" sequence="26"
               action="action_taktikal_lokasi_kategori" groups="peta_taktikal.group_admin"/>
     <menuitem id="menu_taktikal_wilayah" name="Wilayah" parent="menu_taktikal_konfigurasi" sequence="30"/>
