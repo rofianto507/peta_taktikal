@@ -507,7 +507,9 @@ export class TaktikalDashboard extends Component {
             ...daftarBatas,
         }, { position: "topright", collapsed: false }).addTo(this.peta);
         // Lokasi penting: mati di awal, diambil per area saat dinyalakan
-        this.lapisanLokasi = new LapisanLokasi({ L, peta: this.peta, orm: this.orm, posisi: "bottomleft" });
+        this.lapisanLokasi = new LapisanLokasi({
+            L, peta: this.peta, orm: this.orm, posisi: "bottomleft", bukaDetail: (lokasi) => this.bukaLokasi(lokasi.id),
+        });
         this.lapisanLokasi.mulai();
         this.peta.on("overlayadd", (ev) => {
             const tingkat = Object.keys(this.lapisanBatas).find((t) => this.lapisanBatas[t] === ev.layer);
@@ -557,6 +559,16 @@ export class TaktikalDashboard extends Component {
                 })
                 .addTo(this.lapisanMarkas);
         }
+    }
+
+    bukaLokasi(lokasiId) {
+        this.action.doAction({
+            type: "ir.actions.act_window",
+            res_model: "taktikal.lokasi",
+            res_id: lokasiId,
+            views: [[false, "form"]],
+            target: "current",
+        });
     }
 
     bukaSatwil(satwilId) {

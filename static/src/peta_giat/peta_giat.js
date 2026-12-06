@@ -53,6 +53,7 @@ export class TaktikalPetaGiat extends Component {
         this.petaRef = useRef("peta");
         this.orm = useService("orm");
         this.notification = useService("notification");
+        this.action = useService("action");
         this.peta = null;
         this.lapisanPos = new Map(); // kunci pos -> { pin, lingkaran }
         this.lapisanBentuk = new Map(); // id rute/area -> { layer, gambar }
@@ -151,7 +152,9 @@ export class TaktikalPetaGiat extends Component {
         L.control.layers(petaDasar, null, { position: "topright" }).addTo(this.peta);
         L.control.scale({ imperial: false }).addTo(this.peta);
         // Lokasi penting membantu menentukan pos; tombol "Jadikan pos" diatur di perbarui()
-        this.lapisanLokasi = new LapisanLokasi({ L, peta: this.peta, orm: this.orm });
+        this.lapisanLokasi = new LapisanLokasi({
+            L, peta: this.peta, orm: this.orm, bukaDetail: (lokasi) => this.bukaLokasi(lokasi.id),
+        });
         this.lapisanLokasi.mulai();
         this.peta.pm.setLang("id");
         this.peta.on("pm:create", (ev) => this.tambahBentuk(ev));
@@ -356,6 +359,17 @@ export class TaktikalPetaGiat extends Component {
             () => this.orm.write("taktikal.pos", [pos.record.resId], nilai),
             "Titik " + pos.nama + " disimpan."
         );
+    }
+
+    // Detail lokasi penting dibuka di dialog agar form giat yang sedang disusun tidak tertinggal
+    bukaLokasi(id) {
+        this.action.doAction({
+            type: "ir.actions.act_window",
+            res_model: "taktikal.lokasi",
+            res_id: id,
+            views: [[false, "form"]],
+            target: "new",
+        });
     }
 
     // Lokasi penting dijadikan pos giat; titik dan nama disalin, radius memakai bawaan pos

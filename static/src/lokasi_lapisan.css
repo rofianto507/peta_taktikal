@@ -113,10 +113,16 @@
     color: #495057;
     font-size: 12px;
 }
-.taktikal-lokasi-tombol {
-    display: block;
-    width: 100%;
+.taktikal-lokasi-aksi {
+    display: flex;
+    gap: 6px;
     margin-top: 10px;
+}
+.taktikal-lokasi-tombol {
+    flex: 1 1 0;
+    white-space: nowrap;
+}
+.taktikal-lokasi-tombol.btn-primary {
     color: #fff !important;
 }
 /* Penanda di lapisan: kecil dan sedikit transparan agar pos dan rute tetap menonjol */

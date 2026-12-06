@@ -129,9 +129,11 @@ export class LapisanLokasi {
      * @param {object} opsi
      *   L, peta, orm: Leaflet, peta, dan layanan orm
      *   posisi: sudut peta untuk panel kategori (bawaan kanan bawah)
+     *   bukaDetail(lokasi): bila diberikan, popup memuat tombol "Buka detail"
      *   jadikanPos(lokasi): bila diberikan, popup memuat tombol "Jadikan pos"
      */
-    constructor({ L, peta, orm, posisi = "bottomright", jadikanPos = null }) {
+    constructor({ L, peta, orm, posisi = "bottomright", jadikanPos = null, bukaDetail = null }) {
+        this.bukaDetail = bukaDetail;
         this.posisi = posisi;
         this.L = L;
         this.peta = peta;
@@ -491,6 +493,13 @@ export class LapisanLokasi {
         if (lokasi.keterangan) {
             isi.append(elemen("div", "taktikal-lokasi-catatan", lokasi.keterangan));
         }
+        const aksi = elemen("div", "taktikal-lokasi-aksi");
+        if (this.bukaDetail) {
+            const tombol = elemen("button", "btn btn-sm btn-outline-primary taktikal-lokasi-tombol", "Buka detail");
+            tombol.type = "button";
+            tombol.addEventListener("click", () => this.bukaDetail(lokasi));
+            aksi.append(tombol);
+        }
         if (this.jadikanPos) {
             const tombol = elemen("button", "btn btn-sm btn-primary taktikal-lokasi-tombol", "Jadikan pos");
             tombol.type = "button";
@@ -498,7 +507,10 @@ export class LapisanLokasi {
                 this.peta.closePopup();
                 this.jadikanPos(lokasi);
             });
-            isi.append(tombol);
+            aksi.append(tombol);
+        }
+        if (aksi.children.length) {
+            isi.append(aksi);
         }
         return isi;
     }
