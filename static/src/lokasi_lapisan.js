@@ -39,9 +39,11 @@ export class LapisanLokasi {
     /**
      * @param {object} opsi
      *   L, peta, orm: Leaflet, peta, dan layanan orm
+     *   posisi: sudut peta untuk panel kategori (bawaan kanan bawah)
      *   jadikanPos(lokasi): bila diberikan, popup memuat tombol "Jadikan pos"
      */
-    constructor({ L, peta, orm, jadikanPos = null }) {
+    constructor({ L, peta, orm, posisi = "bottomright", jadikanPos = null }) {
+        this.posisi = posisi;
         this.L = L;
         this.peta = peta;
         this.orm = orm;
@@ -96,7 +98,7 @@ export class LapisanLokasi {
         const L = this.L;
         const lapisan = this;
         const Kontrol = L.Control.extend({
-            options: { position: "bottomright" },
+            options: { position: lapisan.posisi },
             onAdd() {
                 const kotak = elemen("div", "taktikal-lokasi-kontrol leaflet-bar");
                 L.DomEvent.disableClickPropagation(kotak);
