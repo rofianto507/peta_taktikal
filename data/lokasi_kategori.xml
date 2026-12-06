@@ -4,12 +4,6 @@
 -->
 <odoo>
     <data noupdate="1">
-        <record id="lokasi_kat_polisi" model="taktikal.lokasi.kategori">
-            <field name="name">Kantor Polisi</field>
-            <field name="ikon">fa-shield</field>
-            <field name="warna">#1c4f8a</field>
-            <field name="sequence">10</field>
-        </record>
         <record id="lokasi_kat_rumah_sakit" model="taktikal.lokasi.kategori">
             <field name="name">Rumah Sakit</field>
             <field name="ikon">fa-hospital-o</field>

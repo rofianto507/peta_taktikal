@@ -54,7 +54,7 @@ class TestLokasi(TransactionCase):
 
     def test_kategori_awal(self):
         nama = set(self.env['taktikal.lokasi.kategori'].search([]).mapped('name'))
-        for kategori in ('Kantor Polisi', 'Rumah Sakit', 'Kampus / Perguruan Tinggi', 'Sekolah',
+        for kategori in ('Rumah Sakit', 'Kampus / Perguruan Tinggi', 'Sekolah',
                          'Pasar / Pusat Belanja', 'Objek Wisata', 'Bandara / Stasiun / Terminal',
                          'Kantor Pemerintahan', 'Tokoh Agama', 'Tokoh Masyarakat'):
             self.assertIn(kategori, nama)

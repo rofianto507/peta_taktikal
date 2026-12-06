@@ -5,27 +5,6 @@
 -->
 <odoo>
     <data noupdate="1">
-        <record id="demo_lokasi_polda" model="taktikal.lokasi">
-            <field name="name">Mapolda D.I. Yogyakarta</field>
-            <field name="kategori_id" ref="lokasi_kat_polisi"/>
-            <field name="satwil_id" ref="satwil_polda_diy"/>
-            <field name="alamat">Jl. Ring Road Utara, Condongcatur, Depok, Sleman</field>
-            <field name="kontak_nama">Piket SPKT</field>
-            <field name="kontak_telepon">0274 555 0101</field>
-            <field name="latitude">-7.7587</field>
-            <field name="longitude">110.4094</field>
-            <field name="keterangan">Markas Polda; pusat komando pengamanan.</field>
-        </record>
-        <record id="demo_lokasi_polresta_yk" model="taktikal.lokasi">
-            <field name="name">Mapolresta Yogyakarta</field>
-            <field name="kategori_id" ref="lokasi_kat_polisi"/>
-            <field name="satwil_id" ref="satwil_polresta_yogyakarta"/>
-            <field name="alamat">Jl. Reksobayan, Kota Yogyakarta</field>
-            <field name="kontak_nama">Piket SPKT</field>
-            <field name="kontak_telepon">0274 555 0102</field>
-            <field name="latitude">-7.7961</field>
-            <field name="longitude">110.3695</field>
-        </record>
         <record id="demo_lokasi_sardjito" model="taktikal.lokasi">
             <field name="name">RSUP Dr. Sardjito</field>
             <field name="kategori_id" ref="lokasi_kat_rumah_sakit"/>
