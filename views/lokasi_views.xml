@@ -8,7 +8,8 @@
             <list>
                 <field name="sequence" widget="handle"/>
                 <field name="name"/>
-                <field name="ikon" widget="badge" optional="hide"/>
+                <field name="penanda" string="Penanda"/>
+                <field name="ikon" optional="show"/>
                 <field name="warna" widget="color"/>
                 <field name="jumlah_lokasi"/>
             </list>
@@ -34,6 +35,7 @@
                         <group>
                             <field name="ikon"/>
                             <field name="warna" widget="color"/>
+                            <field name="penanda" string="Tampilan di Peta"/>
                         </group>
                         <group>
                             <field name="sequence"/>

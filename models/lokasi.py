@@ -6,6 +6,8 @@ Semua pengguna bisa melihat semua lokasi; admin satwil mengelola milik satwilnya
 """
 import re
 
+from markupsafe import Markup, escape
+
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
@@ -48,6 +50,7 @@ class LokasiKategori(models.Model):
     ikon = fields.Selection(IKON, string='Ikon Peta', required=True, default='fa-map-marker')
     warna = fields.Char('Warna Penanda', required=True, default=WARNA_BAWAAN,
                         help='Kode heksa, mis. #e03131.')
+    penanda = fields.Html('Penanda', compute='_compute_penanda', sanitize=False)
     sequence = fields.Integer('Urutan', default=10)
     keterangan = fields.Text('Keterangan')
     active = fields.Boolean('Aktif', default=True)
@@ -55,6 +58,16 @@ class LokasiKategori(models.Model):
     jumlah_lokasi = fields.Integer('Lokasi', compute='_compute_jumlah_lokasi')
 
     _nama_unik = models.Constraint('unique(name)', 'Nama kategori lokasi sudah ada.')
+
+    @api.depends('ikon', 'warna')
+    def _compute_penanda(self):
+        # Pratinjau penanda seperti di peta: lingkaran berwarna dengan ikon di tengah
+        for rec in self:
+            warna = escape(rec.warna if POLA_WARNA.fullmatch(rec.warna or '') else WARNA_BAWAAN)
+            rec.penanda = Markup(
+                '<span style="display:inline-flex;align-items:center;justify-content:center;width:%spx;height:%spx;'
+                'border-radius:50%%;background:%s;color:#fff;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)">'
+                '<i class="fa %s"/></span>') % (30, 30, warna, escape(rec.ikon or 'fa-map-marker'))
 
     def _compute_jumlah_lokasi(self):
         data = dict(self.env['taktikal.lokasi']._read_group(
