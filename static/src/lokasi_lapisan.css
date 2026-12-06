@@ -1,0 +1,65 @@
+/* Lapisan lokasi penting: kontrol kategori dan popup */
+.taktikal-lokasi-kontrol {
+    background: #fff;
+    padding: 6px 10px;
+    min-width: 150px;
+    max-height: 60vh;
+    overflow-y: auto;
+    font-size: 12px;
+    line-height: 1.5;
+}
+.taktikal-lokasi-saklar,
+.taktikal-lokasi-baris {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    cursor: pointer;
+    font-weight: normal;
+}
+.taktikal-lokasi-saklar {
+    font-weight: 600;
+}
+.taktikal-lokasi-daftar {
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: 1px solid #dee2e6;
+}
+.taktikal-lokasi-tanda {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #1c4f8a;
+    color: #fff;
+    font-size: 11px;
+}
+.taktikal-lokasi-popup {
+    font-size: 13px;
+}
+.taktikal-lokasi-kepala {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+.taktikal-lokasi-kepala .taktikal-lokasi-tanda {
+    width: 28px;
+    height: 28px;
+    font-size: 14px;
+}
+.taktikal-lokasi-foto {
+    display: block;
+    width: 100%;
+    max-height: 150px;
+    object-fit: cover;
+    border-radius: 4px;
+    margin-bottom: 6px;
+}
+.taktikal-lokasi-tombol {
+    margin-top: 8px;
+    color: #fff !important;
+}

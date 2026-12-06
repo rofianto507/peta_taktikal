@@ -13,6 +13,7 @@ import { useService } from "@web/core/utils/hooks";
 import { escape } from "@web/core/utils/strings";
 import { standardWidgetProps } from "@web/views/widgets/standard_widget_props";
 import { pasangPetaDasar } from "@peta_taktikal/peta_dasar";
+import { LapisanLokasi } from "@peta_taktikal/lokasi_lapisan";
 
 const LEAFLET_JS = "/peta_taktikal/static/lib/leaflet/leaflet.js";
 const LEAFLET_CSS = "/peta_taktikal/static/lib/leaflet/leaflet.css";
@@ -78,6 +79,7 @@ export class TaktikalPetaGiat extends Component {
         useEffect(() => this.perbarui(), () => [this.versi, this.bisaDigeser, this.draf]);
         onWillUnmount(() => {
             this.pengamat?.disconnect();
+            this.lapisanLokasi?.hentikan();
             if (this.peta) {
                 this.peta.remove();
                 this.peta = null;
@@ -148,6 +150,9 @@ export class TaktikalPetaGiat extends Component {
         const petaDasar = pasangPetaDasar(L, this.peta, this.petaDasar);
         L.control.layers(petaDasar, null, { position: "topright" }).addTo(this.peta);
         L.control.scale({ imperial: false }).addTo(this.peta);
+        // Lokasi penting membantu menentukan pos; tombol "Jadikan pos" diatur di perbarui()
+        this.lapisanLokasi = new LapisanLokasi({ L, peta: this.peta, orm: this.orm, aktifAwal: true });
+        this.lapisanLokasi.mulai();
         this.peta.pm.setLang("id");
         this.peta.on("pm:create", (ev) => this.tambahBentuk(ev));
         this.peta.on("pm:remove", (ev) => this.hapusBentuk(ev.layer));
@@ -172,6 +177,9 @@ export class TaktikalPetaGiat extends Component {
         this.perbaruiPos();
         this.perbaruiBentuk();
         this.aturKontrol();
+        if (this.lapisanLokasi) {
+            this.lapisanLokasi.jadikanPos = this.draf ? (lokasi) => this.jadikanPos(lokasi) : null;
+        }
         // Paskan saat pertama tampil atau saat pos ditambah/dihapus, bukan saat sesuatu digeser
         const kunci = this.daftarPos.map((p) => p.id).join(",");
         if (kunci !== this.kunciPaskan) {
@@ -342,6 +350,19 @@ export class TaktikalPetaGiat extends Component {
             () => this.orm.write("taktikal.pos", [pos.record.resId], nilai),
             "Titik " + pos.nama + " disimpan."
         );
+    }
+
+    // Lokasi penting dijadikan pos giat; titik dan nama disalin, radius memakai bawaan pos
+    async jadikanPos(lokasi) {
+        if (!this.draf) {
+            return;
+        }
+        await this.jalankan(() => this.orm.create("taktikal.pos", [{
+            giat_id: this.props.record.resId,
+            name: lokasi.nama,
+            latitude: lokasi.latitude,
+            longitude: lokasi.longitude,
+        }]), "Pos " + lokasi.nama + " ditambahkan.");
     }
 
     async tambahBentuk(ev) {

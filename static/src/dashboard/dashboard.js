@@ -14,6 +14,7 @@ import { escape } from "@web/core/utils/strings";
 import { standardActionServiceProps } from "@web/webclient/actions/action_service";
 import { GRAFIK, LABEL_STATUS, WARNA_STATUS } from "./dashboard_grafik";
 import { buatLayerBentuk } from "@peta_taktikal/peta_giat/peta_giat";
+import { LapisanLokasi } from "@peta_taktikal/lokasi_lapisan";
 import { pasangPetaDasar } from "@peta_taktikal/peta_dasar";
 
 const LEAFLET_JS = "/peta_taktikal/static/lib/leaflet/leaflet.js";
@@ -122,6 +123,7 @@ export class TaktikalDashboard extends Component {
             if (this.pengamat) {
                 this.pengamat.disconnect();
             }
+            this.lapisanLokasi?.hentikan();
             if (this.peta) {
                 this.peta.remove();
                 this.peta = null;
@@ -504,6 +506,9 @@ export class TaktikalDashboard extends Component {
             "Markas Satwil": this.lapisanMarkas,
             ...daftarBatas,
         }, { position: "topright", collapsed: false }).addTo(this.peta);
+        // Lokasi penting: mati di awal, diambil per area saat dinyalakan
+        this.lapisanLokasi = new LapisanLokasi({ L, peta: this.peta, orm: this.orm });
+        this.lapisanLokasi.mulai();
         this.peta.on("overlayadd", (ev) => {
             const tingkat = Object.keys(this.lapisanBatas).find((t) => this.lapisanBatas[t] === ev.layer);
             if (tingkat) {

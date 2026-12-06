@@ -120,3 +120,21 @@ class TestLokasi(TransactionCase):
         self._lokasi('Lokasi', self.polres_a)
         self.assertEqual(self.kategori.jumlah_lokasi, 1)
         self.assertEqual(self.kategori.action_lihat_lokasi()['domain'], [('kategori_id', '=', self.kategori.id)])
+
+    def test_lokasi_peta_per_area(self):
+        Lokasi = self.env['taktikal.lokasi'].with_user(self.petugas)
+        dalam = self._lokasi('Dalam Area', self.polres_a, latitude=-2.7, longitude=130.1)
+        luar = self._lokasi('Luar Area', self.polres_a, latitude=-2.2, longitude=130.9)
+        nonaktif = self._lokasi('Nonaktif', self.polres_a, latitude=-2.71, longitude=130.11)
+        nonaktif.active = False
+        hasil = Lokasi.lokasi_peta([-2.8, 130.0, -2.6, 130.2])
+        self.assertEqual([h['id'] for h in hasil], [dalam.id])
+        self.assertEqual(hasil[0]['kategori'], 'Kategori Uji')
+        self.assertEqual((hasil[0]['ikon'], hasil[0]['warna']), ('fa-flag', '#2f9e44'))
+        self.assertEqual(hasil[0]['wilayah'], 'Desa Lokasi, Kec. Kec Lokasi, Kab Lokasi')
+        self.assertIn(luar.id, [h['id'] for h in Lokasi.lokasi_peta([-3, 130, -2, 131])])
+        self.assertEqual(len(Lokasi.lokasi_peta([-3, 130, -2, 131], limit=1)), 1)
+        with self.assertRaises(ValidationError):
+            Lokasi.lokasi_peta(['a', 1, 2, 3])
+        self.assertIn(self.kategori.id, [k['id'] for k in
+                                         self.env['taktikal.lokasi.kategori'].with_user(self.petugas).kategori_peta()])

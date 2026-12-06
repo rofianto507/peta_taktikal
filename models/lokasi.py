@@ -39,6 +39,8 @@ IKON = [
 ]
 WARNA_BAWAAN = '#1c4f8a'
 POLA_WARNA = re.compile(r'#[0-9a-fA-F]{6}')
+# Jumlah titik maksimum sekali ambil untuk lapisan peta
+BATAS_TITIK_PETA = 1500
 
 
 class LokasiKategori(models.Model):
@@ -81,6 +83,11 @@ class LokasiKategori(models.Model):
         for rec in self:
             if not POLA_WARNA.fullmatch(rec.warna or ''):
                 raise ValidationError('Warna penanda %s harus berupa kode heksa, mis. #e03131.' % rec.name)
+
+    @api.model
+    def kategori_peta(self):
+        """Kategori aktif untuk filter lapisan peta."""
+        return [{'id': k.id, 'nama': k.name, 'ikon': k.ikon, 'warna': k.warna} for k in self.search([])]
 
     def action_lihat_lokasi(self):
         self.ensure_one()
@@ -125,6 +132,35 @@ class Lokasi(models.Model):
             if not (-90 <= rec.latitude <= 90 and -180 <= rec.longitude <= 180) \
                     or not (rec.latitude or rec.longitude):
                 raise ValidationError('Titik koordinat %s belum diisi atau tidak valid.' % rec.name)
+
+    @api.model
+    def lokasi_peta(self, batas, limit=BATAS_TITIK_PETA):
+        """Lokasi aktif di dalam area peta yang terlihat; batas = [selatan, barat, utara, timur]."""
+        try:
+            selatan, barat, utara, timur = (float(n) for n in batas)
+        except (TypeError, ValueError):
+            raise ValidationError('Batas area peta tidak valid.')
+        limit = max(1, min(int(limit), BATAS_TITIK_PETA))
+        hasil = self.search([('latitude', '>=', selatan), ('latitude', '<=', utara),
+                             ('longitude', '>=', barat), ('longitude', '<=', timur)], limit=limit)
+        return [{
+            'id': rec.id,
+            'nama': rec.name,
+            'kode': rec.kode,
+            'kategori_id': rec.kategori_id.id,
+            'kategori': rec.kategori_id.name,
+            'ikon': rec.ikon,
+            'warna': rec.warna,
+            'latitude': rec.latitude,
+            'longitude': rec.longitude,
+            'alamat': rec.alamat or '',
+            'kontak_nama': rec.kontak_nama or '',
+            'kontak_telepon': rec.kontak_telepon or '',
+            'keterangan': rec.keterangan or '',
+            'satwil': rec.satwil_id.name,
+            'wilayah': rec._wilayah_ringkas(),
+            'ubah': fields.Datetime.to_string(rec.write_date),
+        } for rec in hasil]
 
     @api.model_create_multi
     def create(self, vals_list):
