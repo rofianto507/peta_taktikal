@@ -16,6 +16,8 @@ const UBIN = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
 const ATRIBUSI = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
 const PUSAT_DIY = [-7.8754, 110.4262];
 const WARNA = "#1c3f6e";
+const POLA_WARNA = /^#[0-9a-fA-F]{6}$/;
+const POLA_IKON = /^fa-[a-z-]+$/;
 
 export class TaktikalPetaPos extends Component {
     static template = "peta_taktikal.PetaPos";
@@ -37,7 +39,7 @@ export class TaktikalPetaPos extends Component {
         onMounted(() => this.buatPeta());
         useEffect(
             () => this.perbarui(),
-            () => [this.data.latitude, this.data.longitude, this.data.radius_m, this.props.readonly]
+            () => [this.data.latitude, this.data.longitude, this.data.radius_m, this.data.ikon, this.data.warna, this.props.readonly]
         );
         onWillUnmount(() => {
             if (this.pengamat) {
@@ -56,6 +58,21 @@ export class TaktikalPetaPos extends Component {
 
     get adaTitik() {
         return Boolean(this.data.latitude && this.data.longitude);
+    }
+
+    // Penanda berikon bila record punya field ikon dan warna (mis. lokasi penting); selain itu titik biasa
+    get ikonPenanda() {
+        const L = window.L;
+        const { ikon, warna } = this.data;
+        if (POLA_IKON.test(ikon || "") && POLA_WARNA.test(warna || "")) {
+            return L.divIcon({
+                className: "taktikal-penanda",
+                html: '<span style="background:' + warna + '"><i class="fa ' + ikon + '"></i></span>',
+                iconSize: [30, 30],
+                iconAnchor: [15, 15],
+            });
+        }
+        return L.divIcon({ className: "taktikal-pin", iconSize: [18, 18], iconAnchor: [9, 9] });
     }
 
     buatPeta() {
@@ -108,12 +125,13 @@ export class TaktikalPetaPos extends Component {
                 radius, color: WARNA, weight: 2, fillColor: WARNA, fillOpacity: 0.12, interactive: false,
             }).addTo(this.peta);
             this.pin = L.marker(titik, {
-                icon: L.divIcon({ className: "taktikal-pin", iconSize: [18, 18], iconAnchor: [9, 9] }),
+                icon: this.ikonPenanda,
                 keyboard: false,
             }).addTo(this.peta);
             this.pin.on("dragend", () => this.pilihTitik(this.pin.getLatLng()));
         } else {
             this.pin.setLatLng(titik);
+            this.pin.setIcon(this.ikonPenanda);
             this.lingkaran.setLatLng(titik);
             this.lingkaran.setRadius(radius);
         }

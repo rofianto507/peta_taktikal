@@ -109,6 +109,8 @@
                             <field name="kabupaten_id"/>
                         </group>
                     </group>
+                    <field name="ikon" invisible="1"/>
+                    <field name="warna" invisible="1"/>
                     <field name="latitude" widget="taktikal_peta_titik" nolabel="1"/>
                     <field name="keterangan" placeholder="Keterangan, mis. hal yang perlu diperhatikan saat pengamanan"/>
                 </sheet>
