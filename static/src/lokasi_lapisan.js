@@ -12,6 +12,17 @@ const JEDA_MS = 350;
 const POLA_WARNA = /^#[0-9a-fA-F]{6}$/;
 const POLA_IKON = /^fa-[a-z-]+$/;
 const BATAS_TEMBOLOK = 4000;
+// Kategori yang dicentang diingat di browser, seperti pilihan peta dasar; awalnya tidak ada yang dicentang
+const KUNCI_KATEGORI = "peta_taktikal.lokasi_kategori_tampil";
+
+function bacaTampil() {
+    try {
+        const daftar = JSON.parse(window.localStorage.getItem(KUNCI_KATEGORI) || "[]");
+        return new Set(Array.isArray(daftar) ? daftar.filter(Number.isInteger) : []);
+    } catch {
+        return new Set();
+    }
+}
 
 function elemen(tag, kelas, teks) {
     const el = document.createElement(tag);
@@ -28,18 +39,16 @@ export class LapisanLokasi {
     /**
      * @param {object} opsi
      *   L, peta, orm: Leaflet, peta, dan layanan orm
-     *   aktifAwal: lapisan menyala saat peta dibuka
      *   jadikanPos(lokasi): bila diberikan, popup memuat tombol "Jadikan pos"
      */
-    constructor({ L, peta, orm, aktifAwal = false, jadikanPos = null }) {
+    constructor({ L, peta, orm, jadikanPos = null }) {
         this.L = L;
         this.peta = peta;
         this.orm = orm;
-        this.aktif = aktifAwal;
         this.jadikanPos = jadikanPos;
         this.tembolok = new Map(); // id -> { data, marker }
         this.kategori = [];
-        this.disembunyikan = new Set(); // id kategori yang dimatikan
+        this.terpilih = bacaTampil(); // id kategori yang dicentang
         this.kelompok = null;
         this.pewaktu = null;
         this.hancur = false;
@@ -69,7 +78,7 @@ export class LapisanLokasi {
         this.pasangKontrol();
         this.pengikut = () => this.jadwalkanAmbil();
         this.peta.on("moveend", this.pengikut);
-        this.terapkanAktif();
+        this.terapkan();
     }
 
     hentikan() {
@@ -82,12 +91,12 @@ export class LapisanLokasi {
         this.kelompok?.remove();
     }
 
-    // ── Kontrol: satu kotak dengan saklar lapisan dan daftar kategori ──────
+    // ── Kontrol: panel di kanan bawah, terbuka di awal, bisa dilipat lewat judulnya ──
     pasangKontrol() {
         const L = this.L;
         const lapisan = this;
         const Kontrol = L.Control.extend({
-            options: { position: "topright" },
+            options: { position: "bottomright" },
             onAdd() {
                 const kotak = elemen("div", "taktikal-lokasi-kontrol leaflet-bar");
                 L.DomEvent.disableClickPropagation(kotak);
@@ -100,49 +109,52 @@ export class LapisanLokasi {
     }
 
     bangunKontrol(kotak) {
-        const saklar = elemen("label", "taktikal-lokasi-saklar");
-        const centang = elemen("input");
-        centang.type = "checkbox";
-        centang.checked = this.aktif;
-        centang.addEventListener("change", () => {
-            this.aktif = centang.checked;
-            daftar.style.display = this.aktif ? "" : "none";
-            this.terapkanAktif();
-        });
-        saklar.append(centang, elemen("span", "", "Lokasi Penting"));
+        const judul = elemen("div", "taktikal-lokasi-judul");
+        judul.append(elemen("i", "fa fa-map-marker"), elemen("span", "", "Lokasi Penting"),
+            elemen("i", "fa fa-chevron-up taktikal-lokasi-panah"));
         const daftar = elemen("div", "taktikal-lokasi-daftar");
-        daftar.style.display = this.aktif ? "" : "none";
+        judul.addEventListener("click", () => kotak.classList.toggle("terlipat"));
         for (const kat of this.kategori) {
             const baris = elemen("label", "taktikal-lokasi-baris");
             const cek = elemen("input");
             cek.type = "checkbox";
-            cek.checked = true;
+            cek.checked = this.terpilih.has(kat.id);
             cek.addEventListener("change", () => {
                 if (cek.checked) {
-                    this.disembunyikan.delete(kat.id);
+                    this.terpilih.add(kat.id);
                 } else {
-                    this.disembunyikan.add(kat.id);
+                    this.terpilih.delete(kat.id);
                 }
-                this.sinkronkan();
+                this.simpanTampil();
+                this.terapkan();
             });
             const tanda = elemen("span", "taktikal-lokasi-tanda");
             if (POLA_WARNA.test(kat.warna || "")) {
                 tanda.style.background = kat.warna;
             }
-            const ikon = elemen("i", "fa " + (POLA_IKON.test(kat.ikon || "") ? kat.ikon : "fa-map-marker"));
-            tanda.append(ikon);
+            tanda.append(elemen("i", "fa " + (POLA_IKON.test(kat.ikon || "") ? kat.ikon : "fa-map-marker")));
             baris.append(cek, tanda, elemen("span", "", kat.nama));
             daftar.append(baris);
         }
-        kotak.append(saklar, daftar);
+        kotak.append(judul, daftar);
     }
 
-    terapkanAktif() {
+    simpanTampil() {
+        try {
+            window.localStorage.setItem(KUNCI_KATEGORI, JSON.stringify([...this.terpilih]));
+        } catch {
+            // Abaikan: pilihan hanya berlaku sampai halaman ditutup
+        }
+    }
+
+    // Lapisan hanya ada di peta bila ada kategori yang dicentang
+    terapkan() {
         if (!this.kelompok) {
             return;
         }
-        if (this.aktif) {
+        if (this.terpilih.size) {
             this.kelompok.addTo(this.peta);
+            this.sinkronkan();
             this.ambil();
         } else {
             this.kelompok.remove();
@@ -151,7 +163,7 @@ export class LapisanLokasi {
 
     // ── Data ─────────────────────────────────────────────────────────────
     jadwalkanAmbil() {
-        if (!this.aktif || this.hancur) {
+        if (this.hancur || !this.kelompok || !this.terpilih.size) {
             return;
         }
         clearTimeout(this.pewaktu);
@@ -159,7 +171,7 @@ export class LapisanLokasi {
     }
 
     async ambil() {
-        if (!this.aktif || this.hancur) {
+        if (!this.terpilih.size || this.hancur) {
             return;
         }
         const area = this.peta.getBounds();
@@ -191,7 +203,7 @@ export class LapisanLokasi {
             }
             const entri = { data: lokasi, marker: this.buatMarker(lokasi) };
             this.tembolok.set(lokasi.id, entri);
-            if (!this.disembunyikan.has(lokasi.kategori_id)) {
+            if (this.terpilih.has(lokasi.kategori_id)) {
                 baru.push(entri.marker);
             }
         }
@@ -205,7 +217,7 @@ export class LapisanLokasi {
         this.kelompok.clearLayers();
         const tampil = [];
         for (const { data, marker } of this.tembolok.values()) {
-            if (!this.disembunyikan.has(data.kategori_id)) {
+            if (this.terpilih.has(data.kategori_id)) {
                 tampil.push(marker);
             }
         }
@@ -218,11 +230,11 @@ export class LapisanLokasi {
         const ikon = POLA_IKON.test(lokasi.ikon || "") ? lokasi.ikon : "fa-map-marker";
         const marker = L.marker([lokasi.latitude, lokasi.longitude], {
             icon: L.divIcon({
-                className: "taktikal-penanda",
+                className: "taktikal-penanda taktikal-penanda-kecil",
                 html: '<span style="background:' + warna + '"><i class="fa ' + ikon + '"></i></span>',
-                iconSize: [30, 30],
-                iconAnchor: [15, 15],
-                popupAnchor: [0, -15],
+                iconSize: [22, 22],
+                iconAnchor: [11, 11],
+                popupAnchor: [0, -11],
             }),
             title: lokasi.nama,
             keyboard: false,

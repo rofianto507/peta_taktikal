@@ -151,7 +151,7 @@ export class TaktikalPetaGiat extends Component {
         L.control.layers(petaDasar, null, { position: "topright" }).addTo(this.peta);
         L.control.scale({ imperial: false }).addTo(this.peta);
         // Lokasi penting membantu menentukan pos; tombol "Jadikan pos" diatur di perbarui()
-        this.lapisanLokasi = new LapisanLokasi({ L, peta: this.peta, orm: this.orm, aktifAwal: true });
+        this.lapisanLokasi = new LapisanLokasi({ L, peta: this.peta, orm: this.orm });
         this.lapisanLokasi.mulai();
         this.peta.pm.setLang("id");
         this.peta.on("pm:create", (ev) => this.tambahBentuk(ev));
